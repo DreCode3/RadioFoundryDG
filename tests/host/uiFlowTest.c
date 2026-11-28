@@ -118,6 +118,11 @@ static const flow_t flows[] = {
 	  "screen=satellite-tle-text hides=A_", 19, false },
 #endif
 	{ "menu entry keeps an available first row", "", "ok", "screen=hub focus=Contacts", 1, false },
+	// The debug link's ui.focus_label (dlfocus) as a HIL test reads it: the words drawn, never a previous screen's label
+	// on a list with nothing to focus, never a label's text alternates markup
+	{ "debug link focus is empty on an empty list", "", "ok 3", "screen=recent count=0 dlfocus=", 2, false },
+	{ "debug link focus is a tile's longest words", "", "ok row:Connections",
+	  "focus=Connections dlfocus=Connections", 12, false },
 	// Menu: a 3x3 grid that matches the keypad (information-architecture.md 4); 9 is left empty for now, and each entry keeps
 	// its digit. It is titled Menu, and its entries show their values (unread messages, the zone, a scan)
 	{ "Menu is titled Menu and shows the zone", "", "ok", "screen=hub shows=Menu shows=Local_repeaters", 1, false },
