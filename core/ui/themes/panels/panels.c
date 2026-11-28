@@ -1486,17 +1486,27 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			c = ui_col.fg;
 		} else if (id && v->ch.mode == RADIO_MODE_DMR) {
 			// The target, unless the target line above has it; a private call says so, in the smaller font where
-			// that is too wide, then with the name cut at its end (the call type stays)
+			// that is too wide, then with the name cut at its end: the call type whole and the rest of the line
+			// the target's, so a long name keeps its start ("Private to Christopher...")
+			int room = gfx_width() - 2 * panels_m()->margin;
+			size_t type_len = 0;
 			if (private_call && panels_target_line(v, s) && !panels_small()) {
 				text = TR(ACT_ROW_PRIVATE_CALL, "Private call");
 			} else {
 				if (private_call)
 					sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
+				type_len = strlen(buf);
 				panels_target_text(&b, id, private_call, label, false, s->label_first);
 				text = buf;
 			}
-			if (private_call && gfx_text_width(f, text) > gfx_width() - 2 * panels_m()->margin)
+			if (private_call && gfx_text_width(f, text) > room)
 				f1 = L->small;
+			if (type_len != 0 && gfx_text_width(f1, text) > room) {
+				char target[sizeof buf];
+				str_copy(target, sizeof target, buf + type_len);
+				buf[type_len] = 0;
+				ui_fit_end(f1, target, room - gfx_text_width(f1, buf), buf + type_len, sizeof buf - type_len);
+			}
 			c = ui_col.fg;
 		}
 		if (voice && v->tot_s) {

@@ -301,6 +301,22 @@ class PrototypeTest(unittest.TestCase):
                 else:
                     self.run_script(private + "expect:shows=Private_call", geometry)
                     self.run_script(AMATEUR + private + "expect:shows=Private_call", geometry)
+        # A long contact on the 160 px classes keeps the call type whole and the start of its name, cut at its end
+        # ("Private to Christ..."), in every language
+        for lang, binary, type_and_name in (("en", SIM, "Private_to_Christ"), ("es", SIM, "Privada_a_Christ"),
+                                            ("it", SIM.with_name("uiSimIt"), "Privata_a_Christ"),
+                                            ("fr", SIM.with_name("uiSimFr"), "pour_Christ"),
+                                            ("zh", SIM_ZH, "Christ")):
+            for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+                with self.subTest(lang=lang, geometry=geometry):
+                    if not binary.exists():
+                        self.skipTest(binary.name + " not built")
+                    run = subprocess.run([binary, "--geom", geometry, "--script",
+                                          "worst 9 9 9 9 9 9 9 ok wait:5000 pttdown expect:txpriv=1 expect:shows=" +
+                                          type_and_name + " expect:layout=0"],
+                                         capture_output=True, text=True, errors="replace", timeout=15,
+                                         env=dict(os.environ, UI_LANG=lang))
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         # On 220 x 310 a call type too wide for the line takes the smaller font before it is cut (Italian "Chiamata
         # privata")
         sim_it = SIM.with_name("uiSimIt")
