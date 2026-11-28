@@ -98,7 +98,8 @@ first two with two large lines and keeps the rest in fixed places.
 - **Call lines that keep their place.** Two lines under a rule at the foot of the channel pane show the caller (the
   talker alias, the contact's name or the ID) and the talkgroup during a call; for a DMR call the radio doesn't play,
   the caller and the talkgroup first, then why ("Encrypted: not played", "Other TG: not played", "No codec: voice
-  off"), as the original look's call screen orders them; a P25 or NXDN caller and talkgroup, or why the call isn't
+  off"; "Encrypted", "Other TG" and "No codec" where the long form doesn't fit, as on the compact layout), as the
+  original look's call screen orders them; a P25 or NXDN caller and talkgroup, or why the call isn't
   played, what is happening while transmitting (SENDING for data, WAITING, ADMITTED and ENDING on DMR, the DTMF digits
   sent on FM, else where PTT talks to, "Private call" where the target line already names the contact) with the time
   left, or what needs attention when idle (a refused PTT's reason, No TX frequency). They say what the original look's

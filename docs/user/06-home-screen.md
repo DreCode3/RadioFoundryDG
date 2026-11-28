@@ -32,7 +32,8 @@ channel that shows no talk target, Home looks the same.
 During a DMR call, two lines at the bottom of the channel panel show who is calling (the talker alias when the radio
 has it and **Settings > Call settings > Show talker alias** is on, else the contact's name or the ID) and the
 talkgroup. For a call the radio doesn't play, they show who is calling and the talkgroup first, then why
-("Encrypted: not played", "Other TG: not played", "No codec: voice off"). During a P25 or NXDN call they show the caller's ID and the talkgroup, or why the radio
+("Encrypted: not played", "Other TG: not played", "No codec: voice off"; on a small screen "Encrypted", "Other TG"
+or "No codec"). During a P25 or NXDN call they show the caller's ID and the talkgroup, or why the radio
 doesn't play the call ("Encrypted: not played", "Other TG: not played"); an encrypted call the radio can't play also
 crosses out the key in the status bar. While you transmit, the first line shows SENDING while the radio sends data (a
 message, a position or an APRS beacon), WAITING, WAKING RPT, ADMITTED or ENDING on DMR before and after your speech

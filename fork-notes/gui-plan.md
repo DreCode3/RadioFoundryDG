@@ -577,8 +577,12 @@ resources spent on diminishing returns):
      plan's placement of the fixes and 9d's default. Frames: `crash_prompt` and `tx_private` on both 160 px panels
      classes; `cc.sh` against `rf-base-step8`: 162 differ, the 158 of `20a8bce1` plus those 4. GD-88 802,304 B, ui
      1,664 deepest, 204 free; MD-380 ui 1,548, 308 free; DM-1701 711,048 B (711,064 at `20a8bce1`: only
-     `ui_app_tick`, -24 B, the R2-14 read). Owner: on the 160 px classes the reason under the caller is cut at its end
-     ("Encrypted: not…"), as panels cuts any line too wide.
+     `ui_app_tick`, -24 B, the R2-14 read).
+   - Decided Nov 28 (user): **short forms for the reason line**, `{long|short}` on the existing keys ("Encrypted",
+     "Other TG", "No codec"); panels takes the longest form that fits, so the full layouts keep the long text and the
+     original look its own wording. es, it, fr and zh short forms (Encriptada, Sin códec, Otro TG; Cifrata, Niente
+     codec, Altro TG; Chiffré, Pas codec, Autre TG; 已加密, 无编解码器, 其他通话组) go to the native-speaker list.
+   - Decided Nov 28 (user): a replaced zone offer is read again from its first page; a withdrawn one closes.
 
 ## Planned, not now
 
