@@ -934,9 +934,10 @@ no colors for the panes.
 `panels_small` picks the layout from the measured size, so a board that finds its panel at start-up
 (`hal_display_t.width` and `height` set in its `init`) gets the right one. A board whose frame buffer has fewer than
 200 rows builds only the compact layout and its icons; a board that sets `GFX_MIN_ROWS` to 200 or more builds only the
-full one, and the theme then doesn't fit a shorter display. `config/features.mk` applies the same size rule to the
-board's `hardware.gallery` class and its insets: on a board whose panel the theme can't fit, `UI_THEME_PANELS` is
-`BOARD_UNSUPPORTED`, so ci's maximal build leaves it off and the feature matrix says why.
+full one, and the theme then doesn't fit a display narrower than 220 or shorter than 200. The Makefile applies the
+same rule (`PANELS_FIT`) to the board's `hardware.gallery` class and the insets the build uses: on a panel the theme
+can't fit, `UI_THEME_PANELS` is `BOARD_UNSUPPORTED`, so ci's maximal build leaves it off and the feature matrix says
+why, and a board that turns it on from `PANELS_FIT` builds without it, its fonts and stack included.
 
 ### 9.7 Panels metrics
 

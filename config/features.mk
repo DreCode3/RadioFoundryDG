@@ -362,9 +362,8 @@ FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_TALKER_ALI
 	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP CPS_OPENFW CPS_FAST VFO VFO_FM VFO_DMR DIAG DEBUG_MEM BACKLIGHT_TEST FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_THEME_PANELS UI_SETTINGS SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
 	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM APRS APRS_AFSK APRS_DMR APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK NXDN NXDN_SCRAMBLER AIR_RAW
 
-# The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
-# first). Empty when it names none, which counts as a narrow panel
-PANEL_W := $(shell sed -n 's/^gallery = "\([0-9][0-9]*\)x.*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
+# PANEL_W is the panel's width in pixels (the Makefile reads it from the board's board.toml, hardware.gallery =
+# "160x128", the width first). Empty when it names none, which counts as a narrow panel
 # The 9x18 font is drawn only in the 220 px and wider display class (core/ui/ui_screens.c), so a narrower panel can't
 # use FONT_BIG: ci's maximal configuration leaves it off and the feature matrix shows it unsupported, with no line in
 # the board's config.mk (tools/boards.py reads this reason too)
@@ -591,12 +590,11 @@ CONFIG_DISPLAY_INSET_TOP ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_BOTTOM ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_LEFT ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_RIGHT ?= $(CONFIG_DISPLAY_INSET)
-# The panels theme draws only on a color panel with a drawable area of at least 158 x 127 inside its insets (fits() in
-# core/ui/themes/panels/panels.c). On any other panel it is unsupported, as FONT_BIG above: ci's maximal configuration
-# leaves it off and the feature matrix says why (tools/boards.py reads this reason)
-PANEL_H := $(shell sed -n 's/^gallery = "[0-9][0-9]*x\([0-9][0-9]*\).*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
-PANELS_FIT := $(shell test "0$(PANEL_W)" -ge $$((158 + $(CONFIG_DISPLAY_INSET_LEFT) + $(CONFIG_DISPLAY_INSET_RIGHT))) && \
-	test "0$(PANEL_H)" -ge $$((127 + $(CONFIG_DISPLAY_INSET_TOP) + $(CONFIG_DISPLAY_INSET_BOTTOM))) && echo y)
+# The panels theme draws only on a color panel it fits (PANELS_FIT, the Makefile: a drawable area of at least 158 x 127
+# inside the insets, 220 x 200 where only the full layout is built). On any other panel it is unsupported, as FONT_BIG
+# above: ci's maximal configuration leaves it off and the feature matrix says why (tools/boards.py reads this reason).
+# A board turns it on only where it fits, so a hand-set inset that leaves too little room builds without it; a
+# command-line CONFIG_UI_THEME_PANELS=y still builds it
 ifneq ($(PANELS_FIT)$(filter UI_COLOR,$(BOARD_UNSUPPORTED)),y)
 BOARD_UNSUPPORTED += UI_THEME_PANELS	# the panels theme draws only on color panels of at least 158 x 127
 endif
