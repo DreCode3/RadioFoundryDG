@@ -613,6 +613,12 @@ resources spent on diminishing returns):
      Logged: the long DMR reason after the caller on 220 x 310 is cut at its end in Italian and Spanish, as before the
      short forms (the decided "as before").
 
+   - Codex narrow check at `ae990310` ([report](reports/codex-review/r4-findings.md)): 4 of 10 fixed, 6 partly; 8 new
+     (R4-01, R4-02 major). Original look byte-identical to `a259dc8d` in 2,520 comparisons.
+   - Decided Nov 28 (user), the checks from here: fix everything in one round; then Claude's own check plus an adversarial
+     verification by a Fable 5.2 subagent, with remediation, repeated until both agree everything is correct; then a
+     Codex verification; then the one full CI.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
