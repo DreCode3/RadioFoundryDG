@@ -224,6 +224,9 @@ const char *ui_filter_text(void);
 void ui_filter_reset(void);
 void ui_filter_rebuild(void);
 void ui_menus_save_failed(void);	// a codeplug write failed: what waited for it is dropped (ui_menus.c)
+#ifdef UI_SET_TRACE
+void ui_set_trace(void);		// host builds: a settings row's visibility checked (ui_menus.c, the simulator counts)
+#endif
 #if CONFIG_UI_THEME_PANELS
 // The serial of what confirmation scr decides on where its text alone doesn't say it (a zone offer's), else 0
 #if CONFIG_ZONE_SHARE

@@ -812,7 +812,8 @@ UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c 
 ABOUT_H := out/gen/rfoundry_about.h
 $(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/AUTHORS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
 UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen \
-           '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE
+           '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE \
+           -DUI_SET_TRACE
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(CORE)/input/keyassign.h $(wildcard $(CORE)/ui/*.h $(CORE)/ui/themes/*/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim uiSimNoSettings uiSimFr uiSimIt uiSimZh
 TESTS   += uiFlowTestSatellite uiFlowTestPanels
@@ -936,6 +937,11 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiSim --geom 160x128-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
 	./uiSim --geom 320x240 --script "gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null
 	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme ok row:Original ok long:back gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null
+	# Picking a value checks which settings rows show only as far as the list's redraw needs, and once more up to the row
+	# picked from where the theme changed (its appearance rows above it): no other scan of the group
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=319" --out /dev/null
+	./uiSim --geom 160x128-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=310" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme ok down setchecks:0 ok expect:focus=Theme expect:setchecks=702" --out /dev/null
 	python3 uiPrototypeTest.py
 	python3 uiLiveTest.py
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run

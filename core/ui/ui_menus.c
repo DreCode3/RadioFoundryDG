@@ -7512,6 +7512,9 @@ static bool theme_choice(void)
 
 static bool set_hidden(const set_item_t *s)
 {
+#ifdef UI_SET_TRACE
+	ui_set_trace();	// host builds: the simulator counts the visibility checks (expect:setchecks=)
+#endif
 #if UI_THEME_SELECT
 	if (s->type == ST_LIST && s->id == UI_SET_GUI_THEME)
 		return !theme_choice();
@@ -8448,15 +8451,25 @@ static void pick_select(uint16_t i, bool hold)
 	(void)hold;
 	const set_item_t *s = pick_item();
 	uint8_t k = s != NULL ? pick_value(s, i) : 0;
+#if UI_THEME_SELECT
+	const ui_theme_t *theme = ui_theme_cur();
+#endif
 	if (s != NULL && k < s->n && set_store(s, s->values[k])) {
 		ui_pop();
 #if UI_THEME_SELECT
-		// Back on the row picked from, found by what it is: another theme has other appearance rows above it, so the
-		// position it had may now be another setting's
+		// Another theme has other appearance rows above the row picked from (set_hidden: only the theme changes which
+		// rows show), so the position it had may now be another setting's: back on it, found by what it is in one pass
 		uint8_t g = (uint8_t)ui_frame()->arg;
-		for (uint16_t r = 0; set_nth(g, r) != NULL; r++)
-			if (set_nth(g, r) == s)
+		uint16_t r = 0;
+		for (uint8_t n = 0; ui_theme_cur() != theme && g < GROUPS && n < groups[g].count; n++) {
+			const set_item_t *row = &groups[g].items[n];
+			if (row == s) {
 				ui_frame()->focus = r;
+				break;
+			}
+			if (!set_hidden(row))
+				r++;
+		}
 #endif
 	}
 }

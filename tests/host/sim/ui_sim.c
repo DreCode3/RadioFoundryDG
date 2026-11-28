@@ -56,6 +56,7 @@
 //   txstate:wait|permit|ending  while PTT is held on DMR (pttdown): waiting for the channel or grant, admitted, ending
 //   gps:fix|searching|off    simulated board GPS state
 //   posreads:<n>        the count of position reads (ui_svc_position) starts at n; expect:posreads= checks it
+//   setchecks:<n>       the count of settings rows' visibility checks starts at n; expect:setchecks= checks it
 //   gui:<mode>         choose original or prototype presentation on the profile geometry
 //   prototype:<state>   preview a Bluetooth, recording, D-STAR, encryption, or talkaround mark
 //   vox:on|off, rxonly:on|off, roam:off|ready|searching|weak|locked    simulated channel and radio state
@@ -2472,6 +2473,10 @@ static uint8_t sim_gps;
 static const hal_gps_t sim_gps_hal;	// every hook NULL: fitted, always on
 static uint32_t sim_position_reads;	// ui_svc_position calls since posreads:<n> (expect:posreads=)
 static uint32_t sim_power_reads;	// ui_svc_gps_power calls since powerreads:<n> (expect:powerreads=)
+static uint32_t sim_set_checks;		// settings rows' visibility checks since setchecks:<n> (expect:setchecks=)
+#ifdef UI_SET_TRACE
+void ui_set_trace(void) { sim_set_checks++; }
+#endif
 static uint8_t sim_gps_power(void);
 
 bool ui_svc_position(ui_position_t *out)
@@ -3327,6 +3332,7 @@ static bool check(const char *kv, char *err, size_t len)
 	}
 	else if (strcmp(key, "posreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_position_reads);
 	else if (strcmp(key, "powerreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_power_reads);
+	else if (strcmp(key, "setchecks") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_set_checks);
 	else if (strcmp(key, "resetnamefirst") == 0) snprintf(got, sizeof got, "%d", sim_reset_name_first);	// -1: no reset
 	else if (strcmp(key, "factoryreset") == 0) snprintf(got, sizeof got, "%u", sim_reset_name_first >= 0);
 	else if (strcmp(key, "setwrites") == 0) snprintf(got, sizeof got, "%u", sim_setting_writes);
@@ -4436,6 +4442,10 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "powerreads") == 0 && arg != NULL) {	// powerreads:<n>: the count of GPS power reads starts at n
 		sim_power_reads = (uint32_t)strtoul(arg, NULL, 10);
+		return true;
+	}
+	if (strcmp(t, "setchecks") == 0 && arg != NULL) {	// setchecks:<n>: the count of row visibility checks starts at n
+		sim_set_checks = (uint32_t)strtoul(arg, NULL, 10);
 		return true;
 	}
 	if (strcmp(t, "gps") == 0 && arg != NULL) {	// gps:none, gps:off, gps:search, gps:fix (above ui_svc_position)
