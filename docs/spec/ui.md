@@ -856,7 +856,7 @@ function a theme stores in that field ([stack-check.md](../dev/stack-check.md)).
 | `quick` | Quick settings, the whole frame | `reference_quick` | 9.13 |
 | `list_head` | A list's strip and title; returns the y below. Called first after the screen is cleared, so a theme reserves its palette entries here on a 16-color display (`gfx_reserve_colors`) | `reference_list_head` | with the scroll position's room |
 | `list_geom` | Where the cells go: font, corner, pitch, up to 3 columns, rows, paged, across (`ui_list_geom_t`). `ui_draw_list` brings a value out of range back into range | `reference_list_geom` (one column) | rows, the 3x3 Menu, Settings' 2 columns (9.12) |
-| `cell` | One cell: background, focus, digit, label, value, an open value editor | `reference_cell` | rounded panels and tiles |
+| `cell` | One cell: background, focus, digit, label, value, an open value editor | `reference_cell` (inside the cell it is given, so it serves a theme's own geometry too) | rounded panels and tiles |
 | `scroll` | That the list has more, or the focus's position; called before the cells and after them | `reference_scroll` | "n/N" in the title row, before the cells |
 | `animate` | Whether marks that move need a new frame now (NULL: nothing moves) | none | the scan mark, roaming, the sliding focused row (9.12) |
 

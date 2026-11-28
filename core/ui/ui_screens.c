@@ -3928,11 +3928,11 @@ static void reference_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui
 		fg = gfx_bpp() == 1 ? ui_col.bg : ui_col.focus_fg;
 		vfg = fg;
 	}
-	int x = 1;
+	int x = c->x + 1;	// from the cell's corner: a theme's own geometry can place it anywhere (ui_theme.h)
 	int right = c->x + c->w;
 	int pad = (pitch - f->h) / 2;
 	if (gfx_bpp() == 1 && !focus)
-		x = gfx_text(f, 0, c->y + pad, " ", fg);
+		x = gfx_text(f, c->x, c->y + pad, " ", fg);
 	char val[48];
 	int ty = c->y + pad;
 	if (it->num) {

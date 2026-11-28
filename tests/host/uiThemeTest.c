@@ -796,6 +796,41 @@ static void test_geometry_bounds(void)
 	ui_theme_use(&ui_theme_reference);
 }
 
+// Ink in the rectangle x0 .. x1 - 1, y0 .. y1 - 1
+static bool ink_in(int x0, int x1, int y0, int y1)
+{
+	for (int y = y0; y < y1; y++)
+		for (int x = x0; x < x1; x++)
+			if (gfx_get_pixel(x, y) != ui_col.bg)
+				return true;
+	return false;
+}
+
+// A theme with its own geometry and the reference theme's cell (the op left NULL): the cell draws its text from the
+// geometry's corner and each column's own x, so two columns never print over each other
+static void test_inherited_cell(void)
+{
+	static const ui_theme_ops_t ops = { .list_head = probe_head, .list_geom = grid_geom };
+	static ui_theme_t theme = { .ops = &ops };
+	theme.palettes = ui_theme_reference.palettes;
+	theme.palette_count = ui_theme_reference.palette_count;
+	ui_theme_use(&theme);
+	grid.rows = 3; grid.cols = 2; grid.paged = false; grid.across = false;
+	uint16_t top = 0;
+	ui_list_t l = list(6, 0, &top);
+	base();
+	ui_draw_list(&view, &state, &l);
+	int x1 = GX + gw[0] + GGAP;	// the second column's left edge
+	for (int r = 0; r < 3; r++) {
+		int y = head_y + r * GPITCH;
+		CHECK(!ink_in(0, GX, y, y + GPITCH));			// nothing left of the geometry
+		CHECK(ink_in(GX, GX + 12, y, y + GPITCH));		// "i0".. at the first column's start
+		CHECK(ink_in(x1, x1 + 12, y, y + GPITCH));		// "i3".. at the second's
+		CHECK(!ink_in(GX + gw[0], x1, y, y + GPITCH));		// nothing in the gap
+	}
+	ui_theme_use(&ui_theme_reference);
+}
+
 // The theme for a display: the one numbered where the build has it and it fits, else the build's default where that
 // fits, else the reference theme, which fits every display. The test's own themes are in no build's list
 static bool picks_on(hal_display_t d, uint8_t id, const ui_theme_t *want)
@@ -2091,6 +2126,7 @@ int main(void)
 	test_no_palette();
 	test_list_frame();
 	test_geometry_bounds();
+	test_inherited_cell();
 	test_reference_geometry_fields();
 	test_pick();
 #if CONFIG_UI_THEME_PANELS
