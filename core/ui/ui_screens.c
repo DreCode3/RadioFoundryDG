@@ -2524,8 +2524,12 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			gfx_text_fit(hf, head, w, fit, sizeof fit);
 			gfx_text(hf, 0, y, fit, ui_col.warn);
 			if (gfx_text_width(rf, why) > w && y2 + 2 * rf->h <= L->activity_y + L->activity_h) {
-				why = ui_wrap_line(rf, why, w, fit, sizeof fit);
-				gfx_text(rf, 0, y2, fit, ui_col.fg);
+				// 64 bytes, as the lists' wrapped lines: with one size the link-time build keeps the one
+				// copy of ui_wrap_line it makes for them, and ui_list_body_fits, on the UI task's deepest
+				// path, its frame (make stack-check: 8 bytes there with a 48-byte line)
+				char line[64];
+				why = ui_wrap_line(rf, why, w, line, sizeof line);
+				gfx_text(rf, 0, y2, line, ui_col.fg);
 				y2 += rf->h;
 			}
 			gfx_text_fit(rf, why, w, fit, sizeof fit);
