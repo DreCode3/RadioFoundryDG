@@ -915,7 +915,8 @@ reference theme.
   checked. A pick stores the number and puts the theme in use at once, then applies Colors, Highlight color, Filled
   status bar and Day/Night again, since the new theme honors other options.
 - **Talkgroup name first.** A radio that starts in a theme with `UI_THEME_OPT_NAME_FIRST` starts with the setting on:
-  a new radio, or one installed over another firmware's settings area (`ui_svc_settings_new`), gets it as a default
+  a new radio, one installed over another firmware's settings area or one with no usable settings flash
+  (`ui_svc_settings_new`), gets it as a default
   kept in RAM until something else saves (`ui_svc_setting_default`), so a failed read of the newest record writes
   nothing over it. A factory reset sets it as it saves (`ui_svc_factory_reset(ui_theme_starts_name_first())`). A
   stored record keeps its bit. It follows the theme the radio starts in, not whether the build has panels.

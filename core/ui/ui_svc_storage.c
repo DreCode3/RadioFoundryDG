@@ -446,8 +446,9 @@ bool ui_svc_settings_new(void)
 {
 	settings_stats_t ss;
 	settings_get_stats(&ss);
-	// A foreign area runs on the defaults in RAM, and a claim saves what the radio runs with: new as well
-	return ss.load == SETTINGS_DEFAULTS || ss.load == SETTINGS_FOREIGN;
+	// A foreign area runs on the defaults in RAM, and a claim saves what the radio runs with: new as well. So does a
+	// radio with no usable settings flash, which saves nothing: a start-up default is in force there too
+	return ss.load == SETTINGS_DEFAULTS || ss.load == SETTINGS_FOREIGN || ss.load == SETTINGS_RAM;
 }
 
 #if UI_THEME_SELECT

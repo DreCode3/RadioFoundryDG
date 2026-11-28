@@ -6651,6 +6651,13 @@ static void test_setting_default(void)
 	CHECK(st.saves == 1 && storage_region() == STORAGE_REGION_OURS);
 	CHECK(storage_init() && settings_init() == SETTINGS_LOADED && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
 	sim_flash_free();
+
+	// No usable settings flash (no map): the defaults in RAM are a new radio's, so the default is in force there too
+	sim_flash_create(0x40000u, NULL);
+	storage_init();
+	CHECK(settings_init() == SETTINGS_RAM && ui_svc_settings_new());
+	CHECK(ui_svc_setting_default(UI_SET_LABEL_FIRST, 1) && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
+	sim_flash_free();
 }
 
 #endif
