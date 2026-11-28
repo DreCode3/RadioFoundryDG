@@ -1958,6 +1958,7 @@ static const ui_scr_def_t share_to_screen = {
 
 // --- An offer from another radio ---
 static ui_zone_offer_t offer;	// read on each pass: it may go (imported, rejected, expired)
+static uint32_t offer_read;	// the offer whose text was last drawn: Import and Reject take only that one
 static uint32_t offer_chosen;	// the offer whose Import opened Add to zone: a newer one is read before it is taken
 
 static bool offer_get(void)
@@ -1992,37 +1993,44 @@ static void offer_enter(void)
 		ui_svc_zone_offer_open(offer.serial);	// open: it doesn't expire while the user reads it
 }
 
-static void offer_import(uint16_t zone)
+// The offer read (serial) into zone: refused where it is no longer the one waiting (its replacement is read first)
+static void offer_import(uint32_t serial, uint16_t zone)
 {
-	if (!ui_svc_zone_offer_import(offer.serial, zone)) {
-		ui_toast(TR(TOAST_BUSY_SAVING, "Busy saving: try again"));
+	if (!ui_svc_zone_offer_import(serial, zone)) {
+		if (offer_get() && offer.serial == serial)
+			ui_toast(TR(TOAST_BUSY_SAVING, "Busy saving: try again"));
 		return;
 	}
 	ui_go_home();
 	ui_toast(TR(SHARE_TOAST_IMPORTING, "Importing..."));
 }
 
+// A choice acts on the offer read only: another one waiting since its text was drawn is drawn (read) first
 static void offer_select(uint16_t i, bool hold)
 {
 	(void)hold;
 	if (!offer_get())
 		return;
+	if (offer.serial != offer_read) {
+		ui_dirty();
+		return;
+	}
 	switch (i) {
 	case OF_IMPORT:
 		if (offer.in_band == 0)
 			ui_toast(TR(SHARE_ERR_NO_CHANNEL_IN_BANDS, "No channel in this radio's bands"));
 		else if (offer.channel) {
-			offer_chosen = offer.serial;
+			offer_chosen = offer_read;
 			ui_push(SCR_OFFER_ZONE, 0);	// which zone it joins
 		}
 		else
-			offer_import(0);
+			offer_import(offer_read, 0);
 		break;
 	case OF_PREVIEW:
 		ui_push(SCR_OFFER_PREVIEW, 0);
 		break;
 	default:
-		ui_svc_zone_offer_reject(offer.serial);
+		ui_svc_zone_offer_reject(offer_read);
 		ui_pop();
 		ui_toast(TR(SHARE_TOAST_OFFER_REJECTED, "Offer rejected"));
 		break;
@@ -2036,7 +2044,9 @@ static const char *offer_body(void)
 	static char body[128];
 	sbuf_t b;
 	sb_init(&b, body, sizeof body);
-	if (!offer_get())
+	bool waiting = offer_get();
+	offer_read = offer.serial;
+	if (!waiting)
 		return NULL;
 	sb_str(&b, offer.channel ? TR(SHARE_BODY_CHANNEL, "Channel ") : TR(SHARE_BODY_ZONE, "Zone "));
 	sb_str(&b, offer.name);
@@ -2152,7 +2162,7 @@ static void offer_zone_select(uint16_t i, bool hold)
 		ui_pop();	// another offer came since Import: back to it, read before it is imported
 		return;
 	}
-	offer_import(i);
+	offer_import(offer_chosen, i);
 }
 
 static const ui_scr_def_t offer_zone_screen = {

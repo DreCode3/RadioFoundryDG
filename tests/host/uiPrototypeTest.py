@@ -668,6 +668,35 @@ class PrototypeTest(unittest.TestCase):
                              errors="replace", timeout=15, env=dict(os.environ, UI_LANG=lang))
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def test_offer_choices_are_their_frames_offer(self):
+        # The confirmation's page, read position and drawn choices belong to the screen they were read on: a newer
+        # offer opened from another screen above it and left unread doesn't make the earlier screen's choices its own.
+        # Back there, the newer offer is read from its first page (the compact layout) or its choices are drawn first
+        # (the full layouts): a key before that imports nothing. An action takes the offer whose text was drawn, in
+        # both looks: one replaced since is drawn before Import or Reject act
+        nested = "zoneoffer:9991234 ctx rows 2 zoneexpire wait:1500 zoneoffer:9995678 ctx "
+        for geometry in ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5"):
+            with self.subTest(geometry=geometry):
+                self.run_script(nested + "back queued:back,1 expect:depth=1 expect:zs_imports=0", geometry)
+                self.run_script(nested + "back queued:back,ok,ok expect:depth=1 expect:zs_imports=0", geometry)
+        for lang, binary in (("en", SIM), ("fr", SIM.with_name("uiSimFr")), ("zh", SIM_ZH)):
+            for geometry in ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels"):
+                with self.subTest(lang=lang, geometry=geometry):
+                    # Cancelled on its first page, the newer offer's page again back on the first screen: 1 imports
+                    # nothing until it is read (Chinese on 210 x 176 fits whole above the choices: they are drawn)
+                    self.run_sim(binary, lang, geometry, nested + "back queued:back,1 expect:depth=1 "
+                                 "expect:zs_imports=0")
+                    script = nested + "back back "
+                    if lang != "zh" or geometry != "220x176iR10-panels":
+                        script += "expect:confirmpage=1 1 expect:depth=1 expect:zs_imports=0 "
+                    self.run_sim(binary, lang, geometry, script + "rows 1 expect:zs_imports=1")
+        for geometry in ("160x128-panels", GEOMETRY, "320x240", "160x128"):
+            with self.subTest(geometry=geometry, action=True):
+                self.run_script("zoneoffer:9991234 ctx zoneswap:9995678 queued:1 expect:depth=1 expect:zs_imports=0 "
+                                "rows 1 expect:zs_imports=1", geometry)
+                self.run_script("zoneoffer:9991234 ctx zoneswap:9995678 queued:3 expect:depth=1 rows 3 "
+                                "expect:depth=0 expect:toast=Offer_rejected", geometry)
+
     def test_fresh_choices_take_no_key_before_their_first_frame(self):
         # A confirmation's choices take a key only once they were drawn uncovered, also where its whole text fits above
         # them from the start (decided Nov 28): keys queued while the screen opened, before its first frame, pick

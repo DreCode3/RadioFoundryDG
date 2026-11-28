@@ -2015,7 +2015,8 @@ static void list_draw_body(const ui_scr_def_t *d, const char *body)
 // The page and its rows belong to what the confirmation decides on: its body and, where the text alone doesn't say it
 // (a newer zone offer can read the same), its serial (ui_menus_confirm_serial). A draw reads the body once and draws
 // its page or its rows from that read; a key looks at the serial alone where there is one (a body only where it moved).
-// One gone shows the screen's empty state, another (a newer offer) is read from its first page
+// One gone shows the screen's empty state, another (a newer offer) is read from its first page. The state is one
+// frame's (confirm_level): a confirmation opened above it since, and back, is read again from its first page too
 enum { CF_NONE, CF_ROWS, CF_READING };		// ui_frame_t.confirm
 static uint16_t confirm_first, confirm_max;	// the page's first line, its largest first line (from the last draw)
 static uint8_t confirm_rows;			// the lines a page shows (from the last draw)
@@ -2023,6 +2024,7 @@ static bool confirm_seen;			// the page at confirm_first (or the rows) drawn wit
 static bool confirm_known;			// confirm_sum and confirm_serial are a body's (not gone, not entered yet)
 static uint32_t confirm_sum;			// the body being decided on
 static uint32_t confirm_serial;			// and its serial
+static uint8_t confirm_level;			// the stack level the above are of
 
 static const char *confirm_hint(const ui_scr_def_t *d)
 {
@@ -2058,9 +2060,10 @@ static inline __attribute__((always_inline)) void confirm_measure(const ui_scr_d
 
 // What the confirmation decides on, as just read (its body, NULL where gone; its rows and serial from the same read):
 // gone (an offer withdrawn, expired or taken) leaves the rows, the screen's empty state; another body or serial than
-// the one read (a newer offer) is read again from its first page where it doesn't fit above the rows. fresh: just
-// opened. Either way its rows wait to be drawn uncovered before they take a key. Returns whether that is another
-// (measure it: confirm_fit). Not inlined: its frame stays off ui_push's, the UI task's deepest path
+// the one read, or this frame's first look since another confirmation's (a newer offer), is read again from its first
+// page where it doesn't fit above the rows. fresh: just opened. Either way its rows wait to be drawn uncovered before
+// they take a key. Returns whether that is another (measure it: confirm_fit). Not inlined: its frame stays off
+// ui_push's, the UI task's deepest path
 static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const char *body, bool fresh)
 {
 	if (body == NULL || d->count() == 0) {
@@ -2069,9 +2072,10 @@ static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const c
 		return false;
 	}
 	uint32_t sum = confirm_hash(body), serial = ui_menus_confirm_serial(stack[sp].scr, false);
-	if (!fresh && confirm_known && sum == confirm_sum && serial == confirm_serial)
+	if (!fresh && confirm_known && confirm_level == sp && sum == confirm_sum && serial == confirm_serial)
 		return false;
 	confirm_known = true;
+	confirm_level = sp;
 	confirm_sum = sum;
 	confirm_serial = serial;
 	confirm_first = confirm_max = 0;
@@ -2092,7 +2096,7 @@ static __attribute__((noinline)) void confirm_fit(const ui_scr_def_t *d, const c
 // other's)
 static void confirm_check(const ui_scr_def_t *d)
 {
-	if (confirm_known && confirm_serial != 0 &&
+	if (confirm_known && confirm_level == sp && confirm_serial != 0 &&
 	    ui_menus_confirm_serial(stack[sp].scr, true) == confirm_serial)
 		return;
 	const char *body = d->body();
