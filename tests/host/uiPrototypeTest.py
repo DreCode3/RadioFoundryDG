@@ -285,14 +285,25 @@ class PrototypeTest(unittest.TestCase):
                     with self.subTest(geometry=geometry, profile=profile or "commercial", script=script):
                         self.run_script(profile + script + "".join(" expect:shows=" + t for t in shown) +
                                         "".join(" expect:hides=" + t for t in hidden) + " expect:layout=0", geometry)
-            private = "9 9 9 1 2 3 4 ok wait:5000 pttdown expect:txpriv=1 expect:shows=Q1ABC_Joe expect:layout=0 "
+            private = "9 9 9 1 2 3 4 ok wait:5000 pttdown expect:txpriv=1 expect:shows=Q1ABC expect:layout=0 "
             with self.subTest(geometry=geometry, private=True):
                 if geometry.endswith("-panels") and geometry != "320x240iR10-panels":
-                    # the compact layout has no target line during a call: the name, in the call line
-                    self.run_script(private, geometry)
+                    # the compact layout has no target line during a call: the call type and the name in the call
+                    # line, the name cut at its end where both don't fit
+                    self.run_script(private + "expect:shows=Private_to_Q1ABC", geometry)
                 else:
                     self.run_script(private + "expect:shows=Private_call", geometry)
                     self.run_script(AMATEUR + private + "expect:shows=Private_call", geometry)
+        # On 220 x 310 a call type too wide for the line takes the smaller font before it is cut (Italian "Chiamata
+        # privata")
+        sim_it = SIM.with_name("uiSimIt")
+        if sim_it.exists():
+            run = subprocess.run([sim_it, "--geom", "240x320i10x5", "--script",
+                                  "ok 8 1 row:Language ok row:Italiano ok long:back 9 9 9 1 2 3 4 ok wait:5000 pttdown "
+                                  "expect:shows=Chiamata_privata expect:layout=0"],
+                                 capture_output=True, text=True, errors="replace", timeout=15,
+                                 env=dict(os.environ, UI_LANG="it"))
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         # An encrypted P25 call the radio can't play crosses out the strip's privacy key, as an encrypted DMR one does
         def slash(script):
             frame = self.render_frame(script + " expect:layout=0")

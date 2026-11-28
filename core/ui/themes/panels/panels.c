@@ -1458,19 +1458,18 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			text = buf;
 			c = ui_col.fg;
 		} else if (id && v->ch.mode == RADIO_MODE_DMR) {
-			// The target, unless the target line above has it; a private call says so
+			// The target, unless the target line above has it; a private call says so, in the smaller font where
+			// that is too wide, then with the name cut at its end (the call type stays)
 			if (private_call && panels_target_line(v, s) && !panels_small()) {
 				text = TR(ACT_ROW_PRIVATE_CALL, "Private call");
 			} else {
 				if (private_call)
 					sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
 				panels_target_text(&b, id, private_call, label, false, s->label_first);
-				if (private_call && gfx_text_width(f, buf) > gfx_width() - 2 * panels_m()->margin) {
-					sb_init(&b, buf, sizeof buf);	// too wide with the call type: the name
-					panels_target_text(&b, id, private_call, label, false, s->label_first);
-				}
 				text = buf;
 			}
+			if (private_call && gfx_text_width(f, text) > gfx_width() - 2 * panels_m()->margin)
+				f1 = L->small;
 			c = ui_col.fg;
 		}
 		if (voice && v->tot_s) {
