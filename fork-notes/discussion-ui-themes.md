@@ -50,7 +50,8 @@ holds the fonts and regions, and Dark, Light, High contrast and Night are palett
 A theme never adds, removes or reorders a menu entry, never changes what a key does, and never hides a feature. So
 the task flows and their press budgets hold in both looks, with one exception: on the compact layout a confirmation
 whose text doesn't fit above its choices shows it on pages first, and each page adds one press before the choices. A
-`uiFlowTest` build with panels checks the budgets, and the exact count of each compact confirmation. Shared code
+`uiFlowTest` build with panels checks the budgets, and for each confirmation in task-flows.md's table its pages one
+by one, the choices after them, the exact count and the outcome. Shared code
 never asks which theme is in use; it tests an option the theme declares.
 
 Some behavior is shared even where the two looks draw it differently: during a DMR call Home shows the caller, the
@@ -148,7 +149,8 @@ Fixed since, by area:
   rows first, then Brightness and Backlight, then Language and Theme, and every task flow through it is within its
   budget in both looks on every color display class. The compact confirmation pages add one press per page, as an
   exception to the confirmations' budgets (the full layouts and the original look are unchanged). A `uiFlowTest` build
-  with panels checks both, the pages with their exact counts.
+  with panels checks both: each listed confirmation's pages one by one, then its choices, its exact count and its
+outcome (Factory reset included).
 - **Shared code.** The debug link's focus label is the words on screen, and empty on a list without a focus. A
   theme's inherited list cell draws inside the theme's own geometry. A start without usable settings flash counts as a
   new radio. Find names Menu 4 Zones. Radio info shows an empty battery's 0%.

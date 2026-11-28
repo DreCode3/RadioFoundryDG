@@ -438,13 +438,16 @@ on pages of its own, and each page takes one `SELECT` before the choices, so a c
 before the choice. That is an exception to the budgets above: such a flow takes its budget plus one press per page.
 The full layouts and the original look show the text above the choices, and their budgets hold as they are.
 
-`uiFlowTestPanels` checks the exact count on each compact class. The pages in English:
+`uiFlowTestPanels` checks each flow below on each compact class: the text is on a page before each of these presses,
+the choices show after the last one, the press count is exact, and the outcome (a write, a send, an import, a reset)
+happens. The pages in English:
 
 | Flow | Budget | 220 x 176 | 160 x 128 | 158 x 127 |
 |---|---|---|---|---|
 | Another firmware's codeplug: Start new, Use anyway or Cancel | 2, 3, 1 | +0 | +1 | +2 |
 | The crash report's question: Send report or Not now | 1, 2 | +0 | +1 | +1 |
 | A zone offer: Import | 1 | +1 | +2 | +2 |
+| Factory reset: No, keep settings or Yes, reset | 1, 2 | +0 | +1 | +1 |
 | Discard a channel's changes | 2 | +0 | +0 | +1 |
 | Delete a zone (Local repeaters): No, keep it | 1 | +0 | +1 | +1 |
 

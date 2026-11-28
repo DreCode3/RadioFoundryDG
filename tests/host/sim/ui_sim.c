@@ -88,6 +88,7 @@
 //                          editor=<value> / framed=<value>: the value editor's markers beside it in the accent, and
 //                          the row framed in it (the reference theme); nodigit=<text>: no key digit on its row
 //                          resetnamefirst=<0|1|-1>: Talkgroup name first as the last factory reset asked, -1 none
+//                          factoryreset=<0|1>: a factory reset was asked for
 //                          setwrites=<n>: settings written since the last start (a start's defaults write none)
 #include <stdio.h>
 #include <stdlib.h>
@@ -3321,6 +3322,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "posreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_position_reads);
 	else if (strcmp(key, "powerreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_power_reads);
 	else if (strcmp(key, "resetnamefirst") == 0) snprintf(got, sizeof got, "%d", sim_reset_name_first);	// -1: no reset
+	else if (strcmp(key, "factoryreset") == 0) snprintf(got, sizeof got, "%u", sim_reset_name_first >= 0);
 	else if (strcmp(key, "setwrites") == 0) snprintf(got, sizeof got, "%u", sim_setting_writes);
 	else if (strcmp(key, "checked") == 0) {
 		// The pick list's check mark: one, on the row of the text that contains the value
