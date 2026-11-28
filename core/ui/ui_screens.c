@@ -3250,6 +3250,15 @@ static bool dual_both(const font_t *f, int room, char *out, size_t cap)
 	return false;
 }
 
+// A line of a theme's list under the panes (list_rows) whose translation is too wide for room: cut at its end, in
+// place. noinline: its buffer stays out of dual_activity's frame
+static void __attribute__((noinline)) dual_fit(const font_t *f, char *text, size_t cap, int room)
+{
+	char fit[64];
+	ui_fit_end(f, text, room, fit, sizeof fit);
+	str_copy(text, cap, fit);
+}
+
 // A refused PTT's reason centered across the screen, shortened at its end margin from either edge. noinline: its
 // buffer stays out of dual_activity's frame
 static void __attribute__((noinline)) dual_deny(const font_t *f, int y, const char *text, int margin)
@@ -3321,6 +3330,10 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 			sb_str(&b, i ? "B" : "A");
 			if (k)
 				sb_str(&b, TR(DUAL_STATE_MUTED, ", muted"));
+#if CONFIG_UI_THEME_PANELS
+			if (DUAL_LIST_ROWS())
+				dual_fit(lf, buf, sizeof buf, w - inset);
+#endif
 			int x = gfx_text(lf, inset, y, buf, ui_col.rx) + lf->w;
 			if (w - x >= 4 * lf->w)
 				draw_meter(x, y + lf->h / 4, w - x, lf->h / 2, d->pane[i].rssi_dbm);
@@ -3331,8 +3344,16 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 	// Then the calls heard, newest first, as many as fit
 	if (!DUAL_CALLS())
 		return;
-	if (lines > 0 && d->calls == 0)
+	if (lines > 0 && d->calls == 0) {
+#if CONFIG_UI_THEME_PANELS
+		if (DUAL_LIST_ROWS()) {
+			str_copy(buf, sizeof buf, TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"));
+			dual_fit(lf, buf, sizeof buf, w - inset);
+			gfx_text(lf, inset, y, buf, ui_col.dim);
+		} else
+#endif
 		gfx_text(lf, inset, y, TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"), ui_col.dim);
+	}
 	for (int k = 0; k < d->calls && k < lines; k++, y += lf->h) {
 		color_t c = k ? ui_col.dim : ui_col.fg;
 #if CONFIG_UI_THEME_PANELS

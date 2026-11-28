@@ -337,6 +337,26 @@ class PrototypeTest(unittest.TestCase):
                                          env=dict(os.environ, UI_LANG=lang))
                     self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def test_dual_watch_lines_stay_on_screen_in_translation(self):
+        # Panels' lines under the dual watch panes cut a translation too wide for them at its end (they ran off the
+        # screen's edge): Spanish "No calls heard yet" on the compact layout and 220 x 310, French "Receiving on B,
+        # muted" with two receivers on 220 x 310 (the simulators build these two languages in)
+        sim_fr = SIM.with_name("uiSimFr")
+        idle = "quick 7 ctx 3 5 ok wait:3000 "
+        cases = ((SIM, "es", "160x128iL2T1-panels", idle + "expect:shows=A\xfan_no_se expect:hides=llamadas"),
+                 (SIM, "es", "240x320i10x5", idle + "expect:shows=A\xfan_no_se expect:hides=llamadas"),
+                 (sim_fr, "fr", "240x320i10x5", "receivers:2 " + idle + "rxa:9991234,3100,g rxb:9997777,91,g "
+                  "wait:1000 expect:shows=R\xe9ception_sur_B expect:hides=sourdine"))
+        for sim, lang, geometry, script in cases:
+            if not sim.exists():
+                continue
+            with self.subTest(lang=lang, geometry=geometry):
+                run = subprocess.run([sim, "--geom", geometry, "--script",
+                                      (script + " expect:layout=0").encode("latin-1")],
+                                     capture_output=True, text=True, errors="replace", timeout=15,
+                                     env=dict(os.environ, UI_LANG=lang))
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"
