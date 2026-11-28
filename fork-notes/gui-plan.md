@@ -630,9 +630,41 @@ resources spent on diminishing returns):
      the post separates the shipped tests from the checks run by hand and calls the stack headroom measured (R4-07); the
      Add to zone cost above (R4-08). Each code change has a test that fails without it. `cc.sh` against `rf-base-step8`:
      162 differ, the same set as `ae990310` (0 of 2,939 differ between the two); gallery unchanged. Host suite (host-cc)
-     passes, `uiPrototypeTest.py` passes, `uiSim --layout` 0 problems, 271 ellipses. GD-88 803,376 B, ui 1,664 deepest,
+     passes, `uiPrototypeTest.py` passes, `uiSim --layout` 0 problems, 271 ellipses. GD-88 803,356 B (a clean build of
+     `0f8df171`; 803,376 here before was a build with uncommitted files, 20 B of version stamp), ui 1,664 deepest,
      204 free; MD-380 ui 1,548, 308 free; DM-1701 711,144 B (+80 against `ae990310`: the offer functions +72 B text with
      their LTO neighbors, `offer_read` 4 B BSS within the alignment; no panels symbol).
+
+   - Adversarial check by a Fable 5.2 subagent at `0f8df171` (report: `../rf-port-out/fable-verify/round1.md`, outside the
+     repository): the round's fixes hold (about 2,000 attack scripts, 4,704 sanitizer runs, 15 of 20 mutants
+     killed), verdict not correct for what they left: N-01 a theme picked through Quick under an open confirmation
+     left panels' compact layout with a cut text over live choices; N-02 a second OK queued behind Import added a
+     channel to a zone never drawn; N-03 the SFR repeater refusal off the screen on 220 x 310 in es, it, fr; N-04 the
+     budget flows passed with only the first choice drawn; N-05 the original look's crash question took a queued OK;
+     N-06 60 unresolved calls in the stack check; N-07, N-08 four more surviving mutants; N-09 the offer text cut at
+     127 bytes; N-10 a comment and the size above.
+   - Decided Nov 28 (owner and coordinator): the compact reader is decided again whenever its screen resumes or the
+     theme or layout changes; **the Add to zone list, and only that list, ignores keys until it has drawn** (it writes
+     the codeplug); the SFR refusal fits as the other reasons; the flows assert every choice; **the first-frame guard
+     also in the original look** (no pixel change); the offer text is never truncated.
+   - Remediation (`8fce3bd3`..`c1b73263`): a screen that decides (a confirmation in any theme, `SF_DRAWN_FIRST` on Add
+     to zone) takes a key only once it was drawn uncovered since it came on top, Back excepted (N-02, N-05); a
+     confirmation's page or rows follows the theme at every draw and is measured at every draw (`confirm_on`,
+     `CF_READ`; N-01); the repeater refusal in 8x16 in panels' frame, then cut at its end (N-03; no second line: no
+     catalog text needs one, so nothing could test it); the flows step Down through every choice (N-04); `list_draw`
+     a function again (N-06); tests for the banner, the live serial and Reject's serial, and `uiSvcZoneTest` for
+     `ui_svc_zone.c` (N-07, N-08; "`offer_read` set at enter" can no longer be told apart, the guard stops the key
+     first, and that guard's own mutants fail); the offer text in 192 bytes for 134 in English and 143 in Spanish, with
+     the simulator's `zoneoffer:<src>,long` (N-09). 17 mutants of these lines and of the survivors: 16 fail the suite,
+     that one is equivalent. `cc.sh` against `rf-base-step8`: 162 differ, 0 of 2,939 differ from `0f8df171`; 1,248
+     original-look runtime frames identical. Host suite (host-cc, -j16) exit 0, no warnings; `uiSim --layout` 0
+     problems (English, 17,056 screens); in es, it, fr, zh on the five panels classes the same 239 diagnostics as at
+     `0f8df171`, the pending localization items. GD-88 803,728 B (+372), RAM +64 B, ui 1,664 deepest, 204 free;
+     MD-380 622,740 B, ui 1,548, 308 free; 59 unresolved on both. DM-1701 711,176 B (+32 against `0f8df171`: the
+     guard +44 B text in `ui_task`, `ui_push`, `ui_pop` and `offer_zone_select` with their LTO neighbors, the offer
+     text +64 B and `top_drawn` 1 B of BSS; no panels symbol). i18n, doc links, generic check, reuse lint clean.
+     Logged: on the 158 px class the repeater refusal's one line stays shortened in its middle ("Repeater ...: PTT
+     off"), inside the screen, as before.
 
 ## Planned, not now
 

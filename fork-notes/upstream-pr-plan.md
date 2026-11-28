@@ -333,6 +333,13 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `8b05e0fc`, `07f97e68`, `f9c7a60d` | A confirmation's draw reads its offer once (`list_draw_body`, `ui_svc_zone_offer_serial`, `zonegone:`, `zsreads:`); fresh choices wait for their first frame (`queuedopen:`); the reading is its screen's (`confirm_level`) and an action takes the offer drawn (`offer_read`, both looks): with `f2209888` | 8 |
 | `fe7e79d9` | `uiFlowTestPanels`' confirmation flows check a drawn, focused choice and Use anyway's next change | 8 |
 | `60038f41` | ui.md's confirmations and zone-share.md's offer actions, with the code above | 8 |
+| `8fce3bd3` | `list_draw` a function again (59 unresolved calls in the stack check): with `8b05e0fc` | 8 |
+| `40deafc3` | A screen that decides takes no key before it is drawn, in every look (`top_drawn`, `SF_DRAWN_FIRST` on Add to zone; `SF_CONFIRM` defined in every build): the shared part (`ui_nav.h`, `ui_push`, `ui_pop`, the key guard, `uiFlowTest`'s three flows) goes with the first PR that carries a confirmation flag, the panels cases of its test with PR 8 | 7, 8 |
+| `71bcef63` | A confirmation's page or rows follows the theme at each draw (`confirm_on`, `CF_READ`): with `f2209888` | 8 |
+| `e85f66c6`, `159677d0`, `c1b73263` | A repeater channel's refused PTT inside the screen in panels' frame (`ui_screens.c` under `CONFIG_UI_THEME_PANELS`); re-cut as one change, without the wrapped line the middle commit sized and the last removed. `c1b73263` also corrects the offer text's byte counts | 8 |
+| `14e691ed` | An offer's longest text whole (192 bytes), `zoneoffer:<src>,long`: a side fix to zone sharing, its own small PR before the series | side |
+| `ed62414c` | The flows step through every choice; the offer guards' checks; `uiSvcZoneTest` (its Makefile entry and stub): the flow and prototype tests with PR 8, `uiSvcZoneTest` with `8b05e0fc`'s `ui_svc_zone_offer_serial` | 8 |
+| `d87e36ed` | ui.md, zone-share.md, task-flows.md, with the code above | 7, 8 |
 
 ## Side PRs that came up
 
