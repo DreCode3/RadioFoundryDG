@@ -313,9 +313,10 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels);
 #if CONFIG_UI_THEME_PANELS
-// ... a confirmation's body (SF_CONFIRM) on its page before its rows: the confirmation's hint once its last line shows
+// ... a confirmation's body (SF_CONFIRM) on its page before its rows: the confirmation's hint once its last line
+// shows; *page the lines a page shows
 int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
-	uint16_t *first, const char *hint);
+	uint16_t *first, const char *hint, uint8_t *page);
 #endif
 // The list's body fits above its rows as ui_draw_list draws it, without being shortened
 bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l);

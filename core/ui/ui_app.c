@@ -191,9 +191,6 @@ void ui_push(uint8_t scr, uint16_t arg)
 	stack[sp].arg = arg;
 	stack[sp].focus = 0;
 	stack[sp].top = 0;
-#if CONFIG_UI_THEME_PANELS
-	stack[sp].reading = false;
-#endif
 	ui_st.toast = NULL;
 	if (ui_scr[scr]->flags & SF_FILTER) {
 		ui_filter_reset();
@@ -2006,18 +2003,34 @@ static void list_draw(const ui_scr_def_t *d)
 
 #if CONFIG_UI_THEME_PANELS
 // A confirmation's body on a page of its own before its rows (SF_CONFIRM, UI_THEME_OPT_BODY_FIRST): the decided
-// presentation where the body doesn't fit whole above the rows, so its consequence is read before the choice
+// presentation where the body doesn't fit whole above the rows, so its consequence is read before the choice. OK turns
+// one page at a time, and the rows come only after the last page was drawn uncovered: a key queued before a page was
+// painted, or pressed while a banner lies over it, turns nothing
 static uint16_t confirm_first, confirm_max;	// the page's first line, its largest first line (from the last draw)
+static uint8_t confirm_rows;			// the lines a page shows (from the last draw)
+static bool confirm_seen;			// the page at confirm_first was drawn with no banner over it
+static uint32_t confirm_sum;			// the body being read: another (a newer offer) is read from its start
 
 static const char *confirm_hint(const ui_scr_def_t *d)
 {
 	return (d->flags & SF_HINT_FN) ? d->hint_fn(NULL) : tr(d->hint);
 }
 
-// On entry: the body on its page first where it doesn't fit above the rows (measured as ui_draw_list draws them)
+static uint32_t confirm_hash(const char *t)
+{
+	uint32_t h = 2166136261u;
+	while (*t)
+		h = (h ^ (uint8_t)*t++) * 16777619u;
+	return h;
+}
+
+// On entry: the body on its page first where it doesn't fit above the rows (measured as ui_draw_list draws them). The
+// crash report's question is a confirmation when it asks (opened with arg 1), not as Crash log's list
 static void confirm_enter(const ui_scr_def_t *d)
 {
-	if (!(d->flags & SF_CONFIRM) || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST))
+	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
+	stack[sp].reading = false;
+	if (!confirm || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST))
 		return;
 	ui_list_t l;
 	memset(&l, 0, sizeof l);
@@ -2029,21 +2042,38 @@ static void confirm_enter(const ui_scr_def_t *d)
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
 	l.ok_acts = (d->flags & SF_OK_ACTS) != 0;
 	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
-	if (l.body != NULL && !ui_list_body_fits(&ui_st, &l)) {
+	if (l.body != NULL && l.count != 0 && !ui_list_body_fits(&ui_st, &l)) {
 		stack[sp].reading = true;
 		confirm_first = confirm_max = 0;
+		confirm_rows = 0;
+		confirm_seen = false;
+		confirm_sum = confirm_hash(l.body);
 	}
 }
 
+// The page, while the confirmation still stands: one gone (an offer withdrawn, expired or taken) leaves the page for
+// the screen as it is now, its empty state; one replaced (a newer offer) is read again from its start
 static void confirm_draw(const ui_scr_def_t *d)
 {
+	const char *body = d->body();
+	if (body == NULL || d->count() == 0 || confirm_hash(body) != confirm_sum) {
+		confirm_enter(d);
+		if (!stack[sp].reading) {
+			list_draw(d);
+			return;
+		}
+		body = d->body();
+	}
 	const char *name = list_title_name(d);
-	confirm_max = (uint16_t)ui_draw_confirm_page(view, &ui_st, name != NULL ? name : tr(d->prefix), d->body(),
-		&confirm_first, confirm_hint(d));
+	uint8_t rows = 0;
+	confirm_max = (uint16_t)ui_draw_confirm_page(view, &ui_st, name != NULL ? name : tr(d->prefix), body,
+		&confirm_first, confirm_hint(d), &rows);
+	confirm_rows = rows;
+	confirm_seen = ui_st.banner.kind == UI_BANNER_NONE;
 }
 
-// Up / Down (the knob) scroll the page; OK shows its end, then the rows; Back is the confirmation's (it leaves). The
-// other keys do nothing yet: a digit would pick a row unseen
+// Up / Down (the knob) scroll the page; OK turns to the next page, then from the last one shows the rows; Back is the
+// confirmation's (it leaves). The other keys do nothing yet: a digit would pick a row unseen
 static bool confirm_key(const input_event_t *ev)
 {
 	if (ev->action == ACT_BACK)
@@ -2054,13 +2084,22 @@ static bool confirm_key(const input_event_t *ev)
 	if (dir != 0 && (press || ev->action == ACT_ENC_STEP)) {
 		int n = ev->action == ACT_ENC_STEP ? (ev->value < 0 ? -ev->value : ev->value) : 1;
 		int f = confirm_first + dir * n;
-		confirm_first = (uint16_t)(f < 0 ? 0 : f > confirm_max ? confirm_max : f);
+		f = f < 0 ? 0 : f > confirm_max ? confirm_max : f;
+		if (f != confirm_first) {
+			confirm_first = (uint16_t)f;
+			confirm_seen = false;
+		}
 		dirty = true;
 	} else if (ev->action == ACT_SELECT && ev->gesture == GESTURE_PRESS) {
-		if (confirm_first < confirm_max)
-			confirm_first = confirm_max;
-		else
+		if (!confirm_seen || ui_st.banner.kind != UI_BANNER_NONE) {
+			// not drawn yet, or a banner over it: nothing read to go on from
+		} else if (confirm_first < confirm_max) {
+			int f = confirm_first + (confirm_rows > 0 ? confirm_rows : 1);
+			confirm_first = (uint16_t)(f > confirm_max ? confirm_max : f);
+			confirm_seen = false;
+		} else {
 			stack[sp].reading = false;
+		}
 		dirty = true;
 	} else if (ev->gesture == GESTURE_PRESS) {
 		ui_toast(TR(HOME_TOAST_KEY_NOT_USED, "Not used here"));

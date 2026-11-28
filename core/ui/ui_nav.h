@@ -74,10 +74,14 @@ typedef enum {
 #define SF_BACK_ACTS	0x100u
 // A confirmation: its body names the thing and the consequence (P7). With a theme that has UI_THEME_OPT_BODY_FIRST, a
 // body that doesn't fit whole above the rows is shown on a page of its own first (decided on entry), OK then the rows
+// SF_CONFIRM_ASK: the same where the screen is opened to ask (its frame's arg 1: the crash report's question after a
+// restart); opened from a menu it is a list
 #if CONFIG_UI_THEME_PANELS
 #define SF_CONFIRM	0x200u
+#define SF_CONFIRM_ASK	0x400u
 #else
 #define SF_CONFIRM	0u
+#define SF_CONFIRM_ASK	0u
 #endif
 // A hint_fn sets *ok_acts with it: only the panels theme reads it (ui_list_t.ok_acts), so without it nothing is set
 #if CONFIG_UI_THEME_PANELS

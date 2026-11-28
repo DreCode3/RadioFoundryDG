@@ -431,9 +431,9 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("gps:fix 4 7 7 expect:screen=find" + want, geometry)
 
     def test_compact_confirmations_show_their_whole_text_first(self):
-        # A confirmation whose text doesn't fit whole above its choices (the compact layout's 8x16 rows) shows it on a
-        # page of its own first; OK shows its end, then the choices (decided Nov 28), so "This can't be undone" and
-        # "Back up first" are read before the choice. Back leaves; a digit picks nothing yet. The full layout's
+        # A confirmation whose text doesn't fit whole above its choices (the compact layout's 8x16 rows) shows it on
+        # pages of its own first; OK turns a page, then from the last one shows the choices (decided Nov 28), so
+        # "This can't be undone" and "Back up first" are read before the choice. Back leaves; a digit picks nothing yet. The full layout's
         # confirmations hold their text above the choices: no page
         reset = "ok 8 9 row:Factory_reset ok "
         foreign = "foreign quick 2 long:ok "
@@ -451,6 +451,30 @@ class PrototypeTest(unittest.TestCase):
                                 "expect:confirmpage=0 expect:focus=No,_keep_it", geometry)
                 self.run_script("zoneoffer:9991234 ctx expect:confirmpage=1 expect:depth=1 2 expect:depth=1 "
                                 "expect:confirmpage=1 rows 2 expect:depth=2", geometry)
+                # The crash report's question after a restart reads whole before Send report and Not now; Crash log
+                # opened from the menu is its list
+                self.run_script("crash:ask wait:2500 expect:screen=crash expect:confirmpage=1 rows "
+                                "expect:confirmpage=0 expect:focus=Send_report", geometry)
+                self.run_script("crash:on ok 8 9 row:Crash_log ok expect:screen=crash expect:confirmpage=0", geometry)
+                # OK pressed again before the page is drawn (keys queued while the UI was busy) turns nothing: the
+                # warning shows before the choices
+                self.run_script("ok 8 9 row:Factory_reset queued:ok,ok expect:screen=confirm expect:confirmpage=1 "
+                                "expect:shows=undone", geometry)
+                # A message banner over the page: OK turns nothing until it has gone and the page shows uncovered
+                self.run_script(foreign + "msg:9991234,Meet_at_the_north_lot ok ok ok expect:confirmpage=1 "
+                                "expect:screen=codeplug-foreign wait:9000 rows expect:confirmpage=0 expect:focus=Cancel",
+                                geometry)
+                # An offer withdrawn while its text is open leaves the page for the screen's empty state
+                self.run_script("zoneoffer:9991234 ctx expect:confirmpage=1 zoneexpire wait:1500 "
+                                "expect:confirmpage=0 expect:shows=No_share_waiting", geometry)
+                self.run_script("zoneoffer:9991234 ctx ok expect:confirmpage=1 zoneexpire wait:1500 "
+                                "expect:shows=No_share_waiting", geometry)
+        # OK turns one page at a time: on 158 x 127 during a call (the strip takes a line) Spanish's Start new text has
+        # seven lines, three a page, so its fourth ("contactos,": what it erases) shows on the second page, before
+        # the choices
+        self.run_script("ok 8 1 row:Language ok down ok long:back foreign quick 2 long:ok rx:9991234,91,g "
+                        "expect:hides=contactos, ok expect:shows=contactos, expect:confirmpage=1 ok expect:shows=copia. "
+                        "expect:confirmpage=1 ok expect:confirmpage=0", "160x128iL2T1-panels", lang="es")
         for geometry in (GEOMETRY, "240x320i10x5"):
             with self.subTest(geometry=geometry):
                 self.run_script(reset + "expect:confirmpage=0 expect:shows=undone expect:focus=No,_keep_settings",
@@ -962,9 +986,10 @@ class PrototypeTest(unittest.TestCase):
                     for form in forms(text):
                         self.assertIn(keys(form, back), want, f"{text!r} for {english!r}")
 
-    def run_script(self, script, geometry=GEOMETRY):
+    def run_script(self, script, geometry=GEOMETRY, lang=None):
+        env = dict(os.environ, UI_LANG=lang) if lang else None
         run = subprocess.run([SIM, "--geom", geometry, "--script", script],
-                             capture_output=True, text=True, errors="replace", timeout=15)
+                             capture_output=True, text=True, errors="replace", timeout=15, env=env)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def test_narrow_hints_take_their_short_forms(self):

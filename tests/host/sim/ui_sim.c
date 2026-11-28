@@ -3598,12 +3598,32 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "rows") == 0) {
 		// OK past a confirmation's body page to its rows, where the display shows the body first (nothing elsewhere):
 		// a script that picks a row the same way on every display
-		for (int i = 0; i < 4 && ui_app_confirm_page(); i++)
+		for (int i = 0; i < 8 && ui_app_confirm_page(); i++)
 			if (!press("ok", false, err, len))
 				return false;
 		return true;
 	}
 #endif
+	if (strcmp(t, "queued") == 0 && arg != NULL) {
+		// queued:ok,ok: short presses that reach the UI one after another with no tick, so nothing is drawn between
+		// them (keys queued while the UI task was busy), then the ticks of one press
+		char names[64], *at;
+		snprintf(names, sizeof names, "%s", arg);
+		for (char *k = strtok_r(names, ",", &at); k != NULL; k = strtok_r(NULL, ",", &at)) {
+			size_t i = 0;
+			while (i < sizeof keys / sizeof keys[0] && strcmp(k, keys[i].name) != 0)
+				i++;
+			if (i == sizeof keys / sizeof keys[0] || !on_map(keys[i].action, false)) {
+				snprintf(err, len, "no key for %s on this key map", k);
+				return false;
+			}
+			input_event_t ev = { keys[i].action, GESTURE_PRESS, 0 };
+			presses++;
+			ui_app_key(&ev);
+		}
+		advance(PRESS_MS);
+		return true;
+	}
 	if (strcmp(t, "row") == 0 && arg != NULL) {
 		// row:Label: Down (each a counted press, as typed) until the focused row's label is Label ('_' for a space),
 		// so a flow names the row it means and survives rows that a build adds or leaves out before it. Label is the

@@ -6411,7 +6411,7 @@ static void crash_enter(void)
 }
 
 static const ui_scr_def_t crash_screen = {
-	.name = "crash", .flags = SF_LIST | SF_NUMBERED, .prefix = TRN(SET_ROW_CRASH_LOG, "Crash log"),
+	.name = "crash", .flags = SF_LIST | SF_NUMBERED | SF_CONFIRM_ASK, .prefix = TRN(SET_ROW_CRASH_LOG, "Crash log"),
 	.hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"),
 	.count = crash_count, .item = crash_item, .select = crash_select, .body = crash_body, .enter = crash_enter,
 };

@@ -3747,9 +3747,10 @@ static size_t label_len(const char *t)
 }
 
 #if CONFIG_UI_THEME_PANELS
-// ... end_hint: the bottom row's once the last line shows (a confirmation's: OK goes on to its rows), NULL: Back
+// ... end_hint: the bottom row's once the last line shows (a confirmation's: OK goes on to its rows), NULL: Back.
+// *page: the lines a page shows (NULL: not wanted)
 static int draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
-	uint16_t *first, bool labels, const char *end_hint)
+	uint16_t *first, bool labels, const char *end_hint, uint8_t *page)
 #else
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
@@ -3767,6 +3768,10 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	int rows = (y_end - y) / f->h;
 	if (rows < 1)
 		rows = 1;
+#if CONFIG_UI_THEME_PANELS
+	if (page != NULL)
+		*page = (uint8_t)(rows < 255 ? rows : 255);
+#endif
 	int total = 0;
 	for (const char *t = text; *t; total++)
 		t = ui_wrap_line(f, t, w, line, sizeof line);
@@ -3818,13 +3823,13 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
 {
-	return draw_text_page(v, s, title, text, first, labels, NULL);
+	return draw_text_page(v, s, title, text, first, labels, NULL, NULL);
 }
 
 int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
-	uint16_t *first, const char *hint)
+	uint16_t *first, const char *hint, uint8_t *page)
 {
-	return draw_text_page(v, s, title, text, first, false, hint);
+	return draw_text_page(v, s, title, text, first, false, hint, page);
 }
 #endif
 
