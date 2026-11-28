@@ -499,10 +499,16 @@ class PrototypeTest(unittest.TestCase):
         for geometry in (GEOMETRY, portrait):
             with self.subTest(geometry=geometry, refused=True):
                 run(SIM, "en", geometry, "nocodec pttdown expect:shows=No_codec:_voice_off expect:cuts=0 expect:layout=0")
-        with self.subTest(lang="it", refused=True):
-            run(sim_it, "it", portrait, "nocodec pttdown expect:shows=Niente_codec:_voce expect:shows=off expect:cuts=0")
-        with self.subTest(lang="es", refused=True):
-            run(SIM, "es", portrait, "nocodec pttdown expect:shows=dec:_voz expect:shows=apagada expect:cuts=0")
+        # A refused PTT on the full portrait layout in 8x16 before it takes both lines (its small font is 9x18): the
+        # radio's own refusal whole over the two, the no-codec one and English's on one line each
+        for lang, binary, script in (
+                ("it", sim_it, "pttrefuse pttdown expect:shows=La_radio_ha_rifiutato expect:shows=di_trasmettere"),
+                ("it", sim_it, "nocodec pttdown expect:shows=Niente_codec:_voce_off"),
+                ("es", SIM, "nocodec pttdown expect:shows=dec:_voz_apagada"),
+                ("en", SIM, "pttrefuse pttdown expect:shows=Radio_refused_to_send"),
+                ("en", SIM, "nocodec pttdown expect:shows=No_codec:_voice_off")):
+            with self.subTest(lang=lang, refused=script):
+                run(binary, lang, portrait, script + " expect:cuts=0 expect:layout=0")
         original = "ok 8 1 row:Theme ok row:Original ok long:back "
         for lang, binary, long_start in (("en", SIM, "No_codec:"), ("zh", SIM_ZH, "无编解码器：")):
             for geometry, pick in (("160x128iL2T1-panels", original), ("160x128-panels", original), ("160x128", ""),

@@ -1371,13 +1371,12 @@ static bool panels_why_short_ok(void)
 }
 
 // A reason on the call lines' first line (*text: why a call isn't played, why PTT was refused): in the smaller font
-// where it is too wide for f; on the 160 px classes then its short form where it has one (why_short, in f where it
-// fits); and over both lines where none fits (its first part into line, which *text becomes, the rest returned; else
-// NULL, the second line free)
+// small where it is too wide for f; on the 160 px classes then its short form where it has one (why_short, in f where
+// it fits); and over both lines in small where none fits (its first part into line, which *text becomes, the rest
+// returned; else NULL, the second line free)
 static const char *panels_why_line(const font_t *f, const font_t **f1, const char **text, const char *why_short,
-	char *line, size_t cap)
+	const font_t *small, char *line, size_t cap)
 {
-	const font_t *small = ui_layout.small;
 	int room = gfx_width() - 2 * panels_m()->margin;
 	const char *why = *text;
 	if (gfx_text_width(f, why) > room)
@@ -1435,7 +1434,7 @@ static const char *panels_call_tail(const font_t *f, const font_t **f1, const ch
 static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bottom, const font_t *f, bool draw)
 {
 	const ui_layout_t *L = &ui_layout;
-	const font_t *f1 = f, *f2 = L->small;
+	const font_t *f1 = f, *f2 = L->small, *ft2 = NULL;	// ft2: the second line's text in another font than f2
 	const char *text = NULL, *text2 = NULL;
 	color_t c = ui_col.warn, c2 = ui_col.dim;
 	char buf[72], buf2[48];
@@ -1449,10 +1448,12 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	sb_init(&b, buf, sizeof buf);
 	sb_init(&b2, buf2, sizeof buf2);
 	if (v->state == RS_TX_DENIED) {
-		// Why PTT was refused, whole on the full layouts: the smaller font, then both lines ("No codec: voice off")
+		// Why PTT was refused, whole on the full layouts: in 8x16 (the layout's small font can be larger), then over
+		// both lines in it ("No codec: voice off")
 		text = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
 		if (!panels_small()) {
-			text2 = panels_why_line(f, &f1, &text, NULL, buf2, sizeof buf2);
+			ft2 = &font_aa_8x16;
+			text2 = panels_why_line(f, &f1, &text, NULL, ft2, buf2, sizeof buf2);
 			c2 = c;
 		}
 	} else if (v->state == RS_TX) {
@@ -1564,8 +1565,8 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 		text = ui_air_call_why(&air);
 		c = ui_col.warn;
 		const char *rest = text != NULL ? panels_why_line(f, &f1, &text, air.enc ?
-			TR(CALL_WHY_ENCRYPTED_SHORT, "Encrypted") : TR(CALL_WHY_OTHER_TG_SHORT, "Other TG"), buf, sizeof buf) :
-			NULL;
+			TR(CALL_WHY_ENCRYPTED_SHORT, "Encrypted") : TR(CALL_WHY_OTHER_TG_SHORT, "Other TG"), L->small, buf,
+			sizeof buf) : NULL;
 		if (rest != NULL) {
 			text2 = rest;
 			c2 = c;
@@ -1614,7 +1615,7 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 		panels_center(f1, y, text, c);
 	}
 	if (text2 != NULL)
-		panels_center(f2, y2, text2, c2);
+		panels_center(ft2 != NULL ? ft2 : f2, y2, text2, c2);
 	return text != NULL || text2 != NULL;
 }
 
