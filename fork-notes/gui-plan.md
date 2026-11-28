@@ -555,6 +555,15 @@ resources spent on diminishing returns):
      only the version stamp differs); GD-88 +92 B flash, RAM unchanged. Frames: `settings_display` (every palette) and
      `settings_editor` on the nine classes with the Theme row or panels, `tx_aprs` on the five panels classes.
 
+   - Codex re-review at `20a8bce1` ([report](reports/codex-review/r2-findings.md)): 32 fixed, 2 fixed differently, 3 partly,
+     2 deferred upstream; 14 new findings from the fixes. My QA check of the same commit
+     ([report](reports/codex-review/qa-fixes.md)) overlaps (the hidden caller, R2-04; the GPS power read, R2-14) and adds
+     the cut crash-report prompt. Both lists go into one combined fix round, then one short Codex check pinned to the
+     resulting commit, then the full CI.
+   - Decided Nov 28 (user): **a compact confirmation adds one press per page of text** before its choices (the full
+     layouts and the original look are unchanged). Documented as an exception to the confirmation budgets, tested
+     exactly in the panels build, and stated in the Discussion.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
