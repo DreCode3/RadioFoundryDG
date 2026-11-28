@@ -1791,6 +1791,77 @@ static bool display_flow(const flow_t *f)
 }
 #endif
 
+#if CONFIG_UI_THEME_PANELS
+// The confirmations' task flows (docs/ux/task-flows.md, "Confirmations on the compact panels layout"): on the compact
+// panels layout a confirmation whose text doesn't fit above its choices shows it on pages first, and each page takes
+// one OK before the choices (decided Nov 28). Each flow's script is its budget's presses, with "%s" where the
+// confirmation opens; there the run puts the OKs of its pages, stated here for each compact class, and the presses must
+// be the budget plus those exactly. The full layouts and the original look have no pages: the budget as it is
+typedef struct {
+	flow_t f;
+	uint8_t pages[5];	// on compact_geoms[], in the panels look
+	bool first_look;	// at start-up (the crash report's question): only in the look the class starts in
+} confirm_flow_t;
+static const char *const compact_geoms[5] = { "220x176iR10-panels", "220x176", "160x128-panels", "160x128",
+	"160x128iL2T1-panels" };
+static const confirm_flow_t confirm_flows[] = {
+	{ { "20 foreign codeplug: Start new saves", "foreign quick 2 long:ok", "%sdown ok", "writes=1 toast=New_codeplug",
+	    2, true }, { 0, 0, 1, 1, 2 }, false },
+	{ { "20 foreign codeplug: Use anyway keeps it", "foreign quick 2 long:ok", "%sdown down ok",
+	    "writes=0 toast=Old_codeplug_kept", 3, false }, { 0, 0, 1, 1, 2 }, false },
+	{ { "20 foreign codeplug: Cancel saves nothing", "foreign quick 2 long:ok", "%sok", "writes=0 toast=Not_saved", 1,
+	    false }, { 0, 0, 1, 1, 2 }, false },
+	{ { "C crash: send from the prompt", "crash:ask wait:2500", "%sok", "screen=home crash_sends=1", 1, false },
+	  { 0, 0, 1, 1, 1 }, true },
+	{ { "C crash: not now from the prompt", "crash:ask wait:2500", "%sdown ok",
+	    "screen=home crash_sends=0 crash_seen=1", 2, false }, { 0, 0, 1, 1, 1 }, true },
+#if CONFIG_ZONE_SHARE
+	{ { "zone import result names trunked channels", "zoneoffer:9991234 ctx", "%s1", "shows=trunked", 1, false },
+	  { 1, 1, 2, 2, 2 }, false },
+#endif
+#if CONFIG_CHANNEL_EDIT
+	{ { "21 discard goes back to Channels", "ok 8 9 ok ok down down down down down down down down ok back",
+	    "%sdown ok", "screen=channels", 2, false }, { 0, 0, 0, 0, 1 }, false },
+#endif
+#if CONFIG_ZONE_EDIT
+	{ { "26 delete: No keeps it", "ok 4 ctx up up up up ok " ZO_DELETE_KEY, "%sok", "screen=zoneedit writes=0", 1,
+	    false }, { 0, 0, 1, 1, 1 }, false },
+	{ { "26 delete a zone ahead of the zone in use: the radio follows", "ok 4 down down ok",
+	    "ok 4 up ctx up ok " ZO_DELETE_KEY " %sdown ok", "screen=zones count=4 zone=1 writes=1 toast=Deleted_Simplex",
+	    9, true }, { 0, 0, 0, 0, 0 }, false },
+#endif
+};
+
+static void run_flow(const flow_t *f, const sim_geom_t *g, sim_map_t map, const char *mapname);
+
+// A confirmation flow with the pages of the class and look in use (panels: the run's look is panels)
+static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool panels, const sim_geom_t *g,
+	const char *mapname)
+{
+	int pages = 0;
+	if (c->first_look && look_setup != NULL)
+		return;
+	for (int k = 0; k < 5; k++)
+		if (panels && strcmp(geom, compact_geoms[k]) == 0)
+			pages = c->pages[k];
+	char oks[32] = "", script[160], name[96];
+	for (int k = 0; k < pages; k++)
+		strcat(oks, "ok ");
+	snprintf(script, sizeof script, c->f.script, oks);
+	snprintf(name, sizeof name, "%s, %d page%s", c->f.name, pages, pages == 1 ? "" : "s");
+	flow_t f = c->f;
+	f.name = name;
+	f.script = script;
+	f.budget += pages;
+	int before = fails;
+	run_flow(&f, g, SIM_MAP_K, mapname);
+	if (fails == before && sim_presses() != f.budget) {
+		printf("FAIL %s [%s]: %d presses, exactly %d with the pages\n", f.name, mapname, sim_presses(), f.budget);
+		fails++;
+	}
+}
+#endif
+
 static void run_flow(const flow_t *f, const sim_geom_t *g, sim_map_t map, const char *mapname)
 {
 	char err[300];
@@ -2651,7 +2722,8 @@ int main(void)
 #endif
 #if CONFIG_UI_THEME_PANELS
 	// Built with the panels theme (uiFlowTestPanels): the task flows through Settings > Display, whose rows the theme
-	// in use adds to (Theme, its appearance rows), and their press budgets, with the K map on every color display class
+	// in use adds to (Theme, its appearance rows), and the confirmations' flows, whose text the compact layout pages
+	// (confirm_flows), and their press budgets, with the K map on every color display class
 	// in both looks: the look the class starts in, and the other where the Theme row offers it (picked before the
 	// flow, not counted). A flow that reaches a row of the other look's is that look's. The other flows and the checks
 	// below are the original look's alone (uiFlowTest)
@@ -2675,6 +2747,8 @@ int main(void)
 				for (size_t i = 0; i < sets[k].n; i++)
 					if (display_flow(&sets[k].f[i]))
 						run_flow(&sets[k].f[i], g, SIM_MAP_K, name);
+			for (size_t i = 0; i < sizeof confirm_flows / sizeof confirm_flows[0]; i++)
+				run_confirm_flow(&confirm_flows[i], geoms[r], in_panels, g, name);
 		}
 	}
 	look_setup = NULL;
