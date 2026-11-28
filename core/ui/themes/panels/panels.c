@@ -2107,8 +2107,8 @@ static bool __attribute__((noinline)) panels_row_slide(const ui_list_t *l, const
 		label = lab;
 	}
 	int lw = gfx_text_width(f, label);
-	if (lw <= room)
-		return false;
+	if (lw <= room || room <= 0)
+		return false;	// it fits, or there is no room to slide it in (panels_value_fit leaves some)
 	bool again = !panels_marquee.was_live || panels_marquee.item != l->item || panels_marquee.focus != l->focus ||
 		panels_marquee.width != lw;
 #ifdef GFX_FIT_TRACE
@@ -2130,6 +2130,33 @@ static bool __attribute__((noinline)) panels_row_slide(const ui_list_t *l, const
 	gfx_text(f, x - pos, ty, label, fg);
 	gfx_clip_off();
 	return true;
+}
+
+// The compact layout's row value where even its shortest form leaves its label no room for a letter and an ellipsis:
+// that form shortened at its end into out, leaving the label room for the first word of its shortest form (with an
+// ellipsis after it where more follows), at most half the row, so the label stays (a long translated key function
+// beside "SK1"). Else the value as it is, and the label is shortened or slides as before. noinline: its buffers stay out
+// of the list frame's
+static const char *__attribute__((noinline)) panels_value_fit(const font_t *f, const char *label, const char *value,
+	int room, char *out, size_t cap)
+{
+	char val[sizeof ((ui_item_t *)0)->value], lab[sizeof ((ui_item_t *)0)->label];
+	bool more = true;
+	for (int level = 0; more; level++)
+		gfx_text_alt(value, level, val, sizeof val, &more);
+	more = true;
+	for (int level = 0; more; level++)
+		gfx_text_alt(label, level, lab, sizeof lab, &more);
+	char *space = strchr(lab, ' ');
+	if (space != NULL)
+		*space = 0;
+	int gap = f->w / 2 + 1, need = gfx_text_width(f, lab) + (space != NULL ? f->w : 0);
+	if (need > room / 2)
+		need = room / 2;
+	if (!val[0] || gfx_text_width(f, val) + gap + 2 * f->w <= room)
+		return value;
+	ui_fit_end(f, val, room - gap - need, out, cap);
+	return out;
 }
 
 // Each row or tile a rounded panel, the focus filled with its accent bar; a row has the key's digit, the label and the
@@ -2171,6 +2198,9 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 		ui_row_edit(f, x, ty, right, it->label, value, fg, panels_accent, panels_small());
 		return;
 	}
+	char fit[sizeof it->value];
+	if (panels_small() && value[0])
+		value = panels_value_fit(f, it->label, value, right - x, fit, sizeof fit);
 	if (focus && panels_small() && panels_row_slide(l, c, f, x, ty, right, it->label, value, fg, vfg))
 		return;
 	// A label too long for the compact layout's row is shortened at its end, as a preview's (a label with shorter

@@ -319,6 +319,24 @@ class PrototypeTest(unittest.TestCase):
                                         "expect:shows=to_unlock expect:hides=Keys_locked expect:hides=Menu "
                                         "expect:layout=0", geometry)
 
+    def test_long_value_keeps_its_label_on_compact_rows(self):
+        # A translated key function wider than the compact row (French "Moniteur verrouillé", Spanish "Nombre / número
+        # TG" beside "SK1") is shortened at its end so the label stays, at rest, while it slides and unfocused; nothing
+        # leaves the screen (it used to start left of it and cover "SK1")
+        sim_fr = SIM.with_name("uiSimFr")
+        cases = ((sim_fr, "fr", "ok 8 8 row:SK1 ok row:Moniteur_verrouill\xe9 ok"),
+                 (SIM, "es", "ok 8 8 row:SK1 ok row:Nombre_/_n\xfamero_TG ok"))
+        for sim, lang, pick in cases:
+            if not sim.exists():
+                continue
+            for after in ("", " wait:1600", " down"):
+                with self.subTest(lang=lang, after=after):
+                    script = pick + after + " expect:shows=SK1 expect:layout=0"
+                    run = subprocess.run([sim, "--geom", "160x128iL2T1-panels", "--script", script.encode("latin-1")],
+                                         capture_output=True, text=True, errors="replace", timeout=15,
+                                         env=dict(os.environ, UI_LANG=lang))
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"
