@@ -184,6 +184,11 @@ msgctxt "VALUE_ALL_CALL"
 msgid "All call"
 msgstr "全呼"
 
+#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+msgctxt "STATE_SENDING"
+msgid "SENDING"
+msgstr "发送中"
+
 #: core/ui/themes/panels/panels.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ACT_ROW_PRIVATE_CALL"
 msgid "Private call"
@@ -193,6 +198,11 @@ msgstr "个呼"
 msgctxt "CALL_VALUE_PRIVATE_TO"
 msgid "Private to "
 msgstr "个呼至 "
+
+#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+msgctxt "CALL_WHY_ENCRYPTED"
+msgid "Encrypted: not played"
+msgstr "已加密：不播放"
 
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
@@ -5430,11 +5440,6 @@ msgid " EMERGENCY"
 msgstr " 紧急"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_WHY_ENCRYPTED"
-msgid "Encrypted: not played"
-msgstr "已加密：不播放"
-
-#: core/ui/ui_screens.c
 msgctxt "CALL_WHY_OTHER_TG"
 msgid "Other TG: not played"
 msgstr "其他通话组：不播放"
@@ -5453,11 +5458,6 @@ msgstr "静噪打开"
 msgctxt "STATE_RECEIVING"
 msgid "Receiving"
 msgstr "接收中"
-
-#: core/ui/ui_screens.c
-msgctxt "STATE_SENDING"
-msgid "SENDING"
-msgstr "发送中"
 
 #: core/ui/ui_screens.c
 msgctxt "ACTIVITY_BODY_LEFT_OF"

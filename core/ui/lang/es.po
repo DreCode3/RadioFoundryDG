@@ -182,6 +182,11 @@ msgctxt "VALUE_ALL_CALL"
 msgid "All call"
 msgstr "Llamada a todos"
 
+#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+msgctxt "STATE_SENDING"
+msgid "SENDING"
+msgstr "ENVIANDO"
+
 #: core/ui/themes/panels/panels.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ACT_ROW_PRIVATE_CALL"
 msgid "Private call"
@@ -191,6 +196,11 @@ msgstr "Llamada privada"
 msgctxt "CALL_VALUE_PRIVATE_TO"
 msgid "Private to "
 msgstr "Privada a "
+
+#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+msgctxt "CALL_WHY_ENCRYPTED"
+msgid "Encrypted: not played"
+msgstr "Encriptada: no se oye"
 
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
@@ -5428,11 +5438,6 @@ msgid " EMERGENCY"
 msgstr " EMERGENCIA"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_WHY_ENCRYPTED"
-msgid "Encrypted: not played"
-msgstr "Encriptada: no se oye"
-
-#: core/ui/ui_screens.c
 msgctxt "CALL_WHY_OTHER_TG"
 msgid "Other TG: not played"
 msgstr "Otro TG: no se oye"
@@ -5451,11 +5456,6 @@ msgstr "Squelch abierto"
 msgctxt "STATE_RECEIVING"
 msgid "Receiving"
 msgstr "Recibiendo"
-
-#: core/ui/ui_screens.c
-msgctxt "STATE_SENDING"
-msgid "SENDING"
-msgstr "ENVIANDO"
 
 #: core/ui/ui_screens.c
 msgctxt "ACTIVITY_BODY_LEFT_OF"

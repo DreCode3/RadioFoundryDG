@@ -1363,10 +1363,24 @@ static int panels_home_lines_top(int bottom, const font_t *f)
 	return bottom - 1 - ui_layout.small->h - panels_pitch(f) - 2;
 }
 
+// Why a call isn't played, on the call lines' first line: in the smaller font where it is too wide for f, and over
+// both lines where even that is (its first part into line, the rest returned; else NULL, the second line free)
+static const char *panels_why_line(const font_t *f, const font_t **f1, const char *why, char *line, size_t cap)
+{
+	const font_t *small = ui_layout.small;
+	int room = gfx_width() - 2 * panels_m()->margin;
+	if (gfx_text_width(f, why) > room)
+		*f1 = small;
+	if (gfx_text_width(small, why) <= room)
+		return NULL;
+	return ui_wrap_line(small, why, room, line, cap);
+}
+
 // The two lines at the bottom of Home's channel area, under a rule: during a DMR call who is calling (the talker alias,
-// the contact's name or the ID) and to which talkgroup, during a P25 or NXDN call who is calling (or why it isn't
-// played) and where; while transmitting the DMR state before and after the speech goes through, else the DTMF digits
-// sent, else where PTT talks to (a private call says so), and the time left; otherwise one line of what needs
+// the contact's name or the ID) and to which talkgroup, during a P25 or NXDN call or an encrypted DMR call who is
+// calling (or why it isn't played) and where; while transmitting SENDING for data, the DMR state before and after the
+// speech goes through, else the DTMF digits sent, else where PTT talks to (a private call says so), and the time left;
+// otherwise one line of what needs
 // attention (a refused PTT, a timed transmission, a missing frequency or target, ...).
 // The signal is the strip's bars. The lines keep their place, so nothing above them
 // moves when a call comes in (the compact layout gives them room only while they have something to say). draw false:
@@ -1397,7 +1411,11 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 		    (st == RDMR_TX_WAIT || st == RDMR_TX_PERMIT || st == RDMR_TX_ENDING))
 			word = ui_dmr_tx_word(&v->dmr);
 #endif
-		if (word != NULL) {
+		if (!voice) {
+			// Data on the air without PTT (a DMR data burst list, an APRS beacon), as the reference theme says it
+			text = TR(STATE_SENDING, "SENDING");
+			c = ui_col.tx;
+		} else if (word != NULL) {
 			// Before and after the speech goes through (waiting for the channel, admitted, ending): that first
 			text = word;
 			c = ui_col.tx;
@@ -1440,7 +1458,18 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	} else if (v->state == RS_RX && v->ch.mode == RADIO_MODE_DMR && v->dmr.active &&
 		   (v->dmr.state == RDMR_RX || v->dmr.state == RDMR_RX_OTHER)) {
 		const radio_dmr_call_t *call = &v->dmr.call;
-		if (s->alias_show && v->dmr.alias[0] && v->dmr.state == RDMR_RX) {
+		const char *rest = NULL;
+		if (v->dmr.state == RDMR_RX_OTHER && call->encrypted) {
+			// An encrypted call without its key: why it isn't played, as a P25 or NXDN call says it, then where
+			text = TR(CALL_WHY_ENCRYPTED, "Encrypted: not played");
+			c = ui_col.warn;
+			rest = panels_why_line(f, &f1, text, buf, sizeof buf);
+			if (rest != NULL) {
+				text = buf;
+				text2 = rest;
+				c2 = c;
+			}
+		} else if (s->alias_show && v->dmr.alias[0] && v->dmr.state == RDMR_RX) {
 			sb_str(&b, v->dmr.alias);
 		} else if (call->src_name[0]) {
 			sb_str(&b, call->src_name);
@@ -1448,25 +1477,27 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			sb_str(&b, "ID ");
 			sb_u32(&b, call->src, 1);
 		}
-		text = buf;
-		c = ui_col.priv;
-		if (call->group)
-			panels_target_text(&b2, call->dst, false, call->dst_name, true, true);
-		else
-			sb_str(&b2, call->to_us ? TR(ACT_ROW_PRIVATE_CALL, "Private call") : "");
-		text2 = buf2[0] ? buf2 : NULL;
+		if (text == NULL) {
+			text = buf;
+			c = ui_col.priv;
+		}
+		if (rest == NULL) {
+			if (call->group)
+				panels_target_text(&b2, call->dst, false, call->dst_name, true, true);
+			else
+				sb_str(&b2, call->to_us ? TR(ACT_ROW_PRIVATE_CALL, "Private call") : "");
+			text2 = buf2[0] ? buf2 : NULL;
+		}
 #endif
 #if CONFIG_AIR
 	} else if (v->state == RS_RX && ui_air_call(v, &air)) {
 		// A P25 or NXDN call: who calls, or why it isn't played, then where it goes. A reason too wide for the line
 		// takes the smaller font, then both lines, before it is cut
-		int room = gfx_width() - 2 * panels_m()->margin;
 		text = ui_air_call_why(&air);
 		c = ui_col.warn;
-		if (text != NULL && gfx_text_width(f, text) > room)
-			f1 = f2;
-		if (text != NULL && gfx_text_width(f2, text) > room) {
-			text2 = ui_wrap_line(f2, text, room, buf, sizeof buf);
+		const char *rest = text != NULL ? panels_why_line(f, &f1, text, buf, sizeof buf) : NULL;
+		if (rest != NULL) {
+			text2 = rest;
 			text = buf;
 			c2 = c;
 		} else {
