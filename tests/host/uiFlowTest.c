@@ -437,6 +437,14 @@ static const flow_t flows[] = {
 	// text, where the screen has room for it)
 	{ "zone offer preview marks a trunked channel", "zoneoffer:9991234 ctx 2", "up", "shows=ystem", 1, false },
 	{ "zone import result names trunked channels", "zoneoffer:9991234 ctx", "1", "shows=trunked", 1, false },
+	// The offer's choices and Add to zone take a key only once drawn (keys queued while the screen opened pick
+	// nothing: a second OK behind Import would add the channel to a zone never shown); drawn, the same keys act
+	{ "zone offer: a key queued as it opens imports nothing", "zoneoffer:9991234", "queued:ctx,1",
+	  "shows=Import zs_imports=0", 2, false },
+	{ "Add to zone: OK queued behind Import adds nothing", "zoneoffer:9991234,c ctx", "queued:1,ok",
+	  "shows=Add_to_zone zs_imports=0", 2, false },
+	{ "Add to zone: OK on the zones drawn adds the channel", "zoneoffer:9991234,c ctx", "1 ok", "zs_imports=1", 2,
+	  false },
 #endif
 	{ "8 radio check last caller", CALLER, "ctx 4", "checks=1", 2, false },
 	{ "8 radio check by name", "", "5 6 3 ctx 4", "checks=1", 5, false },
@@ -1270,6 +1278,9 @@ static const flow_t flows[] = {
 	{ "C crash: Ask prompts after the restart", "crash:ask wait:2500", "", "screen=crash shows=USA?",
 	  0, false },
 	{ "C crash: send from the prompt", "crash:ask wait:2500", "ok", "screen=home crash_sends=1", 1, false },
+	// Its choices take a key only once drawn, in every look: OK queued as the question opens sends nothing
+	{ "C crash: OK queued as the prompt opens sends nothing", "crash:ask", "queuedopen:ok",
+	  "screen=crash crash_sends=0", 1, false },
 	{ "C crash: not now from the prompt", "crash:ask wait:2500", "down ok", "screen=home crash_sends=0 crash_seen=1", 2,
 	  false },
 	{ "C crash: Auto sends without a prompt", "crash:auto wait:2500", "", "screen=home crash_sends=1 crash_seen=1", 0,

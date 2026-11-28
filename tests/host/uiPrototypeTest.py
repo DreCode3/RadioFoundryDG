@@ -734,6 +734,34 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("zoneoffer:9991234 ctx zsreads:0 down down up expect:zs_extra=0 rows zsreads:0 down "
                                 "up queued:down,up expect:zs_extra=0", geometry)
 
+    def test_deciding_screens_take_no_key_before_they_are_drawn(self):
+        # In every look a confirmation's choices, and Add to zone (its OK writes the codeplug at once), take a key only
+        # once the screen was drawn with no banner over it since it came on top (decided Nov 28). Back still leaves.
+        # The crash report's question in the original look; a channel offer's Import with a second OK queued behind it
+        for geometry in ("320x240", "160x128", "240x320", "220x176"):
+            with self.subTest(geometry=geometry, look="original"):
+                self.run_script("crash:ask queuedopen:ok,1 expect:screen=crash expect:crash_sends=0 ok "
+                                "expect:crash_sends=1", geometry)
+                self.run_script("crash:ask queuedopen:back expect:screen=home expect:crash_sends=0", geometry)
+                self.run_script("zoneoffer:9991234 queued:ctx,1 expect:depth=1 expect:zs_imports=0 1 "
+                                "expect:zs_imports=1", geometry)
+                self.run_script("ok 8 9 row:Factory_reset queued:ok,down,ok expect:screen=confirm "
+                                "expect:factoryreset=0", geometry)
+        self.run_script("ok 8 1 row:Theme ok row:Original ok reboot crash:ask queuedopen:ok expect:screen=crash "
+                        "expect:crash_sends=0 ok expect:crash_sends=1", "160x128-panels")
+        offer = "zoneoffer:9991234,c ctx rows "
+        for geometry in ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5",
+                         "320x240", "160x128"):
+            with self.subTest(geometry=geometry, add_to_zone=True):
+                for keys in ("ok,ok", "1,ok", "1,down,down,ok", "1,2"):
+                    self.run_script(offer + "queued:" + keys + " expect:depth=2 expect:zs_imports=0 ok expect:zs_imports=1",
+                                    geometry)
+                self.run_script(offer + "queued:1,back expect:depth=1 expect:zs_imports=0", geometry)
+                # Back on it from a screen above (Quick), and under a message banner: not before its next clear frame
+                self.run_script(offer + "1 quick queued:back,ok expect:zs_imports=0 ok expect:zs_imports=1", geometry)
+                self.run_script(offer + "msg:9991234,Hi queued:1 ok expect:depth=2 expect:zs_imports=0 "
+                                "wait:9000 ok expect:zs_imports=1", geometry)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"

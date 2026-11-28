@@ -180,6 +180,16 @@ static void left(uint8_t from)
 static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d);
 #endif
 
+// A screen that decides (a confirmation in any theme, a pick list that writes at once: SF_DRAWN_FIRST) takes a key
+// only once it was drawn with no banner over it since it came on top, by a push or by the screen above it leaving: a
+// key queued before that frame picks nothing the user hasn't seen. Back still leaves
+static bool top_drawn;
+
+static bool drawn_first(const ui_scr_def_t *d)
+{
+	return (d->flags & (SF_CONFIRM | SF_DRAWN_FIRST)) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
+}
+
 void ui_push(uint8_t scr, uint16_t arg)
 {
 	if (sp + 1 >= UI_STACK_MAX) {
@@ -191,6 +201,7 @@ void ui_push(uint8_t scr, uint16_t arg)
 	stack[sp].arg = arg;
 	stack[sp].focus = 0;
 	stack[sp].top = 0;
+	top_drawn = false;
 	ui_st.toast = NULL;
 	if (ui_scr[scr]->flags & SF_FILTER) {
 		ui_filter_reset();
@@ -241,6 +252,7 @@ void ui_pop(void)
 	left(sp);
 	if (sp > 0)
 		sp--;
+	top_drawn = false;
 	if (ui_scr[stack[sp].scr]->flags & SF_FILTER)
 		ui_filter_rebuild();
 #if CONFIG_ZONE_EDIT
@@ -2666,6 +2678,10 @@ void ui_app_key(const input_event_t *ev)
 		ui_push(SCR_QUICK, 0);
 		return;
 	}
+	if (!top_drawn && ev->action != ACT_BACK && drawn_first(d)) {
+		dirty = true;	// not drawn since it came on top: nothing seen to pick from
+		return;
+	}
 #if CONFIG_UI_THEME_PANELS
 	if (stack[sp].confirm != CF_NONE && confirm_key(d, ev))
 		return;
@@ -3154,6 +3170,8 @@ static void draw_screen(void)
 		d->draw();
 	else
 		list_draw(d);
+	if (ui_st.banner.kind == UI_BANNER_NONE)
+		top_drawn = true;
 }
 
 static const char *focus_label(void)

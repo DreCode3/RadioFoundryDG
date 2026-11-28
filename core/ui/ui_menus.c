@@ -2166,7 +2166,9 @@ static void offer_zone_select(uint16_t i, bool hold)
 }
 
 static const ui_scr_def_t offer_zone_screen = {
-	.name = "zone_offer_zone", .flags = SF_LIST | SF_OK_ACTS, .prefix = TRN(SHARE_TITLE_ADD_TO_ZONE, "Add to zone"),
+	// OK writes the codeplug at once: no key before the zones were drawn (SF_DRAWN_FIRST)
+	.name = "zone_offer_zone", .flags = SF_LIST | SF_OK_ACTS | SF_DRAWN_FIRST,
+	.prefix = TRN(SHARE_TITLE_ADD_TO_ZONE, "Add to zone"),
 	.hint = TRN(SHARE_HINT_ADD_TO_ZONE, "OK add  Back"),
 	.empty = TRN(ZONE_EMPTY_NO_ZONES, "No zones"),
 	.count = offer_zone_count, .item = offer_zone_item, .select = offer_zone_select,

@@ -72,17 +72,16 @@ typedef enum {
 // (ui_list_t.ok_acts, back_acts)
 #define SF_OK_ACTS	0x80u
 #define SF_BACK_ACTS	0x100u
-// A confirmation: its body names the thing and the consequence (P7). With a theme that has UI_THEME_OPT_BODY_FIRST, a
-// body that doesn't fit whole above the rows is shown on a page of its own first (decided on entry), OK then the rows
-// SF_CONFIRM_ASK: the same where the screen is opened to ask (its frame's arg 1: the crash report's question after a
-// restart); opened from a menu it is a list
-#if CONFIG_UI_THEME_PANELS
+// A confirmation: its body names the thing and the consequence (P7). In every theme its rows take a key only once the
+// screen was drawn with no banner over it since it came on top (Back still leaves): a key queued while it opened picks
+// nothing unseen. With a theme that has UI_THEME_OPT_BODY_FIRST, a body that doesn't fit whole above the rows is shown
+// on a page of its own first (decided as it is drawn, so a theme or layout change under it is followed), OK then the
+// rows. SF_CONFIRM_ASK: the same where the screen is opened to ask (its frame's arg 1: the crash report's question
+// after a restart); opened from a menu it is a list
 #define SF_CONFIRM	0x200u
 #define SF_CONFIRM_ASK	0x400u
-#else
-#define SF_CONFIRM	0u
-#define SF_CONFIRM_ASK	0u
-#endif
+// A pick list whose OK writes at once (Add to zone): no key but Back until it was drawn uncovered, as a confirmation
+#define SF_DRAWN_FIRST	0x800u
 // A hint_fn sets *ok_acts with it: only the panels theme reads it (ui_list_t.ok_acts), so without it nothing is set
 #if CONFIG_UI_THEME_PANELS
 #define UI_HINT_OK_ACTS(p, v)	(*(p) = (v))
