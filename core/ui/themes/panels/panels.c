@@ -1824,14 +1824,14 @@ static void __attribute__((noinline)) panels_home_operational(const radio_view_t
 
 // Home. A trunked or single-frequency repeater channel, or one of a kind this build lacks, keeps the reference theme's
 // Home body and call screen, drawn in this theme's strip, regions and Home's bar. The full layout's call screen keeps
-// the reference theme's hints ("Release PTT to stop") in this theme's bottom row
+// the reference theme's hints ("Release PTT to stop") in this theme's bottom row, except while the keys are locked
 static void panels_home(const radio_view_t *v, const ui_state_t *s)
 {
 	if (!panels_operational_home(v))
 		panels_draw_home(v, s);
 #if CONFIG_DMR
-	else if (!panels_small() && ui_dmr_call_screen(v))
-		ui_reference_home(v, s);
+	else if (!panels_small() && ui_dmr_call_screen(v) && !s->locked)
+		ui_reference_home(v, s);	// locked: this theme's bar says what unlocks (its hints would offer keys locked)
 #endif
 	else
 		panels_home_operational(v, s);

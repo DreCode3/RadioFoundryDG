@@ -332,6 +332,14 @@ class PrototypeTest(unittest.TestCase):
                         self.run_script(hints + channel + " long:quick wait:5000 expect:locked=1 "
                                         "expect:shows=to_unlock expect:hides=Keys_locked expect:hides=Menu "
                                         "expect:layout=0", geometry)
+                # A trunked call heard while locked keeps the unlock sentence, and offers no PTT reply where PTT is off
+                # while locked (the radio refuses it); unlocked, the call's own hint is back
+                for ptt in ("", "pttlocked:off ") if channel != "sfrrpt" else ():
+                    with self.subTest(geometry=geometry, channel=channel, call=True, ptt=ptt):
+                        self.run_script(ptt + channel + " long:quick wait:5000 rx:9991234,91,g expect:shows=Q1ABC "
+                                        "expect:shows=to_unlock expect:hides=PTT_replies expect:layout=0", geometry)
+                if channel != "sfrrpt" and geometry != "160x128iL2T1-panels":
+                    self.run_script(channel + " rx:9991234,91,g expect:shows=PTT_replies", geometry)
 
     def test_long_value_keeps_its_label_on_compact_rows(self):
         # A translated key function wider than the compact row (French "Moniteur verrouillé", Spanish "Nombre / número
