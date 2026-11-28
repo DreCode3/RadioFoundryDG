@@ -517,6 +517,20 @@ class PrototypeTest(unittest.TestCase):
                     with self.subTest(lang=lang, geometry=geometry, state=state):
                         run(binary, lang, geometry, pick + state + " expect:shows=" + long_start)
 
+    def test_reason_short_forms_only_on_the_160_px_classes(self):
+        # Short reasons are for the two 160 px compact classes only (decided Nov 28): a compact layout on the 220 px
+        # panel keeps the long forms whatever its bezel leaves of the width (196 and 190 px drawable here), cut at their
+        # end where they don't fit, as the full layouts' DMR reason after the caller
+        sim_it = SIM.with_name("uiSimIt")
+        panels = "ok 8 1 row:Tema ok row:Panels ok long:back "
+        for geometry, pick in (("220x176i12x0", panels), ("220x176i15x0", panels), ("220x176iR10-panels", "")):
+            for call, long_form in (("o", "Altro_TG:_non"), ("e", "Cifrata:_non")):
+                with self.subTest(geometry=geometry, call=call):
+                    self.run_sim(sim_it, "it", geometry, pick + "rx:9991234,91," + call + " expect:shows=" + long_form)
+        for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+            with self.subTest(geometry=geometry):
+                self.run_sim(sim_it, "it", geometry, "rx:9991234,91,o expect:shows=Altro_TG expect:hides=Altro_TG:_non")
+
     def test_ptt_refusals_follow_the_radio_core(self):
         # The simulator refuses PTT in the radio core's order and modes (radio_sm.c): an SFR repeater channel for its
         # role first, then an RX-only channel, then DMR or NXDN voice without the codec; FM needs no codec. Each with
@@ -646,6 +660,13 @@ class PrototypeTest(unittest.TestCase):
                                 "expect:shows=Zone_Club_net", geometry)
                 # Two OKs queued at the last page: the choices, nothing imported
                 self.run_script(z + "ok queued:ok,ok expect:confirmpage=0 expect:zs_imports=0", geometry)
+
+    def run_sim(self, binary, lang, geometry, script):
+        if not binary.exists():
+            self.skipTest(binary.name + " not built")
+        run = subprocess.run([binary, "--geom", geometry, "--script", script], capture_output=True, text=True,
+                             errors="replace", timeout=15, env=dict(os.environ, UI_LANG=lang))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"

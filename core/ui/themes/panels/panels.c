@@ -1364,10 +1364,12 @@ static int panels_home_lines_top(int bottom, const font_t *f)
 }
 
 // The 160 px compact classes, where a reason a call isn't played too wide for the call line takes its short form
-// (panels' own keys: the original look's words stay as they are). The full layouts and 220 x 176 keep the long one
+// (panels' own keys: the original look's words stay as they are). The full layouts and the 220 px compact panels keep
+// the long one, whatever their bezel leaves of the width
+#define PANELS_SHORT_WHY_W	160
 static bool panels_why_short_ok(void)
 {
-	return panels_small() && gfx_width() < PANELS_FULL_W;
+	return panels_small() && gfx_width() <= PANELS_SHORT_WHY_W;
 }
 
 // A reason on the call lines' first line (*text: why a call isn't played, why PTT was refused): in the smaller font
