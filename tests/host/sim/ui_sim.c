@@ -2462,13 +2462,15 @@ enum { SIM_GPS_NONE, SIM_GPS_SEARCH, SIM_GPS_FIX };
 static uint8_t sim_gps;
 static const hal_gps_t sim_gps_hal;	// every hook NULL: fitted, always on
 static uint32_t sim_position_reads;	// ui_svc_position calls since posreads:<n> (expect:posreads=)
+static uint32_t sim_power_reads;	// ui_svc_gps_power calls since powerreads:<n> (expect:powerreads=)
+static uint8_t sim_gps_power(void);
 
 bool ui_svc_position(ui_position_t *out)
 {
 	sim_position_reads++;
 	memset(out, 0, sizeof(*out));
 	out->utc_hms = UINT32_MAX;
-	if (gui_profiles && ui_svc_gps_power() != UI_GPS_POWER_ON)
+	if (gui_profiles && sim_gps_power() != UI_GPS_POWER_ON)
 		return false;
 	if (sim_gps == SIM_GPS_SEARCH) {
 		out->mode = 1;
@@ -2676,16 +2678,22 @@ bool ui_svc_satellite_update_busy(void)
 #endif
 
 // The board's GPS and the setting, as stored (the menu's change counts at once)
-uint8_t ui_svc_gps_power(void)
+static uint8_t sim_gps_power(void)
 {
 	return sim_gps == SIM_GPS_NONE ? UI_GPS_POWER_NONE :
 	       ui_svc_setting_get(UI_SET_GPS) != 0 ? UI_GPS_POWER_ON : UI_GPS_POWER_OFF;
 }
 
+uint8_t ui_svc_gps_power(void)
+{
+	sim_power_reads++;
+	return sim_gps_power();
+}
+
 bool ui_svc_gps_sat(uint8_t i, ui_gps_sat_t *out)
 {
 	if (i >= SIM_SATS || (gui_profiles &&
-	     (ui_svc_gps_power() != UI_GPS_POWER_ON || sim_gps != SIM_GPS_FIX)))
+	     (sim_gps_power() != UI_GPS_POWER_ON || sim_gps != SIM_GPS_FIX)))
 		return false;
 	*out = sim_sats[i];
 	return true;
@@ -3309,6 +3317,7 @@ static bool check(const char *kv, char *err, size_t len)
 		snprintf(got, sizeof got, "%d", n);
 	}
 	else if (strcmp(key, "posreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_position_reads);
+	else if (strcmp(key, "powerreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_power_reads);
 	else if (strcmp(key, "resetnamefirst") == 0) snprintf(got, sizeof got, "%d", sim_reset_name_first);	// -1: no reset
 	else if (strcmp(key, "setwrites") == 0) snprintf(got, sizeof got, "%u", sim_setting_writes);
 	else if (strcmp(key, "checked") == 0) {
@@ -4405,6 +4414,10 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "posreads") == 0 && arg != NULL) {	// posreads:<n>: the count of position reads starts at n
 		sim_position_reads = (uint32_t)strtoul(arg, NULL, 10);
+		return true;
+	}
+	if (strcmp(t, "powerreads") == 0 && arg != NULL) {	// powerreads:<n>: the count of GPS power reads starts at n
+		sim_power_reads = (uint32_t)strtoul(arg, NULL, 10);
 		return true;
 	}
 	if (strcmp(t, "gps") == 0 && arg != NULL) {	// gps:none, gps:off, gps:search, gps:fix (above ui_svc_position)

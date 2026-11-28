@@ -2914,21 +2914,22 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 	// The GPS icon, once a second: fitted (a module is detected after start-up), off or on as the position service
 	// was last told (the menu, the debug link), then a fix or not (a fix counts for a minute: position.md)
 	// One position read serves the icon and, in a theme that shows them, the fix mark and the clock. It comes at once
-	// when such a theme starts or the GPS is turned on or off, so the mark goes with the switch
+	// when such a theme starts or the GPS is turned on or off, so the mark goes with the switch: only that theme asks
+	// for the GPS power on every tick, the others once a second with the icon
 	static uint32_t gps_checked;
-	uint8_t pw = ui_svc_gps_power();
 	bool clock = false;
 #if CONFIG_UI_THEME_PANELS
 	static uint8_t clock_power = 0xFF;	// the GPS power the fix mark and clock were last read with (0xFF: not read)
 	clock = ui_theme_has(UI_THEME_OPT_GPS_CLOCK);
 	if (!clock)
 		clock_power = 0xFF;
-	else if (pw != clock_power)
+	else if (ui_svc_gps_power() != clock_power)
 		gps_checked = now - 1000u;
 #endif
 	if (now - gps_checked >= 1000u) {
 		gps_checked = now;
-		ui_position_t p = { 0 };
+		ui_position_t p;
+		uint8_t pw = ui_svc_gps_power();
 		bool fix = (pw == UI_GPS_POWER_ON || clock) && ui_svc_position(&p) && p.fix;
 		uint8_t gps = pw == UI_GPS_POWER_NONE ? UI_GPS_NONE : pw == UI_GPS_POWER_OFF ? UI_GPS_OFF :
 			      fix ? UI_GPS_FIX : UI_GPS_SEARCH;
