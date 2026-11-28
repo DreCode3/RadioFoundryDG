@@ -756,6 +756,20 @@ uiThemeTestPanelsOriginal: uiThemeTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*
 	      -DCONFIG_UI_THEME_DEFAULT=1 -DFONT_AA_THEME_ONLY -DGFX_FIT_TRACE \
 	      -o $@ uiThemeTest.c $(UI)
 
+# The panels icon masks a switch leaves out (tools/profile_icons.py): the tables built with UI_SETTINGS, DMR_ROAMING or
+# both off carry no mask of an icon only that feature draws, and the other icons' pixels are the same
+TESTS   += panelsIconsTest
+PANELS_ICONS_OFF := no_settings,-DCONFIG_UI_SETTINGS=0 no_roaming,-DCONFIG_DMR_ROAMING=0 \
+                    neither,-DCONFIG_UI_SETTINGS=0,-DCONFIG_DMR_ROAMING=0
+PANELS_ICONS_NAME = $(firstword $(subst $(comma), ,$(1)))
+comma := ,
+panelsIconsTest: panelsIconsTest.c $(CORE)/ui/themes/panels/panels_icons.h $(LANG_H) $(wildcard $(CORE)/ui/*.h)
+	@mkdir -p out
+	$(foreach v,$(PANELS_ICONS_OFF),$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_DMR=1 -DVARIANT=$(call PANELS_ICONS_NAME,$(v)) \
+	      $(wordlist 2,9,$(subst $(comma), ,$(v))) -c -o out/panelsIcons-$(call PANELS_ICONS_NAME,$(v)).o panelsIconsTest.c &&) true
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_DMR=1 -DCONFIG_UI_SETTINGS=1 -DCONFIG_DMR_ROAMING=1 -o $@ panelsIconsTest.c \
+	      $(foreach v,$(PANELS_ICONS_OFF),out/panelsIcons-$(call PANELS_ICONS_NAME,$(v)).o)
+
 # The frame buffer's last bytes with a GFX_FB_BYTES that is not a multiple of 4 (the DM-32UV's, sized from its insets):
 # a safe area of exactly that size, drawn to its bottom right corner. Always under AddressSanitizer, which is what sees
 # a write past the buffer: without it the bytes land in the next variable and nothing fails
@@ -867,12 +881,13 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim uiSimNoSettings uiSimFr uiSimZh beepReel
+run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal panelsIconsTest gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim uiSimNoSettings uiSimFr uiSimZh beepReel
 	./gfxTest
 	./gfxTestZh
 	./uiThemeTest
 	./uiThemeTestPanels
 	./uiThemeTestPanelsOriginal
+	./panelsIconsTest
 	./gfxFbEdgeTest
 	./i18nTest
 	./i18nTestNoLang

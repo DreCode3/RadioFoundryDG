@@ -258,6 +258,14 @@ ICONS = [
     ("PANELS_ICON_MONITOR", speaker), ("PANELS_ICON_RING", ring), ("PANELS_ICON_DOT", dot),
     ("PANELS_ICON_HALO", halo),
 ]
+# Icons only one feature draws, and its switch: a build without the feature leaves their masks out (the descriptor of
+# such an icon stays zero, so its ID still exists), and every later offset counts their bytes only when it's built.
+# The eight Settings groups' icons are drawn by Settings > groups only (ui_menus.c, CONFIG_UI_SETTINGS); Privacy,
+# Lock, Location and Connections are shared with the status strip or Menu. The ring, dot and halo draw roaming.
+GUARDS = {name: "CONFIG_UI_SETTINGS" for name in (
+    "UI_MENU_ICON_AUDIO", "UI_MENU_ICON_DISPLAY", "UI_MENU_ICON_CALL", "UI_MENU_ICON_KEYS", "UI_MENU_ICON_RADIO",
+    "UI_MENU_ICON_TONES", "UI_MENU_ICON_ADVANCED", "UI_MENU_ICON_RECEIVE")}
+GUARDS.update({name: "CONFIG_DMR_ROAMING" for name in ("PANELS_ICON_RING", "PANELS_ICON_DOT", "PANELS_ICON_HALO")})
 
 
 def trim(cov):
@@ -322,17 +330,37 @@ def icon_set(suffix, n, k, o):
     blob, table = [], []
     scan_rows = None
     at = 0
+    base, guarded = 0, {}	# the bytes before this icon: those built always, and those under each switch
+    open_guard = None		# the switch of the #if block the masks are in
     for name, draw in ICONS:
         c = Canvas(n, k, o)
         draw(c)
         cov = c.coverage()
         x0, y0, w, h = trim(cov)
         rows = packed(cov, x0, y0, w, h)
+        guard = GUARDS.get(name)
+        if guard != open_guard:
+            switch = ("#endif\n" if open_guard else "") + (f"#if {guard}\n" if guard else "")
+            blob.append(switch)
+            table.append(switch)
+            open_guard = guard
         blob.append(f"\t// {name} ({draw.__name__}), {w} x {h}\n" + hexrows(rows))
-        table.append(f"\t[{name}] = {{ {w}, {h}, {x0}, {y0}, {at} }},\n")
-        at += sum(len(r) for r in rows)
+        # In its own switch's block, that switch's bytes before it are always there
+        always = base + guarded.get(guard, 0)
+        others = [f"PANELS_ICON_IF({g}, {b})" for g, b in guarded.items() if g != guard]
+        offset = " + ".join(([str(always)] if always or not others else []) + others)
+        table.append(f"\t[{name}] = {{ {w}, {h}, {x0}, {y0}, {offset} }},\n")
+        size = sum(len(r) for r in rows)
+        at += size
+        if guard:
+            guarded[guard] = guarded.get(guard, 0) + size
+        else:
+            base += size
         if draw is scan:
             scan_rows = scan_steps(x0, y0, w, h, cov, n, k, o)
+    if open_guard:
+        blob.append("#endif\n")
+        table.append("#endif\n")
     return [f"static const uint8_t panels_icon_bits{suffix}[] = {{\n" + "".join(blob) + "};\n",
             f"static const panels_icon_t panels_icons{suffix}[PANELS_ICON_COUNT] = {{\n" + "".join(table) + "};\n",
             scan_rows], at
@@ -352,6 +380,8 @@ def main():
     lines.append("enum { PANELS_ICON_MONITOR = UI_MENU_ICON_COUNT, PANELS_ICON_RING, PANELS_ICON_DOT, PANELS_ICON_HALO,\n"
                  "\tPANELS_ICON_COUNT };\n")
     lines.append("typedef struct { uint8_t w, h, dx, dy; uint16_t at; } panels_icon_t;\n")
+    lines.append("// A mask under a switch is built only with it: an offset counts its bytes only then\n"
+                 "#define PANELS_ICON_IF(on, bytes)\t((on) ? (bytes) : 0)\n")
     (bits, table, scan_rows), at = icon_set(*SETS[0])
     lines += [bits, table]
     lines.append(f"// The scan zigzag's pixels by step of its animation, two a byte, low nibble first (15: no ink)\n"

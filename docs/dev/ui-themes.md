@@ -171,9 +171,15 @@ To change or add one:
 1. Write or edit its drawing function (the `Canvas` primitives: `line`, `arc`, `ring`, `disk`, `poly`, `rrect`).
 2. For a new Menu entry or Settings group, add its `UI_MENU_ICON_*` name to `ui_menu_icon_t` (`core/ui/ui_screens.h`),
    to the `ICONS` list in the same order, and set it on the entry (`hub_item`, the `GROUP()` table in `ui_menus.c`).
-3. Run `python3 tools/profile_icons.py` (it needs Pillow 13.0, which the script declares) and commit the header. The
+3. If only one feature draws the icon, add it to `GUARDS` with that feature's switch, the same condition as the code
+   that draws it (the Settings groups' icons are under `CONFIG_UI_SETTINGS`, the roaming ring, dot and halo under
+   `CONFIG_DMR_ROAMING`). The generator puts its mask and descriptor in an `#if` block and computes every later offset
+   with `PANELS_ICON_IF`, so a build without the feature carries none of its bytes and the other masks don't move. An
+   icon left out keeps its ID with an empty descriptor. Add it to the matching list in `tests/host/panelsIconsTest.c`,
+   which checks each switch-off build's tables against the full one.
+4. Run `python3 tools/profile_icons.py` (it needs Pillow 13.0, which the script declares) and commit the header. The
    same Pillow version gives the same bytes.
-4. Re-render the gallery and look at the icon at 1x, Day and Night.
+5. Re-render the gallery and look at the icon at 1x, Day and Night.
 
 A theme of your own can generate its icons the same way into its own header (`profile_icons.py <OUT>` writes
 elsewhere), or keep data in any form its ops draw.
