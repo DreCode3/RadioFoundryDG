@@ -2002,8 +2002,13 @@ static void list_draw_body(const ui_scr_def_t *d, const char *body)
 	}
 	ui_draw_list(view, &ui_st, &l);
 }
-// The text read first: a screen's rows may follow it (a zone offer's count is the one its text was read from)
-#define list_draw(d)	list_draw_body((d), (d)->body != NULL ? (d)->body() : NULL)
+// The text read first: a screen's rows may follow it (a zone offer's count is the one its text was read from). A
+// function, not a macro: the stack check follows d->body() from here (docs/dev/stack-check.md)
+static void list_draw(const ui_scr_def_t *d)
+{
+	const char *body = d->body != NULL ? d->body() : NULL;
+	list_draw_body(d, body);
+}
 
 #if CONFIG_UI_THEME_PANELS
 // A confirmation's body on a page of its own before its rows (SF_CONFIRM, UI_THEME_OPT_BODY_FIRST): the decided
