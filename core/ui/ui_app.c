@@ -177,7 +177,7 @@ static void left(uint8_t from)
 #endif
 
 #if CONFIG_UI_THEME_PANELS
-static void confirm_enter(const ui_scr_def_t *d);
+static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d);
 #endif
 
 void ui_push(uint8_t scr, uint16_t arg)
@@ -2031,9 +2031,9 @@ static uint32_t confirm_hash(const char *t)
 	return h;
 }
 
-// Whether the body fits whole above the rows, measured as ui_draw_list draws them (its list apart, off the callers'
-// frames: a key's and a draw's path reach it too)
-static __attribute__((noinline)) bool confirm_fits(const ui_scr_def_t *d, const char *body)
+// The page or the rows for a confirmation confirm_new found new: the page where the body doesn't fit whole above the
+// rows, measured as ui_draw_list draws them
+static inline __attribute__((always_inline)) void confirm_measure(const ui_scr_def_t *d, const char *body)
 {
 	ui_list_t l;
 	memset(&l, 0, sizeof l);
@@ -2045,50 +2045,69 @@ static __attribute__((noinline)) bool confirm_fits(const ui_scr_def_t *d, const 
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
 	l.ok_acts = (d->flags & SF_OK_ACTS) != 0;
 	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
-	return ui_list_body_fits(&ui_st, &l);
+	stack[sp].confirm = ui_list_body_fits(&ui_st, &l) ? CF_ROWS : CF_READING;
+	if (stack[sp].confirm == CF_READING)
+		confirm_seen = false;
 }
 
-// What the confirmation decides on, now: gone (an offer withdrawn, expired or taken) leaves the rows, the screen's empty
-// state; another body or serial than the one read (a newer offer) is read again from its first page where it doesn't
-// fit above the rows, and its rows wait to be drawn where it does. fresh: just opened, its rows as any list's
-static void confirm_check(const ui_scr_def_t *d, bool fresh)
+// What the confirmation decides on, now (its body, NULL where gone): gone (an offer withdrawn, expired or taken) leaves
+// the rows, the screen's empty state; another body or serial than the one read (a newer offer) is read again from its
+// first page where it doesn't fit above the rows, and its rows wait to be drawn where it does. fresh: just opened, its
+// rows as any list's. Returns whether that is another (measure it: confirm_fit). Not inlined: its frame stays off
+// ui_push's, the UI task's deepest path
+static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const char *body, bool fresh)
 {
-	const char *body = d->body();
 	if (body == NULL || d->count() == 0) {
 		stack[sp].confirm = CF_ROWS;
 		confirm_known = false;
-		return;
+		return false;
 	}
 	uint32_t sum = confirm_hash(body), serial = ui_menus_confirm_serial(stack[sp].scr);
 	if (!fresh && confirm_known && sum == confirm_sum && serial == confirm_serial)
-		return;
+		return false;
 	confirm_known = true;
 	confirm_sum = sum;
 	confirm_serial = serial;
 	confirm_first = confirm_max = 0;
 	confirm_rows = 0;
 	confirm_seen = fresh;
-	stack[sp].confirm = confirm_fits(d, body) ? CF_ROWS : CF_READING;
-	if (stack[sp].confirm == CF_READING)
-		confirm_seen = false;
 	dirty = true;
+	return true;
+}
+
+// The same in a frame of its own, off the callers' (a key's and a draw's path)
+static __attribute__((noinline)) void confirm_fit(const ui_scr_def_t *d, const char *body)
+{
+	confirm_measure(d, body);
+}
+
+// Checked before each key and each draw: confirm_new, then confirm_fit, two calls side by side so neither frame sits
+// on the other's
+static void confirm_check(const ui_scr_def_t *d)
+{
+	const char *body = d->body();
+	if (confirm_new(d, body, false))
+		confirm_fit(d, body);
 }
 
 // On entry: the body on its page first where it doesn't fit above the rows. The crash report's question is a
-// confirmation when it asks (opened with arg 1), not as Crash log's list
-static void confirm_enter(const ui_scr_def_t *d)
+// confirmation when it asks (opened with arg 1), not as Crash log's list. In ui_push, its one caller, on the UI task's
+// deepest path: the measure's list shares ui_push's frame with its row, and confirm_new's frame sits beside it
+static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d)
 {
 	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
 	stack[sp].confirm = CF_NONE;
 	if (!confirm || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST))
 		return;
-	confirm_check(d, true);
+	const char *body = d->body();
+	if (confirm_new(d, body, true))
+		confirm_measure(d, body);
 }
 
 // The page, or the rows, of what the confirmation decides on now
 static void confirm_draw(const ui_scr_def_t *d)
 {
-	confirm_check(d, false);
+	confirm_check(d);
 	if (stack[sp].confirm == CF_ROWS) {
 		list_draw(d);
 		if (ui_st.banner.kind == UI_BANNER_NONE)
@@ -2109,7 +2128,7 @@ static void confirm_draw(const ui_scr_def_t *d)
 // drawn uncovered only Back. True: the key is used
 static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 {
-	confirm_check(d, false);
+	confirm_check(d);
 	if (ev->action == ACT_BACK)
 		return false;
 	if (stack[sp].confirm == CF_ROWS) {
