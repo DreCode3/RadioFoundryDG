@@ -26,6 +26,9 @@ enum { UI_THEME_ID_DEFAULT, UI_THEME_ID_REFERENCE, UI_THEME_ID_PANELS };
 #define UI_BAR_OK_ACTS	0x08u
 #define UI_BAR_BACK_ACTS	0x20u
 #define UI_BAR_NO_HINTS	0x10u	// Hint row is off: a theme with UI_THEME_OPT_SOFT_KEYS draws the soft keys' labels only
+// The hint is an instruction on a screen in an alarm color (a received emergency): a theme whose hint row lies over that
+// color draws it at its body text's contrast
+#define UI_BAR_ALERT	0x40u
 // Bits from 0x100 are a theme's own
 // The flags of the bottom row of the list being drawn or measured (ui_draw_list, ui_list_body_fits), set before its
 // head and its cells, for a theme whose rows take the hint row's room where it would be empty

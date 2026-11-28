@@ -5444,7 +5444,11 @@ static void trim_draw(void)
 	const font_t *big = L->large, *unit = L->medium;
 	int nw = gfx_text_width(big, buf), uw = gfx_text_width(unit, " ppm");
 	int x = (w - nw - uw) / 2;
+#if CONFIG_UI_THEME_PANELS
+	gfx_text(big, x, y, buf, trim_typing ? ui_col.edit : ui_col.fg);	// the theme's accent: readable on its ground
+#else
 	gfx_text(big, x, y, buf, trim_typing ? ui_col.focus : ui_col.fg);
+#endif
 	gfx_text(unit, x + nw, y + big->h - unit->h, " ppm", ui_col.dim);
 	y += big->h + (roomy ? 6 : 3);
 

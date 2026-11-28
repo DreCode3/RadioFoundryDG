@@ -204,6 +204,9 @@ typedef struct {
 	color_t chnum;			// Home's channel number
 	color_t strip_bg;		// the filled status strip's background (its text is pill_dark_fg)
 	color_t strip_warn;		// warnings on it
+#if CONFIG_UI_THEME_PANELS
+	color_t edit;			// a value being typed (the theme's accent; the reference theme's focus color)
+#endif
 } ui_colors_t;
 extern ui_colors_t ui_col;
 // Color theme on color displays (Settings > Display), the values of settings_t.theme. Night is shades of pure red

@@ -35,7 +35,11 @@ static bool ui_strip_fill;
 // pill. Default keeps the theme's blue focus; its filled strip is light gray (white in high contrast). Built without CONFIG_UI_COLOR (radios
 // with only a monochrome screen) the theme's own colors stay. Night keeps its brightest red for all of them whatever the
 // highlight color, so nothing but red reaches the eye
+#if CONFIG_UI_THEME_PANELS
+static void reference_accent_colors(ui_colors_t *c, uint8_t palette)
+#else
 static void reference_colors(ui_colors_t *c, uint8_t palette)
+#endif
 {
 	c->focus_fg = c->fg;
 	c->chnum = c->dim;
@@ -80,6 +84,14 @@ static void reference_colors(ui_colors_t *c, uint8_t palette)
 		c->chnum = palette == UI_THEME_LIGHT ? c->fg : shade;	// light shades don't read as digits on white
 	}
 }
+#if CONFIG_UI_THEME_PANELS
+// ... and a value being typed in the focus color (another theme's palette has a color of its own for it)
+static void reference_colors(ui_colors_t *c, uint8_t palette)
+{
+	reference_accent_colors(c, palette);
+	c->edit = c->focus;
+}
+#endif
 
 // Night's four reds, brightest first (red only: green and blue are 0, black is the background). Text is only ever the
 // two brightest; the darkest is a background under the brightest (the idle pill, the hint row), never a text color.
@@ -274,6 +286,9 @@ void ui_layout_init(void)
 		ui_col.bg = 0; ui_col.fg = ui_col.dim = ui_col.line = ui_col.tx = ui_col.rx = ui_col.warn = ui_col.idle = ui_col.focus = ui_col.priv = 1;
 		ui_col.pill_fg = ui_col.pill_dark_fg = ui_col.idle_fg = 0;
 		ui_col.hint_bg = 0;
+#if CONFIG_UI_THEME_PANELS
+		ui_col.edit = 1;
+#endif
 	}
 
 	ui_theme_set(ui_palette);
@@ -4152,7 +4167,12 @@ void ui_draw_emergency(const radio_view_t *v, const ui_state_t *s, uint32_t id, 
 		sb_u32(&b, id, 1);
 		gfx_text(L->small, (w - gfx_text_width(L->small, buf)) / 2, y, buf, fg);
 	}
+#if CONFIG_UI_THEME_PANELS
+	draw_hint(s->toast != NULL ? s->toast : TR(EMERG_HINT, "OK acknowledge  Back hide"),
+		s->toast != NULL ? UI_BAR_TOAST : UI_BAR_ALERT, NULL);
+#else
 	ui_draw_hint(s->toast != NULL ? s->toast : TR(EMERG_HINT, "OK acknowledge  Back hide"), s->toast != NULL);
+#endif
 }
 
 // The volume step as RADIO_VOLUME_MAX segments in w px, filled up to step: the volume screen and the knob's bar

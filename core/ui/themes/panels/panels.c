@@ -75,13 +75,15 @@ static const ui_colors_t panels_palettes[] = {	// by UI_PALETTE_*
 	  .warn = RGB565(122, 86, 0), .idle = RGB565(53, 78, 101), .pill_fg = RGB565(255, 255, 255),
 	  .pill_dark_fg = RGB565(255, 255, 255), .focus = RGB565(194, 217, 237), .hint_bg = RGB565(36, 79, 136),
 	  .priv = RGB565(29, 97, 165), .idle_fg = RGB565(255, 255, 255), .focus_fg = RGB565(23, 40, 53),
-	  .chnum = RGB565(53, 78, 101), .strip_bg = RGB565(244, 248, 252), .strip_warn = RGB565(122, 86, 0) },
+	  .chnum = RGB565(53, 78, 101), .strip_bg = RGB565(244, 248, 252), .strip_warn = RGB565(122, 86, 0),
+	  .edit = RGB565(36, 79, 136) },
 	{ .bg = RGB565(17, 26, 36), .fg = RGB565(237, 242, 247), .dim = RGB565(180, 194, 209),
 	  .line = RGB565(74, 97, 121), .tx = RGB565(255, 119, 119), .rx = RGB565(116, 216, 153),
 	  .warn = RGB565(245, 198, 104), .idle = RGB565(180, 194, 209), .pill_fg = RGB565(0, 0, 0),
 	  .pill_dark_fg = RGB565(0, 0, 0), .focus = RGB565(38, 61, 85), .hint_bg = RGB565(29, 54, 86),
 	  .priv = RGB565(130, 188, 255), .idle_fg = RGB565(0, 0, 0), .focus_fg = RGB565(237, 242, 247),
-	  .chnum = RGB565(180, 194, 209), .strip_bg = RGB565(25, 38, 52), .strip_warn = RGB565(245, 198, 104) },
+	  .chnum = RGB565(180, 194, 209), .strip_bg = RGB565(25, 38, 52), .strip_warn = RGB565(245, 198, 104),
+	  .edit = RGB565(152, 191, 231) },
 };
 static const panels_extra_colors_t panels_extra_colors[] = {
 	{ RGB565(205, 223, 237), RGB565(174, 204, 231), RGB565(36, 79, 136), RGB565(255, 255, 255),
@@ -1126,8 +1128,14 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 			ui_fit_end(rf, row, room, fit, sizeof fit);	// a group the compact row can't hold, at its end
 		else
 			gfx_text_fit(rf, row, room, fit, sizeof fit);
+		color_t ink = ui_col.dim;
+		if (flags & UI_BAR_ALERT) {
+			// Over the alarm color (the emergency screen): on the pane's own ground, in the body text's ink
+			panels_pane(panels_hint_top() - 2, rf->h + 4, ui_col.bg);
+			ink = ui_col.fg;
+		}
 		gfx_text(rf, gfx_text_width(rf, fit) <= gfx_width() - 2 * m->margin ? m->margin : 6, panels_hint_top(), fit,
-			 ui_col.dim);
+			 ink);
 	}
 	const char *left = (flags & (PANELS_BAR_MENU | PANELS_BAR_IDLE)) ? TR(FIND_CHIP_MENU, "Menu") :
 		(keys & 1u) || (flags & PANELS_BAR_KEYS) || ((flags & UI_BAR_LIST) && (flags & UI_BAR_NUMBERED)) ? "OK" : NULL;

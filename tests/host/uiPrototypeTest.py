@@ -287,6 +287,24 @@ class PrototypeTest(unittest.TestCase):
         self.assertFalse(slash("dlmode:p25 p25rx:3101234,7"))
         self.assertTrue(slash("dlmode:p25 p25rx:3101234,7,e"))
 
+    def test_typed_frequency_trim_is_readable(self):
+        # The number being typed in Programming > Frequency trim is in the theme's accent, readable on the pane in Day
+        # and Night (it was the row highlight's fill, about 1.2:1)
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+            for palette in ("", NIGHT):
+                with self.subTest(geometry=geometry, night=bool(palette)):
+                    self.run_script(palette + "trim ok 8 9 row:Frequency_trim ok 1 2 expect:shows=+1.2 "
+                                    "expect:contrast=+1.2>=4.5", geometry)
+
+    def test_emergency_instructions_have_body_text_contrast(self):
+        # The emergency screen's "OK acknowledge  Back hide" is at least as readable as panels' body text (fg on bg:
+        # 12.3:1 Day, 15.6:1 Night); it was the hint row's dim ink over the red, about 1.5:1
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+            for palette, ratio in (("", "12.3"), (NIGHT, "15.6")):
+                with self.subTest(geometry=geometry, night=bool(palette)):
+                    self.run_script(palette + "emergency:9991234 expect:shows=OK_acknowledge "
+                                    "expect:contrast=OK_acknowledge>=" + ratio + " expect:layout=0", geometry)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"

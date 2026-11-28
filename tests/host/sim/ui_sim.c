@@ -211,7 +211,7 @@ static int rgb_dist(color_t a, color_t b)
 	return dr * dr * 4 + dg * dg + db * db * 4;
 }
 
-static color_t text_ink(int i)
+static color_t text_ink_paper(int i, color_t *paper_out)
 {
 	color_t seen[64];
 	int count[64], n = 0;
@@ -235,7 +235,42 @@ static color_t text_ink(int i)
 	for (int k = 1; k < n; k++)
 		if (rgb_dist(seen[k], seen[paper]) > rgb_dist(seen[ink], seen[paper]))
 			ink = k;
+	if (paper_out != NULL)
+		*paper_out = seen[paper];
 	return seen[ink];
+}
+
+static color_t text_ink(int i)
+{
+	return text_ink_paper(i, NULL);
+}
+
+// a to the power 2.4 for a in 0..1, without libm: a^2 times the fifth root of a^2 (Newton's method)
+static double pow24(double a)
+{
+	double a2 = a * a, y = 1.0;
+	if (a2 <= 0)
+		return 0;
+	for (int k = 0; k < 40; k++)
+		y -= (y * y * y * y * y - a2) / (5 * y * y * y * y);
+	return a2 * y;
+}
+
+// The WCAG contrast ratio of two RGB565 colors, times 10
+static double luminance(color_t c)
+{
+	double ch[3] = { (c >> 11) * 255.0 / 31, ((c >> 5) & 63) * 255.0 / 63, (c & 31) * 255.0 / 31 };
+	for (int k = 0; k < 3; k++) {
+		double v = ch[k] / 255.0;
+		ch[k] = v <= 0.03928 ? v / 12.92 : pow24((v + 0.055) / 1.055);
+	}
+	return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+static int contrast10(color_t a, color_t b)
+{
+	double la = luminance(a), lb = luminance(b);
+	return (int)(10.0 * (la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05)));
 }
 
 bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h)
@@ -3347,6 +3382,27 @@ static bool check(const char *kv, char *err, size_t len)
 				break;
 			}
 			snprintf(got, sizeof got, "%d px off center", off);
+		}
+	}
+	else if (strcmp(key, "contrast") == 0) {	// contrast=Text>=4.5: a text's ink against its paper (the most common color
+							// in its box) has at least that WCAG contrast ratio
+		char *ge = strstr(want, ">=");
+		snprintf(got, sizeof got, "bad contrast expect");
+		if (ge != NULL) {
+			*ge = 0;
+			int need = (int)(atof(ge + 2) * 10.0 + 0.5);
+			snprintf(got, sizeof got, "not shown");
+			for (int i = 0; i < live_n; i++) {
+				if (strstr(live[i].s, want) == NULL)
+					continue;
+				color_t paper, ink = text_ink_paper(i, &paper);
+				int r = contrast10(ink, paper);
+				if (r >= need) {
+					snprintf(got, sizeof got, "%s", want);
+					break;
+				}
+				snprintf(got, sizeof got, "%d.%d:1 in \"%s\"", r / 10, r % 10, live[i].s);
+			}
 		}
 	}
 	else if (strcmp(key, "hides") == 0) {	// no text on the screen contains the value
