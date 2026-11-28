@@ -5,9 +5,10 @@
      CONFIG_UI_THEME_PANELS=n, the .bin as ci.sh counts it); the e5104c5e CI size report
      (../rf-work.noindex/ci-e5104c5e/size-report.md) for the figures before step 8. Attach the images listed at the end; copies with a README are in
      ../rf-port-out/discussion/. The PR series in detail: upstream-pr-plan.md.
-     External review fixes (Nov 28, fix/codex-docs): the press budget sentence under "What is shared" and the uiFlowTest
-     part of the Host tests row describe the tree after the UI fix branch (Language above Theme in Settings > Display, a
-     uiFlowTest build with panels). Post them only once that branch is merged. Fill in the External review list then. -->
+     The External review section, the press budget sentence under "What is shared" and the Host tests row: as of the
+     review fixes on feat/gd88-gui (fix branches merged at d1e380b0, the last fixes after it). The Measured cost table
+     is from before those fixes (the UI fixes added about 2 KB to the GD-88): refresh it from the next full CI's size
+     report before posting. -->
 
 ---
 
@@ -114,7 +115,7 @@ against the code it replaced.
 | Panels theme | Done: full layout (310 x 240 and 220 x 310), compact layout (158 x 127 to 210 x 176), 23 icons drawn from first principles by a generator script, Day and Night. Dual watch's calls heard under the panes as many as fit (2 on 310 x 240; 3 in Commercial and 2 in Amateur on 220 x 310; 2 on 210 x 176; 1 on 160 px), drawn by the shared dual watch code, and Commercial names a caller coming in |
 | Gallery | Five classes in panels, 189 screens each: `320x240iR10-panels` (the GD-88 look as the radio draws it; before the dual watch change, each of its frames with a counterpart in my frozen reference renders, 165 of 189, was pixel-identical to it), `240x320i10x5` (220 x 310) and the compact `160x128-panels`, `160x128iL2T1-panels` (158 x 127) and `220x176iR10-panels`. Their night pages draw the Night palette |
 | Text that fits | Text alternates (`{long|short}`) for narrow screens, whole-word short forms in English, Spanish, Italian, French and Chinese, never a font under 8x16 in panels |
-| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets there) |
+| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display in both looks on every color display class) |
 | CI | `tools/ci.sh` on every board at `e5104c5e` (Nov 27): all 802 firmware configurations built with zero warnings. The board registry check failed on a comment that named radios; `cee9bbcd` fixed it, and the checks step re-run at `43ffb323` passed. After the dual watch work, ci.sh for the four panels boards (GD-88, DM-32UV, MD-380, DB25-D) at `5ee4d927`: 360 configurations and the checks, passed. The fork's pixel-baseline scripts (not in upstream) compared 2,939 rendered frames with 0 unintended changes; upstream's equivalent is the gallery diff and `uiSim --layout` |
 | Not done | HIL and on-air checks of the new UI; native-speaker review of the French, Italian, Spanish and Chinese wording |
 
@@ -125,15 +126,41 @@ Docs on the branch: a Themes section in `docs/spec/ui.md`, `docs/dev/ui-themes.m
 
 Before posting, I had the branch at `59f54ac8` reviewed by a different AI model, read-only and independent of the work.
 It reported 39 issues. Separate checks reproduced all 39, some with a lower or higher severity or a different cause.
-Two are pre-existing in upstream `main` (the French word order of a call's age, and the layout check's width for mixed
-Chinese and Latin text); they go to separate PRs. Fixed since:
+Fixed since, by area:
 
-- The proposed PR series: the key function that lets a Home key open Quick settings gets its own PR, before the menu
-  tree that uses it.
-- The docs and this post: "3x3 Menu" now says what is shared (the numbered order) and what panels draws (the grid);
-  the switch-off cost names the language-table bytes; corrections to the Chinese settings page, the compact call history
-  count, the layout check's description, the translation guide's offset stride and the Large text description.
-- _To fill in once the two fix branches are merged: the UI fixes, each in one line._
+- **Panels Home and screens.** Home's call lines now say what the original look says, in its words: a P25 or NXDN
+  caller and talkgroup or why the call isn't played, "Encrypted: not played" for a DMR call without its key, SENDING
+  while data goes out, the DMR states before and after the speech goes through, the FM DTMF digits sent and a private
+  call's type. The emergency instructions and the typed frequency trim are readable (about 1.5:1 before). A locked SFR
+  or trunked Home keeps the unlock instruction. On the compact layout, a confirmation shows its whole text before the
+  choices, so a consequence such as "This can't be undone" is never cut; the GPS pages keep the whole position and the
+  signal bars; a long setting value keeps its label; and the GPS clock row is left out, since that layout never draws
+  the clock. A translated dual watch line no longer runs off the screen.
+- **Press budgets.** With panels built, Settings > Display put the theme's rows above Language and the Original look's
+  Colors, which pushed the Language, Backlight and Colors flows past their budgets. The page now lists the look's own
+  rows first, then Brightness and Backlight, then Language and Theme, and every task flow through it is within its
+  budget in both looks on every color display class. A `uiFlowTest` build with panels checks that.
+- **Shared code.** The debug link's focus label is the words on screen, and empty on a list without a focus. A
+  theme's inherited list cell draws inside the theme's own geometry. A start without usable settings flash counts as a
+  new radio. Find names Menu 4 Zones. Radio info shows an empty battery's 0%.
+- **Build and size.** Panels is built only where it fits, also with a hand-set inset, so a board can't carry about
+  35 KB of theme and fonts it never draws. A switched-off feature leaves its icons out (about 1.4 KB). The Theme choice
+  is saved in any build with a theme picker, panels on or off. The GPS position is read once a second instead of on
+  every UI tick, and the compact strip skips a font pass it didn't need.
+- **Tests.** Night is checked after a theme switch and in the layout check, and the translated galleries reach every
+  screen they name.
+- **The docs and this post.** "3x3 Menu" now says what is shared (the numbered order) and what panels draws (the grid);
+  the switch-off cost names the language-table bytes; the proposed PR series gives the key function that lets a Home
+  key open Quick settings its own PR, before the menu tree that uses it; and the Chinese settings page, the compact
+  call history count, the layout check's description, the translation guide's offset stride and the Large text
+  description are corrected.
+
+Left open:
+
+- Two findings are pre-existing in upstream `main`, and each goes to a separate PR: the layout check undercounts the
+  width of mixed Chinese and Latin text, so it can pass a clipped glyph, and the call age's French word order
+  comes out backwards in the call history.
+- The French, Italian, Spanish and Chinese wording, the short forms included, still needs a native speaker's review.
 
 ## Radios and display sizes
 

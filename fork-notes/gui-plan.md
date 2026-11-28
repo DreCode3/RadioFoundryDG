@@ -531,10 +531,29 @@ resources spent on diminishing returns):
      (Home's call lines), VL-04, VL-05, VL-06 (and the unlocked SFR bar), F-A1, L-02 (panels' lines only; the original
      look's unbounded draw is upstream's), VC-03, VC-04, L-05, B-04 (`ui_theme_t.shows`), VC-01 (`SF_CONFIRM`,
      `UI_THEME_OPT_BODY_FIRST`), DOC-01 (Language above the Theme row where one shows; `uiFlowTestPanels`). Builds
-     without panels byte-identical (DM-1701 711016 B); GD-88 +2,020 B flash, +8 B RAM. Open for the owner: the two
-     Backlight flows are over budget with panels' Display rows (12 and 15 presses against 10 and 13 on the full layout,
-     11 and 14 on the compact; 11 and 14 already before the Language move), listed in `uiFlowTestPanels`; the Colors
-     flows in the original look gain a press where the Theme row shows (Language above it).
+     without panels byte-identical (DM-1701 711016 B); GD-88 +2,020 B flash, +8 B RAM. Left then for the owner (decided
+     below): the two Backlight flows over budget with panels' Display rows (12 and 15 presses against 10 and 13 on the
+     full layout, 11 and 14 on the compact), and the original look's Colors flows two presses over where the Theme row
+     shows.
+   - Decided Nov 28 (user), the last review fixes:
+     - **Every documented press budget holds, in both looks, on every display class**, by putting the rows in an order
+       that meets them all ("verify that all parameters are in their budgeted order or place them into an appropriate
+       order to comply with budget"). Rows move before a budget rises; a budget rises only if no order can meet them
+       all, and then goes to the owner first. Language stays above Theme. `uiFlowTestPanels` and `uiFlowTest` check the
+       real budgets, not pinned counts.
+     - **Panels Home's call lines also show DMR data transmit (SENDING) and an encrypted DMR call ("Encrypted: not
+       played")**, as the original look does, with its words and the approach of `50842af4`.
+   - Done: `e80ffcfc` (the order and the test), `d66bc8bf` (the call lines), `0708c951` and `60a85395` (docs, with
+     VL-07's last wording in the spec), `3417e505` (gallery); `32367e5b` makes `ci-par.sh` build the checkout it runs
+     from. Settings > Display is now: the look's appearance rows (Colors, Highlight color, Filled status bar; or Display
+     profile, Day/Night, GPS clock), Brightness, Backlight, Language and Theme (where there is a choice), Large text,
+     Hint row, Talkgroup name first, Language (where there is no Theme row), Battery saver, Auto power off, Low battery
+     warning. Only Settings > Display was over: every flow of `uiFlowTest` run in both looks on ten classes found no
+     other budget broken by a look. With it every flow through the page meets its budget (Backlight 10 and 13, 9 and 12
+     compact; Colors 6, 7, 6, 8; Language 9 and 11, 8 and 10 compact, against 12 and 14), no budget raised.
+     `uiFlowTestPanels` runs 316 flows (72 fail with the old order). Builds with one theme unchanged in size (DM-1701,
+     only the version stamp differs); GD-88 +92 B flash, RAM unchanged. Frames: `settings_display` (every palette) and
+     `settings_editor` on the nine classes with the Theme row or panels, `tx_aprs` on the five panels classes.
 
 ## Planned, not now
 
