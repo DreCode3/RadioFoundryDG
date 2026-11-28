@@ -1465,9 +1465,9 @@ msgid "Call log"
 msgstr "通话记录"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_CHANNELS"
-msgid "Channels"
-msgstr "信道"
+msgctxt "TITLE_ZONES"
+msgid "Zones"
+msgstr "区域"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "WORD_SCAN"
@@ -1693,11 +1693,6 @@ msgstr "上下翻页  返回"
 msgctxt "HUB_ROW_LAST_CALLER"
 msgid "Last caller"
 msgstr "最近来电"
-
-#: core/ui/ui_menus.c
-msgctxt "TITLE_ZONES"
-msgid "Zones"
-msgstr "区域"
 
 #: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
@@ -2343,6 +2338,11 @@ msgstr "不在任何区域：请先加入区域"
 msgctxt "TOAST_NO_FREE_CHANNEL"
 msgid "No free channel"
 msgstr "无空闲信道"
+
+#: core/ui/ui_menus.c
+msgctxt "TITLE_CHANNELS"
+msgid "Channels"
+msgstr "信道"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_HINT_LIST"

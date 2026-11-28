@@ -182,6 +182,9 @@ static const flow_t flows[] = {
 	{ "Find: Roaming", "", "7 6 2 6 row:Roaming ok", "screen=roaming", 5, false },
 	{ "Find: APRS", "", "2 7 7 7 ok", "screen=aprs", 5, false },
 	{ "Find: VFO", "", "8 3 6 ok", "screen=zones", 4, false },
+	// Menu 4 is Zones: Find names it so and opens it directly; its old name, Channels, still finds it
+	{ "Find: Zones opens the zones", "", "9 6 6 3 7 expect:focus=Zones ok", "screen=zones", 6, false },
+	{ "Find: channels finds Zones", "", "2 4 2 6 6 3 5 7 expect:focus=Zones ok", "screen=zones", 9, false },
 	{ "Find: About", "", "2 2 6 8 8 ok", "screen=group focus=About", 6, false },
 	{ "Find: Codeplug", "", "2 6 3 3 7 5 8 row:Codeplug ok", "screen=group focus=Codeplug", 9, false },
 	{ "Find: Diagnostics", "", "3 4 2 4 ok", "screen=group focus=Diagnostics", 5, false },
