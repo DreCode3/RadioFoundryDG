@@ -272,7 +272,9 @@ make -C tests/host -B uiSim UI_LANG=fr
 cd tests/host && UI_LANG=fr ./uiSim --gallery /tmp/gallery-fr    # contact sheets in /tmp/gallery-fr/sheets
 ```
 
-Commit only the English gallery.
+The gallery's scripts name the rows they open in English (`row:Brightness`), and the simulator matches that against
+the row's English label as well as the translated one, so every language reaches the same screens. `--sheets` and
+`--ellipsis` exit with an error when a script doesn't reach its screen. Commit only the English gallery.
 
 ### Flash cost
 

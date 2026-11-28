@@ -502,6 +502,7 @@ static void audit_flush(void)
 static int run_audit(const char *only)
 {
 	char err[256];
+	int fails = 0;
 	sim_set_fit_hook(audit_hook);
 	for (int g = 0; g < sim_geom_count; g++) {
 		if (only != NULL && strcmp(only, sim_geoms[g].name) != 0)
@@ -513,15 +514,20 @@ static int run_audit(const char *only)
 				audit_screen = pass == 0 ? gallery[i].name : audit_extra[i].name;
 				sim_reset(&sim_geoms[g], SIM_MAP_K);
 				audit_run_n = 0;
-				if (!sim_run(pass == 0 ? gallery[i].script : audit_extra[i].script, err, sizeof err))
+				if (sim_run(pass == 0 ? gallery[i].script : audit_extra[i].script, err, sizeof err)) {
+					audit_flush();
+				} else {
+					// What it cut is another screen's, where the script stopped: not this one's
 					printf("FAIL %s %s: %s\n", audit_geom, audit_screen, err);
-				audit_flush();
+					audit_run_n = 0;
+					fails++;
+				}
 			}
 		}
 	}
 	sim_set_fit_hook(NULL);
-	printf("# %d texts shortened with an ellipsis\n", audit_total);
-	return 0;
+	printf("# %d texts shortened with an ellipsis%s\n", audit_total, fails ? ", scripts failed" : "");
+	return fails != 0;
 }
 
 // Gallery screens drawn differently on color displays. G_COLOR: color displays only (on a monochrome one it would

@@ -3139,6 +3139,23 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 	return false;
 }
 
+// The focused row's label is want, in the language in use or in English (the row's English label: the same row drawn
+// with the language switched to English for the look, then back)
+static bool focus_is(const char *want)
+{
+	if (strcmp(ui_app_focus_label(), want) == 0)
+		return true;
+#if CONFIG_LANG_ANY
+	uint8_t cur = lang_current();
+	if (cur != 0 && lang_set(0)) {
+		bool en = strcmp(ui_app_focus_label(), want) == 0;
+		lang_set(cur);
+		return en;
+	}
+#endif
+	return false;
+}
+
 static const char *screen(void)
 {
 	ui_app_status_t s;
@@ -3518,14 +3535,15 @@ static bool run_token(char *t, char *err, size_t len)
 		return press(arg, true, err, len);
 	if (strcmp(t, "row") == 0 && arg != NULL) {
 		// row:Label: Down (each a counted press, as typed) until the focused row's label is Label ('_' for a space),
-		// so a flow names the row it means and survives rows that a build adds or leaves out before it
+		// so a flow names the row it means and survives rows that a build adds or leaves out before it. Label is the
+		// English or the language in use, so a script reaches the same row in every language (UI_LANG)
 		char want[64];
 		snprintf(want, sizeof want, "%s", arg);
 		for (char *p = want; *p; p++)
 			if (*p == '_')
 				*p = ' ';
 		for (int i = 0; i <= 64; i++) {
-			if (strcmp(ui_app_focus_label(), want) == 0)
+			if (focus_is(want))
 				return true;
 			if (i < 64 && !press("down", false, err, len))
 				return false;
