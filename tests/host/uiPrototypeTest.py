@@ -734,6 +734,39 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("zoneoffer:9991234 ctx zsreads:0 down down up expect:zs_extra=0 rows zsreads:0 down "
                                 "up queued:down,up expect:zs_extra=0", geometry)
 
+    def test_confirmation_follows_a_theme_changed_under_it(self):
+        # Page or choices is decided as the confirmation is drawn, from the theme in use then (decided Nov 28): Quick
+        # opens over any screen and its 0 opens Settings, so Theme can change with a confirmation still open under it.
+        # Back on it in panels' compact layout its text is read from its first page, whatever the look it was opened in:
+        # never a cut warning over choices that take a key. Back on it in the original look it is that look's list
+        to_original = "ok 8 1 row:Theme ok row:Original ok long:back "
+        to_panels = "quick 0 1 row:Theme ok row:Panels ok back back back "
+        for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+            with self.subTest(geometry=geometry):
+                self.run_script(to_original + "ok 8 9 row:Factory_reset ok expect:confirmpage=0 " + to_panels +
+                                "expect:screen=confirm expect:confirmpage=1 2 expect:factoryreset=0 "
+                                "down down down expect:shows=undone rows expect:confirmpage=0 "
+                                "expect:shows=Yes,_reset down ok expect:factoryreset=1", geometry)
+                self.run_script(to_original + "foreign quick 2 long:ok " + to_panels +
+                                "expect:screen=codeplug-foreign expect:confirmpage=1", geometry)
+                self.run_script("ok 8 9 row:Factory_reset ok expect:confirmpage=1 quick 0 1 row:Theme ok row:Original "
+                                "ok back back back expect:screen=confirm expect:confirmpage=0 "
+                                "expect:focus=No,_keep_settings", geometry)
+                # There and back: opened and read in panels, shown as the original look's list, then in panels again
+                # it is measured again as it is drawn (nothing about it is new), and read again from its first page
+                self.run_script("ok 8 9 row:Factory_reset ok rows expect:confirmpage=0 quick 0 1 row:Theme ok "
+                                "row:Original ok back back back expect:confirmpage=0 quick 0 1 row:Theme ok row:Panels "
+                                "ok back back back expect:screen=confirm expect:confirmpage=1 down down down "
+                                "expect:shows=undone", geometry)
+        for geometry in ("160x128-panels", "160x128iL2T1-panels", "220x176iR10-panels"):
+            with self.subTest(geometry=geometry, offer=True):
+                self.run_script(to_original + "zoneoffer:9991234 ctx expect:confirmpage=0 " + to_panels +
+                                "expect:confirmpage=1 1 expect:depth=1 expect:zs_imports=0 rows 1 "
+                                "expect:zs_imports=1", geometry)
+                # The keys queued behind the last Back reach the confirmation before its first frame in panels
+                self.run_script(to_original + "zoneoffer:9991234 ctx quick 0 1 row:Theme ok row:Panels ok back back "
+                                "queued:back,1,ok,ok expect:depth=1 expect:zs_imports=0", geometry)
+
     def test_deciding_screens_take_no_key_before_they_are_drawn(self):
         # In every look a confirmation's choices, and Add to zone (its OK writes the codeplug at once), take a key only
         # once the screen was drawn with no banner over it since it came on top (decided Nov 28). Back still leaves.

@@ -2033,8 +2033,10 @@ static void list_draw(const ui_scr_def_t *d)
 // (a newer zone offer can read the same), its serial (ui_menus_confirm_serial). A draw reads the body once and draws
 // its page or its rows from that read; a key looks at the serial alone where there is one (a body only where it moved).
 // One gone shows the screen's empty state, another (a newer offer) is read from its first page. The state is one
-// frame's (confirm_level): a confirmation opened above it since, and back, is read again from its first page too
-enum { CF_NONE, CF_ROWS, CF_READING };		// ui_frame_t.confirm
+// frame's (confirm_level): a confirmation opened above it since, and back, is read again from its first page too.
+// Page or rows is decided again at every draw, from the theme and the layout then in use (confirm_on, confirm_measure):
+// a theme chosen or a text size changed on a screen above it never leaves a cut body over rows that take a key
+enum { CF_NONE, CF_ROWS, CF_READING, CF_READ };	// ui_frame_t.confirm: the rows (the body fits), its pages, the rows after them
 static uint16_t confirm_first, confirm_max;	// the page's first line, its largest first line (from the last draw)
 static uint8_t confirm_rows;			// the lines a page shows (from the last draw)
 static bool confirm_seen;			// the page at confirm_first (or the rows) drawn with no banner over it
@@ -2070,9 +2072,16 @@ static inline __attribute__((always_inline)) void confirm_measure(const ui_scr_d
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
 	l.ok_acts = (d->flags & SF_OK_ACTS) != 0;
 	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
-	stack[sp].confirm = ui_list_body_fits(&ui_st, &l) ? CF_ROWS : CF_READING;
-	if (stack[sp].confirm == CF_READING)
+	if (ui_list_body_fits(&ui_st, &l)) {
+		if (stack[sp].confirm == CF_READING)
+			confirm_seen = false;	// it fits now (the layout changed): its rows, drawn before they take a key
+		stack[sp].confirm = CF_ROWS;
+	} else if (stack[sp].confirm == CF_ROWS) {
+		stack[sp].confirm = CF_READING;	// not read yet, or it no longer fits above the rows: from its first page
+		confirm_first = confirm_max = 0;
+		confirm_rows = 0;
 		confirm_seen = false;
+	}
 }
 
 // What the confirmation decides on, as just read (its body, NULL where gone; its rows and serial from the same read):
@@ -2091,6 +2100,7 @@ static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const c
 	uint32_t sum = confirm_hash(body), serial = ui_menus_confirm_serial(stack[sp].scr, false);
 	if (!fresh && confirm_known && confirm_level == sp && sum == confirm_sum && serial == confirm_serial)
 		return false;
+	stack[sp].confirm = CF_ROWS;	// nothing of it read yet (confirm_measure: its page where it doesn't fit)
 	confirm_known = true;
 	confirm_level = sp;
 	confirm_sum = sum;
@@ -2121,9 +2131,24 @@ static void confirm_check(const ui_scr_def_t *d)
 		confirm_fit(d, body);
 }
 
-// On entry: the body on its page first where it doesn't fit above the rows. The crash report's question is a
-// confirmation when it asks (opened with arg 1), not as Crash log's list. In ui_push, its one caller, on the UI task's
-// deepest path: the measure's list shares ui_push's frame with its row, and confirm_new's frame sits beside it
+// Whether the screen on top is a confirmation the theme in use pages (the crash report's question is one when it asks,
+// opened with arg 1, not as Crash log's list), with its frame's state made to agree: none in a theme that doesn't
+// page; and where the frame was opened in such a theme and this one pages, its rows until its next draw measures it
+// (a key waits for that draw: top_drawn)
+static bool confirm_on(const ui_scr_def_t *d)
+{
+	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
+	if (!confirm || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST)) {
+		stack[sp].confirm = CF_NONE;
+		return false;
+	}
+	if (stack[sp].confirm == CF_NONE)
+		stack[sp].confirm = CF_ROWS;
+	return true;
+}
+
+// On entry: the body on its page first where it doesn't fit above the rows. In ui_push, its one caller, on the UI
+// task's deepest path: the measure's list shares ui_push's frame with its row, and confirm_new's frame sits beside it
 static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d)
 {
 	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
@@ -2135,14 +2160,15 @@ static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def
 		confirm_measure(d, body);
 }
 
-// The page, or the rows, of what the confirmation decides on now: one read of its body, checked, and drawn as read (a
-// second read could find it gone)
+// The page, or the rows, of what the confirmation decides on now: one read of its body, checked, measured against the
+// layout in use now, and drawn as read (a second read could find it gone)
 static void confirm_draw(const ui_scr_def_t *d)
 {
 	const char *body = d->body();
-	if (confirm_new(d, body, false))
+	confirm_new(d, body, false);
+	if (confirm_known)
 		confirm_fit(d, body);
-	if (stack[sp].confirm == CF_ROWS) {
+	if (stack[sp].confirm != CF_READING) {
 		list_draw_body(d, body);
 		if (ui_st.banner.kind == UI_BANNER_NONE)
 			confirm_seen = true;
@@ -2164,7 +2190,7 @@ static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 	confirm_check(d);
 	if (ev->action == ACT_BACK)
 		return false;
-	if (stack[sp].confirm == CF_ROWS) {
+	if (stack[sp].confirm != CF_READING) {
 		if (confirm_seen)
 			return false;
 		dirty = true;	// not drawn yet: nothing seen to pick from
@@ -2190,7 +2216,7 @@ static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 			confirm_first = (uint16_t)(f > confirm_max ? confirm_max : f);
 			confirm_seen = false;
 		} else {
-			stack[sp].confirm = CF_ROWS;
+			stack[sp].confirm = CF_READ;
 			confirm_seen = false;	// the rows are drawn before they take a key
 		}
 		dirty = true;
@@ -2683,7 +2709,7 @@ void ui_app_key(const input_event_t *ev)
 		return;
 	}
 #if CONFIG_UI_THEME_PANELS
-	if (stack[sp].confirm != CF_NONE && confirm_key(d, ev))
+	if (stack[sp].confirm != CF_NONE && confirm_key(d, ev))	// as its last draw left it (confirm_on)
 		return;
 #endif
 	if (d->key != NULL && d->key(ev))
@@ -3162,7 +3188,7 @@ static void draw_screen(void)
 #endif
 	const ui_scr_def_t *d = ui_scr[stack[sp].scr];
 #if CONFIG_UI_THEME_PANELS
-	if (stack[sp].confirm != CF_NONE)
+	if (confirm_on(d))
 		confirm_draw(d);
 	else
 #endif
