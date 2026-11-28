@@ -448,6 +448,11 @@ resources spent on diminishing returns):
      (`../rf-port-out/partC/hint-short-forms.md`). Still logged: the native-speaker list and the zh manual's 8 pages
      with a different heading count (step 5b). Also for the native-speaker list: the zh `17-settings.md` Theme default,
      Day/Night and Large text rows no longer match the English after the Nov 27 docs pass (only its anchor was updated).
+     After the external review (`fix/codex-docs`): the Theme default is corrected and zh `06-home-screen.md` has a Panels
+     section (its heading count now matches), both written without a native speaker. Also for the list: French call ages
+     read "4s il y a", since `sb_age` appends `PART_AGO` after the duration and French needs "il y a" first (L-10). It
+     is pre-existing upstream (`7c79187f`), so it gets a separate upstream fix: an age pattern with a placeholder for
+     the duration, with English and French formatter tests.
    - QA fixes (Nov 27, `edee0597`..`44f4beb3`, for the re-review): B1, B2 (new class `160x128iL2T1-panels`), the
      220 px full-layout edge, `220x176iR10-panels`, the narrow Settings tiles, the 160x128 original look's bitmap
      fonts, `ui_list_bar`, the mutation tests. GD-88 and profile frames 0 differ; DM-32 only `settings.png`.
