@@ -6,7 +6,8 @@
      (../rf-work.noindex/ci-e5104c5e/size-report.md) for the figures before step 8. Attach the images listed at the end; copies with a README are in
      ../rf-port-out/discussion/. The PR series in detail: upstream-pr-plan.md.
      The External review section, the press budget sentence under "What is shared" and the Host tests row: as of the
-     review fixes on feat/gd88-gui (fix branches merged at d1e380b0, the last fixes after it). The Measured cost table
+     review fixes on feat/gd88-gui (fix branches merged at d1e380b0, the last fixes after it, and the second round's
+     fixes after 7797ede3). The Measured cost table
      is from before those fixes (the UI fixes added about 2 KB to the GD-88): refresh it from the next full CI's size
      report before posting. -->
 
@@ -47,7 +48,9 @@ holds the fonts and regions, and Dark, Light, High contrast and Night are palett
 | The menu tree, settings, key meanings, navigation, Find, Quick's tiles and values, the text and its translations, the hints' words, the debug link's view keys | Palettes, fonts, metrics, icons, and how the status strip, titles, the bottom row, banners, list rows and grid tiles, Quick, Home and dual watch's Home are drawn |
 
 A theme never adds, removes or reorders a menu entry, never changes what a key does, and never hides a feature. So
-the task flows and their press budgets hold in both looks; a `uiFlowTest` build with panels checks them. Shared code
+the task flows and their press budgets hold in both looks, with one exception: on the compact layout a confirmation
+whose text doesn't fit above its choices shows it on pages first, and each page adds one press before the choices. A
+`uiFlowTest` build with panels checks the budgets, and the exact count of each compact confirmation. Shared code
 never asks which theme is in use; it tests an option the theme declares.
 
 Some behavior is shared even where the two looks draw it differently: during a DMR call Home shows the caller, the
@@ -115,7 +118,7 @@ against the code it replaced.
 | Panels theme | Done: full layout (310 x 240 and 220 x 310), compact layout (158 x 127 to 210 x 176), 23 icons drawn from first principles by a generator script, Day and Night. Dual watch's calls heard under the panes as many as fit (2 on 310 x 240; 3 in Commercial and 2 in Amateur on 220 x 310; 2 on 210 x 176; 1 on 160 px), drawn by the shared dual watch code, and Commercial names a caller coming in |
 | Gallery | Five classes in panels, 189 screens each: `320x240iR10-panels` (the GD-88 look as the radio draws it; before the dual watch change, each of its frames with a counterpart in my frozen reference renders, 165 of 189, was pixel-identical to it), `240x320i10x5` (220 x 310) and the compact `160x128-panels`, `160x128iL2T1-panels` (158 x 127) and `220x176iR10-panels`. Their night pages draw the Night palette |
 | Text that fits | Text alternates (`{long|short}`) for narrow screens, whole-word short forms in English, Spanish, Italian, French and Chinese, never a font under 8x16 in panels |
-| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display in both looks on every color display class) |
+| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly) |
 | CI | `tools/ci.sh` on every board at `e5104c5e` (Nov 27): all 802 firmware configurations built with zero warnings. The board registry check failed on a comment that named radios; `cee9bbcd` fixed it, and the checks step re-run at `43ffb323` passed. After the dual watch work, ci.sh for the four panels boards (GD-88, DM-32UV, MD-380, DB25-D) at `5ee4d927`: 360 configurations and the checks, passed. The fork's pixel-baseline scripts (not in upstream) compared 2,939 rendered frames with 0 unintended changes; upstream's equivalent is the gallery diff and `uiSim --layout` |
 | Not done | HIL and on-air checks of the new UI; native-speaker review of the French, Italian, Spanish and Chinese wording |
 
@@ -129,17 +132,23 @@ It reported 39 issues. Separate checks reproduced all 39, some with a lower or h
 Fixed since, by area:
 
 - **Panels Home and screens.** Home's call lines now say what the original look says, in its words: a P25 or NXDN
-  caller and talkgroup or why the call isn't played, "Encrypted: not played" for a DMR call without its key, SENDING
-  while data goes out, the DMR states before and after the speech goes through, the FM DTMF digits sent and a private
-  call's type. The emergency instructions and the typed frequency trim are readable (about 1.5:1 before). A locked SFR
-  or trunked Home keeps the unlock instruction. On the compact layout, a confirmation shows its whole text before the
-  choices, so a consequence such as "This can't be undone" is never cut; the GPS pages keep the whole position and the
-  signal bars; a long setting value keeps its label; and the GPS clock row is left out, since that layout never draws
-  the clock. A translated dual watch line no longer runs off the screen.
+  caller and talkgroup or why the call isn't played; for a DMR call the radio doesn't play, the caller and talkgroup
+  first, then why ("Encrypted: not played", "Other TG: not played", "No codec: voice off"); SENDING while data goes
+  out, the DMR states before and after the speech goes through, the FM DTMF digits sent, and a private call's type on
+  every screen size (on the smallest, the contact's name is cut at its end to keep it). The emergency instructions and
+  the typed frequency trim are readable (about 1.5:1 before). A locked SFR or trunked Home keeps the unlock
+  instruction, also during a call, and then offers no PTT reply. On the compact layout, a confirmation whose text
+  doesn't fit above its choices shows it on pages first: OK turns one page at a time, and the choices come only after
+  the last page has been shown with nothing over it, so a consequence such as "This can't be undone" is never cut or
+  skipped; the GPS pages keep the whole position and the signal bars; a long setting value keeps its label; and the
+  GPS clock row is left out, since that layout never draws the clock. A translated dual watch line no longer runs off
+  the screen.
 - **Press budgets.** With panels built, Settings > Display put the theme's rows above Language and the Original look's
   Colors, which pushed the Language, Backlight and Colors flows past their budgets. The page now lists the look's own
   rows first, then Brightness and Backlight, then Language and Theme, and every task flow through it is within its
-  budget in both looks on every color display class. A `uiFlowTest` build with panels checks that.
+  budget in both looks on every color display class. The compact confirmation pages add one press per page, as an
+  exception to the confirmations' budgets (the full layouts and the original look are unchanged). A `uiFlowTest` build
+  with panels checks both, the pages with their exact counts.
 - **Shared code.** The debug link's focus label is the words on screen, and empty on a list without a focus. A
   theme's inherited list cell draws inside the theme's own geometry. A start without usable settings flash counts as a
   new radio. Find names Menu 4 Zones. Radio info shows an empty battery's 0%.
@@ -149,6 +158,10 @@ Fixed since, by area:
   every UI tick, and the compact strip skips a font pass it didn't need.
 - **Tests.** Night is checked after a theme switch and in the layout check, and the translated galleries reach every
   screen they name.
+- **A second pass.** The same reviewer checked the fixes and found three only partly done (the compact confirmation
+  page, the private call type on the smallest screens, a locked trunked call on the full layouts) and 14 issues the
+  fixes introduced, among them focus landing on another setting after a theme switch and a GPS change that altered
+  the original look's Chinese text. Those are fixed too, each with a test that fails without it.
 - **The docs and this post.** "3x3 Menu" now says what is shared (the numbered order) and what panels draws (the grid);
   the switch-off cost names the language-table bytes; the proposed PR series gives the key function that lets a Home
   key open Quick settings its own PR, before the menu tree that uses it; and the Chinese settings page, the compact

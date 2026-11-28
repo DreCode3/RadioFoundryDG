@@ -563,6 +563,22 @@ resources spent on diminishing returns):
    - Decided Nov 28 (user): **a compact confirmation adds one press per page of text** before its choices (the full
      layouts and the original look are unchanged). Documented as an exception to the confirmation budgets, tested
      exactly in the panels build, and stated in the Discussion.
+   - Combined fix round (`f1e49908`..`a259dc8d`): the caller first on a DMR call panels doesn't play, then the reason,
+     the no-codec hint once (QA blocker 1, R2-04, R2-12; P25/NXDN kept: the original look shows only the reason);
+     the compact confirmation page turns a page per OK, only from a page drawn uncovered, leaves for "No share
+     waiting" when the offer goes (a newer offer is read from its start), and the crash question has it
+     (`SF_CONFIRM_ASK`; R2-01/02/03/05, QA blocker 2); `uiFlowTestPanels` checks each compact confirmation's exact
+     count, task-flows.md the exception and the Display budgets (R2-07); focus back on Theme by identity (R2-06); a
+     locked trunked call keeps the unlock sentence on the full layouts (VL-06); the private call type stays, smaller
+     font then the name cut (VL-08, Italian 220 x 310); GPS text cut only on the compact layout (R2-11); GPS power
+     per tick only in panels (R2-14); `ui_theme_shows` a function and the body read once, both edges resolved in the
+     GD-88 and MD-380 (LTO) stack checks, 59 unresolved each (R2-09); the fit check against 220 x 200 and 158 x 127
+     (R2-10); docs, zh Display and radio table (R2-13), the post's External review, attachment 09 (R2-08), the PR
+     plan's placement of the fixes and 9d's default. Frames: `crash_prompt` and `tx_private` on both 160 px panels
+     classes; `cc.sh` against `rf-base-step8`: 162 differ, the 158 of `20a8bce1` plus those 4. GD-88 802,304 B, ui
+     1,664 deepest, 204 free; MD-380 ui 1,548, 308 free; DM-1701 711,048 B (711,064 at `20a8bce1`: only
+     `ui_app_tick`, -24 B, the R2-14 read). Owner: on the 160 px classes the reason under the caller is cut at its end
+     ("Encrypted: not…"), as panels cuts any line too wide.
 
 ## Planned, not now
 

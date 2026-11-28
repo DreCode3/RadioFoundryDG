@@ -5,7 +5,7 @@
 
 How `feat/gd88-gui` splits into reviewable pull requests for `radiofoundry/radiofoundry`, after the Discussion post
 ([discussion-ui-themes.md](discussion-ui-themes.md)) has the maintainers' answers. Facts as of Nov 28, 2026 (branch
-at `bdb27553`); the design is in [gui-plan.md](gui-plan.md).
+at `bdb27553`; the review fixes placed up to the second round's); the design is in [gui-plan.md](gui-plan.md).
 
 ## Rules that shape the split
 
@@ -208,7 +208,8 @@ original look as a numbered list.
     `Makefile`, `tests/hil/features.toml`.
   - The Theme row and the theme-dependent name-first default (the PR 5 exclusions), Day/Night, Display profile, GPS
     clock, the hint row's OK and Back flags (`SF_OK_ACTS`, `SF_BACK_ACTS`).
-  - `boards/dm32/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(CONFIG_UI_COLOR)`) and `board.mk` (`GFX_MIN_ROWS=320`),
+  - `boards/dm32/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)`, the fit rule of
+    `f702fdae`) and `board.mk` (`GFX_MIN_ROWS=320`),
     `cc296f81`; the simulator's `240x320i10x5` class in panels (`d04d9c40`).
   - Dual watch's calls heard in panels (step 8, shared behavior 6): `ui_dual_style_t.list_rows` and the shared rows
     (`dual_call_listed`) in `ui_dual.c`/`ui_screens.c`, Commercial naming the caller, the full layout's row counts and
@@ -272,7 +273,7 @@ original look as a numbered list.
 | 9a MD-380 | `boards/md380/config.mk`: panels on, original look by default (`CONFIG_UI_THEME_DEFAULT ?= 1`), `FONT_AA` with it and `FONT_AA_THEME_ONLY`, UI stack 548 words; `docs/user/23-radios.md`; part of `aeb73816` | MD-380 default and `no-UI_THEME_PANELS` builds, `make stack-check` (about 200 B free) | none (the class exists from PR 8) |
 | 9b DB25-D PRO | `boards/db25d/config.mk` as the MD-380's, `7e6aa89e`; `23-radios.md` | DB25-D builds (C-SKY), stack check | none |
 | 9c MD-UV380 | `boards/mduv380/config.mk`: panels off by default, `UI_THEME_PANELS` and `FONT_AA` in `MAXIMAL_SKIP` (`e5104c5e`/`cee9bbcd`: its default image draws no anti-aliased font; 6,080 B, without which the maximal build was 272 B short after PRs 1 to 3), the UI stack for a custom build that turns panels on; `23-radios.md`. The PR says the maximal build stops covering `FONT_AA` on this board (the MD-380, DB25-D, DM-32UV and GD-88 builds still do). If the maximal build overflows earlier in the series, this skip moves to the PR that overflows it, with that reason | MD-UV380 default and maximal | none |
-| 9d GD-88 | `boards/gd88/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(CONFIG_UI_COLOR)`), `23-radios.md`; `boards/gd88/board.c`'s right soft key as a Home key (`home_keys`, from `7fa07ae1`) and its key row, unless 4b carried them. Its look's gallery class (`320x240iR10-panels`) comes with PR 7; the plain `320x240` class stays its Original look | GD-88 default, maximal and switch-off builds, stack check | none |
+| 9d GD-88 | `boards/gd88/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)`: on where the panels theme fits, `f702fdae`), `23-radios.md`; `boards/gd88/board.c`'s right soft key as a Home key (`home_keys`, from `7fa07ae1`) and its key row, unless 4b carried them. Its look's gallery class (`320x240iR10-panels`) comes with PR 7; the plain `320x240` class stays its Original look | GD-88 default, maximal and switch-off builds, stack check | none |
 
 Translations: none in 9a to 9c; 9d none.
 
@@ -281,6 +282,38 @@ Translations: none in 9a to 9c; 9d none.
 - **Scope:** `tests/host/uiLive.py`, `uiLive.html`, `uiLiveTest.py`, the testing.md paragraph. Rename its `gui:prototype`
   button and token to the theme's name first.
 - **Tests:** `uiLiveTest.py`.
+
+### Where the review fixes go (`ae986483`..HEAD)
+
+The two review rounds' commits (Codex at `59f54ac8`, then its re-review and QA at `20a8bce1`) are re-cut with the PR whose
+code they fix. A commit that spans two PRs is split by file area as the rest of the re-cut is; its test goes with the
+code it checks. The `fork-notes:` commits stay fork-only.
+
+| Commit | What | PR |
+|---|---|---|
+| `4d5238f9` (`docs/dev/translating.md` part) | The translation guide's offset stride | 2 |
+| `c4860fb6` | The debug link's focus label as words, empty without a focus (`ui_draw_list`, `uiFlowTest`) | 4 |
+| `44157311` | The reference cell's text from the cell's own corner (`uiThemeTest`) | 4 |
+| `b07851d2`, `c14c91d4` | Find names Menu 4 Zones; Radio info shows an empty battery's 0% (`uiFlowTest`) | 5 |
+| `0c18a359`, `4defc270` | The Menu numbered 1 to 9, a 3x3 grid only in panels (docs, two comments) | 5 |
+| `0607a581` | Translated galleries reach every screen named by row (`uiSim`, translating.md) | 6 |
+| `f702fdae`, `be271f95` | Panels only where it fits, a hand-set inset included (`Makefile` `PANELS_FIT`, `boards.py check` against the theme's own 220 x 200 and 158 x 127); the DM-32 line here, each board's line in 9a, 9b and 9d | 7 |
+| `8ea54258` | A switched-off feature's icon masks left out (`panelsIconsTest`): the 24 px set here, the 16 px set in 8 | 7, 8 |
+| `26e56c44` | The Theme choice saved in any build with a theme picker (`radioCoreTestThemeSelect`) | 7 |
+| `3d22fcd3` | A start with no usable settings flash counts as a new radio (Talkgroup name first's default, `radioCoreTest`) | 7 |
+| `50842af4`, `d66bc8bf`, `20a8bce1`, `f1e49908` | Home's call lines in the original look's words: P25/NXDN, the DMR transmit states, SENDING, DTMF, private calls, a DMR call not played (caller first, then why) and the no-codec hint once (`uiThemeTestPanels`, `uiPrototypeTest.py`) | 7 |
+| `f2999150` | A private call line keeps the call type (smaller font, then the name cut); its compact case goes in 8 | 7, 8 |
+| `5af663e9` | Readable typed trim and emergency instructions (`expect:contrast`) | 7 |
+| `eb0ef4f4`, `53473715` | SFR and trunked Home use Home's bar on the full layout, and keep the unlock sentence during a locked call | 7 |
+| `3510de27`, `4523ba9a` | One position read a second for the icon, fix mark and clock; the GPS power per tick only in panels (`posreads`, `powerreads` in `run-ui`) | 7 |
+| `ad5edfa7` | Night checked after a theme switch and in the layout check | 7 |
+| `da6b6b3c`, `e80ffcfc`, `0708c951`, `60a85395`, `3417e505` | Settings > Display's order meets every budget in both looks; `uiFlowTestPanels`; docs and gallery | 7 |
+| `24973170` | Focus back on the Theme row after a theme switch (`uiPrototypeTest.py`) | 7 |
+| `78493833`, `5321c612` | No GPS clock row on the compact layout (`ui_theme_t.shows`), and `ui_theme_shows` as a function the stack check follows | 8 |
+| `43515f34`, `a57ce05f` | Compact GPS pages keep the position pair and the bars; the text cut only on the compact layout (`expect:cuts`) | 8 |
+| `3f4e3340`, `a1f9b7ba`, `0f4f1c2e` | A long value keeps its label; dual watch lines cut at their end; the compact strip's font pass | 8 |
+| `816f3a49`, `37f8d381`, `ecf50d78`, `9b0b35ba` | Compact confirmations show their whole text first, a page per OK once seen, the crash question included (`SF_CONFIRM`, `SF_CONFIRM_ASK`, `UI_THEME_OPT_BODY_FIRST`, `queued:`); `uiFlowTestPanels`' exact page counts and task-flows.md's exception | 8 |
+| `0c4461dd`, `9be40cb3`, `8b334949`, `225c481a`, `6f9e1616`, `4d5238f9` (the rest) | Docs and gallery for the above, split with their code (the zh radio table: a row per radio PR) | 7, 8, 9 |
 
 ## Side PRs that came up
 
