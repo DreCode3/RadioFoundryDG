@@ -200,11 +200,6 @@ msgid "Private to "
 msgstr "个呼至 "
 
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
-msgctxt "CALL_WHY_ENCRYPTED"
-msgid "Encrypted: not played"
-msgstr "已加密：不播放"
-
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
 msgid "No TX frequency"
 msgstr "无发射频率"
@@ -5405,6 +5400,16 @@ msgid "ENDING"
 msgstr "结束中"
 
 #: core/ui/ui_screens.c
+msgctxt "CALL_WHY_ENCRYPTED"
+msgid "Encrypted: not played"
+msgstr "已加密：不播放"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_WHY_OTHER_TG"
+msgid "Other TG: not played"
+msgstr "其他通话组：不播放"
+
+#: core/ui/ui_screens.c
 msgctxt "CALL_BODY_PRIVATE_ID"
 msgid "Private "
 msgstr "个呼 "
@@ -5438,11 +5443,6 @@ msgstr " 晚"
 msgctxt "CALL_CHIP_EMERGENCY"
 msgid " EMERGENCY"
 msgstr " 紧急"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_WHY_OTHER_TG"
-msgid "Other TG: not played"
-msgstr "其他通话组：不播放"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_HINT_MON_DMON"

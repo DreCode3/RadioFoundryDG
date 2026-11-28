@@ -38,7 +38,9 @@
 //                       tg; reg the registration state (p25_reg_t, 8 blocked); tx 1 turns the transmit side on; why
 //                       a PTT the radio just refused, for that reason (RADIO_TRUNK_WHY_*, 11 blocked)
 //   rx:<src>,<dst>,g|p|e|i[,name]   a DMR call starts; rxend ends it
-//                       g = group, p = private to us, e = encrypted group, i = group with a privacy header
+//                       g = group, p = private to us, e = encrypted group, i = group with a privacy header,
+//                       o = a group call on another talkgroup, not played
+//   nocodec             the radio has no DMR voice codec (until the channel changes)
 //   call:<src>,<dst>,g|p        a 2 s call, then 1 s of quiet
 //   msg:<src>,<text>    a text message arrives (_ = space); alert:<src>; emergency:<src>; privcall:<src>
 //                       (each also <src>,<name>: the station's name, _ = space, for one not in the contacts)
@@ -3738,6 +3740,12 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+	if (strcmp(t, "nocodec") == 0) {
+		view.dmr.codec = false;
+		changed();
+		advance(100);
+		return true;
+	}
 	if (strcmp(t, "wait") == 0) {
 		advance(arg != NULL ? (uint32_t)atoi(arg) : 1000u);
 		return true;
@@ -3753,6 +3761,10 @@ static bool run_token(char *t, char *err, size_t len)
 			if (*p == '_')
 				*p = ' ';
 		rx_start(src, dst, kind != 'p', alias);
+		if (kind == 'o') {
+			view.dmr.state = RDMR_RX_OTHER;
+			changed();
+		}
 		if (kind == 'e' || kind == 'i') {
 			view.dmr.call.encrypted = true;
 			view.dmr.call.pi_header = kind == 'i';

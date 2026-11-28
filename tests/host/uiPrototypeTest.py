@@ -254,12 +254,15 @@ class PrototypeTest(unittest.TestCase):
         # Panels Home's call lines (gui-plan.md, decided Nov 28): a P25 or NXDN caller and where it goes, or why it isn't
         # played; the DMR transmit states before and after the speech goes through; the FM DTMF digits sent; a private
         # call's type, with the contact's name shown once (the target line has it, so the call line says "Private call");
-        # an encrypted DMR call it can't play (no key, or a privacy header) and data sent without PTT (DMR data, an APRS
+        # a DMR call it doesn't play (encrypted without the key or with a privacy header, another talkgroup, no codec)
+        # and data sent without PTT (DMR data, an APRS
         # beacon), in the original look's words
         cases = (
             ("rx:9991234,91,e", ["Encrypted", "played"], ["Q1ABC"]),
             ("rx:9991234,91,i", ["Encrypted", "played"], ["Q1ABC"]),
-            ("rx:9991234,91,g", ["Q1ABC_Joe"], ["Encrypted"]),
+            ("rx:9991234,91,o", ["Other_TG", "played"], ["Q1ABC"]),
+            ("nocodec rx:9991234,91,g", ["No_codec", "off"], ["Q1ABC"]),
+            ("rx:9991234,91,g", ["Q1ABC_Joe"], ["Encrypted", "Other_TG", "No_codec"]),
             ("datatx", ["SENDING"], ["TALKING", "Private"]),
             ("aprstx", ["SENDING"], []),
             ("dlmode:p25 p25rx:3101234,7", ["ID_3101234", "TG_7"], ["not_played"]),

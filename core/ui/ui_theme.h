@@ -226,6 +226,8 @@ bool ui_dmr_call_screen(const radio_view_t *v);		// a DMR call has Home: the ref
 void ui_reference_call_body(const radio_view_t *v, const ui_state_t *s);
 // A transmission's state word: WAITING (or WAKING RPT), ADMITTED, TALKING, ENDING
 const char *ui_dmr_tx_word(const radio_dmr_view_t *d);
+// Why a DMR call heard isn't played ("Encrypted: not played", "Other TG: not played", "No codec: voice off"), else NULL
+const char *ui_dmr_call_why(const radio_dmr_view_t *d);
 #endif
 #if CONFIG_AIR
 bool ui_air_call(const radio_view_t *v, ui_air_call_t *c);	// a P25 or NXDN call is coming in: its fields

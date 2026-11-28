@@ -1458,10 +1458,11 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	} else if (v->state == RS_RX && v->ch.mode == RADIO_MODE_DMR && v->dmr.active &&
 		   (v->dmr.state == RDMR_RX || v->dmr.state == RDMR_RX_OTHER)) {
 		const radio_dmr_call_t *call = &v->dmr.call;
-		const char *rest = NULL;
-		if (v->dmr.state == RDMR_RX_OTHER && call->encrypted) {
-			// An encrypted call without its key: why it isn't played, as a P25 or NXDN call says it, then where
-			text = TR(CALL_WHY_ENCRYPTED, "Encrypted: not played");
+		const char *rest = NULL, *why = ui_dmr_call_why(&v->dmr);
+		if (why != NULL) {
+			// A call it doesn't play (encrypted without the key, another talkgroup, no codec): why, as the reference
+			// theme and a P25 or NXDN call say it, then where it goes
+			text = why;
 			c = ui_col.warn;
 			rest = panels_why_line(f, &f1, text, buf, sizeof buf);
 			if (rest != NULL) {

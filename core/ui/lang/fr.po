@@ -198,11 +198,6 @@ msgid "Private to "
 msgstr "Privé pour "
 
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
-msgctxt "CALL_WHY_ENCRYPTED"
-msgid "Encrypted: not played"
-msgstr "Chiffré : non lu"
-
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
 msgid "No TX frequency"
 msgstr "Pas de fréq TX"
@@ -5403,6 +5398,16 @@ msgid "ENDING"
 msgstr "FIN"
 
 #: core/ui/ui_screens.c
+msgctxt "CALL_WHY_ENCRYPTED"
+msgid "Encrypted: not played"
+msgstr "Chiffré : non lu"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_WHY_OTHER_TG"
+msgid "Other TG: not played"
+msgstr "Autre TG : non lu"
+
+#: core/ui/ui_screens.c
 msgctxt "CALL_BODY_PRIVATE_ID"
 msgid "Private "
 msgstr "Privé "
@@ -5436,11 +5441,6 @@ msgstr " tardif"
 msgctxt "CALL_CHIP_EMERGENCY"
 msgid " EMERGENCY"
 msgstr " URGENCE"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_WHY_OTHER_TG"
-msgid "Other TG: not played"
-msgstr "Autre TG : non lu"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_HINT_MON_DMON"

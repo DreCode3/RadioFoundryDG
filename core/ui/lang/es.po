@@ -198,11 +198,6 @@ msgid "Private to "
 msgstr "Privada a "
 
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
-msgctxt "CALL_WHY_ENCRYPTED"
-msgid "Encrypted: not played"
-msgstr "Encriptada: no se oye"
-
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
 msgid "No TX frequency"
 msgstr "Sin frecuencia TX"
@@ -5403,6 +5398,16 @@ msgid "ENDING"
 msgstr "CERRANDO"
 
 #: core/ui/ui_screens.c
+msgctxt "CALL_WHY_ENCRYPTED"
+msgid "Encrypted: not played"
+msgstr "Encriptada: no se oye"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_WHY_OTHER_TG"
+msgid "Other TG: not played"
+msgstr "Otro TG: no se oye"
+
+#: core/ui/ui_screens.c
 msgctxt "CALL_BODY_PRIVATE_ID"
 msgid "Private "
 msgstr "Privada "
@@ -5436,11 +5441,6 @@ msgstr " tarde"
 msgctxt "CALL_CHIP_EMERGENCY"
 msgid " EMERGENCY"
 msgstr " EMERGENCIA"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_WHY_OTHER_TG"
-msgid "Other TG: not played"
-msgstr "Otro TG: no se oye"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_HINT_MON_DMON"

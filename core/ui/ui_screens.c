@@ -2200,6 +2200,16 @@ UI_THEME_SHARED const char *ui_dmr_tx_word(const radio_dmr_view_t *d)
 	return word;
 }
 
+// Why a DMR call heard isn't played: encrypted without the key (or with a privacy header), another talkgroup, no voice
+// codec on the radio. NULL while it is played
+UI_THEME_SHARED const char *ui_dmr_call_why(const radio_dmr_view_t *d)
+{
+	if (d->state == RDMR_RX_OTHER)
+		return d->call.encrypted ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
+			TR(CALL_WHY_OTHER_TG, "Other TG: not played");
+	return !d->codec ? TR(WHY_NO_CODEC, "No codec: voice off") : NULL;
+}
+
 // Receiving and Transmitting: the call takes the screen below the status strip. compact: in the panels theme's compact
 // frame, without the bottom row (the theme draws its bar) and with a talker alias too long cut at its end
 static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compact)
@@ -2318,10 +2328,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compa
 		y = call_line(L->small, y, buf, ui_col.fg);
 	}
 	// Then why it isn't heard, or where the call goes ("TG 91 World")
-	const char *why = d->state == RDMR_RX_OTHER ? (d->call.encrypted ?
-		TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
-		TR(CALL_WHY_OTHER_TG, "Other TG: not played")) : !d->codec ? TR(WHY_NO_CODEC, "No codec: voice off") :
-			NULL;
+	const char *why = ui_dmr_call_why(d);
 	if (why != NULL) {
 		y = call_line(L->small, y, why, ui_col.warn);
 	} else {

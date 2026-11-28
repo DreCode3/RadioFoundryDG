@@ -97,12 +97,12 @@ first two with two large lines and keeps the rest in fixed places.
   the same in both looks.
 - **Call lines that keep their place.** Two lines under a rule at the foot of the channel pane show the caller (the
   talker alias, the contact's name or the ID) and the talkgroup during a call, a P25 or NXDN caller and talkgroup or
-  why the call isn't played ("Encrypted: not played", also for a DMR call it has no key for), what is happening while
-  transmitting (SENDING for data, WAITING, ADMITTED and ENDING on DMR, the DTMF digits sent on FM, else where PTT
-  talks to, "Private call" where the target line already
-  names the contact) with the time left, or what needs attention when idle (a refused PTT's reason, No TX frequency).
-  They say what the original look's call screen and activity row say, in the same words. They keep their place, so
-  nothing above them moves when a call comes in: the main line stays where the eye left it.
+  why the call isn't played ("Encrypted: not played", and on DMR also "Other TG: not played" and "No codec: voice
+  off"), what is happening while transmitting (SENDING for data, WAITING, ADMITTED and ENDING on DMR, the DTMF digits
+  sent on FM, else where PTT talks to, "Private call" where the target line already names the contact) with the time
+  left, or what needs attention when idle (a refused PTT's reason, No TX frequency). They say what the original look's
+  call screen and activity row say, in the same words. They keep their place, so nothing above them moves when a call
+  comes in: the main line stays where the eye left it.
 - **Dual watch** keeps its two-pane view inside Home's frame, with the calls heard under the panes as the original look
   lists them: the newest two where the full layout has room (three in Commercial on the 220 x 310 screen) and on the
   210 x 176 compact screen, the newest one on 160 x 128 and 158 x 127. The panes' padding and the gap between them give
