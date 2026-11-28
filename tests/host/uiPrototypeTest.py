@@ -818,6 +818,27 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script(offer + "msg:9991234,Hi queued:1 ok expect:depth=2 expect:zs_imports=0 "
                                 "wait:9000 ok expect:zs_imports=1", geometry)
 
+    def test_offer_guards_each_have_their_check(self):
+        # The lines of the offer's guards a wrong version of which the other tests let through (the adversarial check's
+        # surviving mutants). A newer offer under its own banner: the choices drawn under it are not drawn, so Back and
+        # a queued 1 import nothing (the full layouts, where the text fits above them)
+        z = "zoneoffer:9991234 ctx "
+        for geometry in (GEOMETRY, "240x320i10x5"):
+            with self.subTest(geometry=geometry, banner=True):
+                self.run_script(z + "zoneoffer:9995678 queued:back,1 expect:depth=1 expect:zs_imports=0 1 "
+                                "expect:zs_imports=1", geometry)
+        # A key looks at the offer waiting now, not the one last read: with a newer one in its place Down moves
+        # nothing on choices that are no longer its own (the focus is still Import once it is read)
+        for geometry in ("160x128-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5"):
+            with self.subTest(geometry=geometry, serial=True):
+                self.run_script(z + "rows zoneswap:9995678 queued:down rows expect:focus=Import", geometry)
+        # Reject drops the offer read, by its serial: none waits after it, and one replaced since stays
+        for geometry in ("160x128-panels", GEOMETRY, "320x240", "160x128"):
+            with self.subTest(geometry=geometry, reject=True):
+                self.run_script(z + "rows expect:zs_pending=1 3 expect:toast=Offer_rejected expect:zs_pending=0",
+                                geometry)
+                self.run_script(z + "rows zoneswap:9995678 queued:3 expect:zs_pending=2", geometry)
+
     def test_longest_offer_text_is_whole(self):
         # An offer's text with the longest names and counts (two 16-character names, an 8-digit ID, 80 channels, both
         # counts) is 137 bytes in English and 146 in Spanish: all of it reaches the screen, to its last word, on the

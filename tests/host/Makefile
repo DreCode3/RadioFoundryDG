@@ -217,6 +217,14 @@ zoneShareSvcTest: zoneShareSvcTest.c $(CORE)/dmr/zoneShareSvc.c $(CORE)/dmr/zone
 	$(CC) $(CFLAGS) -Wshadow -o $@ zoneShareSvcTest.c $(CORE)/dmr/zoneShareSvc.c $(CORE)/dmr/zoneShare.c \
 		$(CORE)/dmr/dmrAirQueue.c $(DATA) $(FRAME)
 
+# The UI's calls for a waiting offer (core/ui/ui_svc_zone.c) against a stand-in service: the serial the UI compares
+# before it acts, Reject and the import by serial
+TESTS   += uiSvcZoneTest
+uiSvcZoneTest: uiSvcZoneTest.c $(CORE)/ui/ui_svc_zone.c $(CORE)/ui/ui_svc.h $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c \
+		$(CORE)/dmr/zone_share_api.h stubs/ui_svc_zone/FreeRTOS.h
+	$(CC) $(CFLAGS) $(CORE_HAL) -I$(CORE)/ui -Istubs/ui_svc_zone -DCONFIG_ZONE_SHARE=1 -o $@ uiSvcZoneTest.c \
+		$(CORE)/ui/ui_svc_zone.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c
+
 TESTS   += zoneShareTest zoneShareModesTest
 # (without a mode that has systems: a share then carries no modes part)
 zoneShareTest: zoneShareTest.c fuzz.h $(CORE)/dmr/zoneShare.c $(CORE)/dmr/zoneShare.h
@@ -276,6 +284,7 @@ run: $(TESTS)
 	./zoneShareTest
 	./zoneShareModesTest
 	./zoneShareSvcTest
+	./uiSvcZoneTest
 	./ipGatewayTest
 	./ipGatewayTest16
 	./ipGatewayTestShared

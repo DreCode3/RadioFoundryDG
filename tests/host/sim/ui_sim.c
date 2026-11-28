@@ -3569,6 +3569,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "zs_zone") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_zone);
 	else if (strcmp(key, "zs_pos") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_pos);
 	else if (strcmp(key, "zs_imports") == 0) snprintf(got, sizeof got, "%u", zs_sim.imports);
+	else if (strcmp(key, "zs_pending") == 0) snprintf(got, sizeof got, "%u", zs_sim.pending ? zs_sim.serial : 0u);
 	else if (strcmp(key, "zs_reads") == 0) snprintf(got, sizeof got, "%u", zs_sim.reads);
 	else if (strcmp(key, "zs_extra") == 0)
 		snprintf(got, sizeof got, "%u", zs_sim.reads > zs_sim.frames ? zs_sim.reads - zs_sim.frames : 0u);
