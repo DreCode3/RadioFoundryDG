@@ -182,6 +182,10 @@ typedef struct {
 	int activity_y, activity_h;
 	int hint_y;
 	int row_h;		// list row height
+#if CONFIG_UI_THEME_PANELS
+	int free_y;		// with Hint row off, where a screen's rows may end: a theme whose bar stays and whose hint row's
+				// room is then free (the compact panels layout); 0: hint_y
+#endif
 } ui_layout_t;
 
 extern ui_layout_t ui_layout;
@@ -204,6 +208,9 @@ typedef struct {
 	color_t chnum;			// Home's channel number
 	color_t strip_bg;		// the filled status strip's background (its text is pill_dark_fg)
 	color_t strip_warn;		// warnings on it
+#if CONFIG_UI_THEME_PANELS
+	color_t edit;			// a value being typed (the theme's accent; the reference theme's focus color)
+#endif
 } ui_colors_t;
 extern ui_colors_t ui_col;
 // Color theme on color displays (Settings > Display), the values of settings_t.theme. Night is shades of pure red
@@ -305,6 +312,11 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 // status strip only while the radio isn't idle. Returns the largest *first (0: all fits)
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels);
+#if CONFIG_UI_THEME_PANELS
+// ... a confirmation's body (SF_CONFIRM) on its page before its rows: the confirmation's hint once its last line shows
+int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, const char *hint);
+#endif
 // The list's body fits above its rows as ui_draw_list draws it, without being shortened
 bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l);
 

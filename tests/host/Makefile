@@ -815,7 +815,7 @@ UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS
            '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(CORE)/input/keyassign.h $(wildcard $(CORE)/ui/*.h $(CORE)/ui/themes/*/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim uiSimNoSettings uiSimFr uiSimZh
-TESTS   += uiFlowTestSatellite
+TESTS   += uiFlowTestSatellite uiFlowTestPanels
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ uiFlowTest.c $(UIAPP) -lz
@@ -833,6 +833,12 @@ uiFlowTestNoColor: uiFlowTest.c $(UIDEPS)
 
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+
+# The same flows built with the panels theme (CONFIG_UI_THEME_PANELS, so a theme choice: UI_THEME_SELECT), on the
+# displays where it is the look in use: the task flows' press budgets hold with its Settings > Display rows too
+uiFlowTestPanels: uiFlowTest.c $(UIDEPS)
+	$(CC) $(UIFLAGS) -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ \
+		uiFlowTest.c $(UIAPP) -lz
 
 # UI_LANG=<code> also builds that language in (CONFIG_LANG_<CODE>=1), so a gallery can render in a language that is
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese
@@ -890,7 +896,7 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal panelsIconsTest gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim uiSimNoSettings uiSimFr uiSimZh beepReel
+run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal panelsIconsTest gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestPanels uiSim uiSimNoSettings uiSimFr uiSimZh beepReel
 	./gfxTest
 	./gfxTestZh
 	./uiThemeTest
@@ -904,6 +910,7 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiFlowTest
 	./uiFlowTestNoColor
 	./uiFlowTestSatellite
+	./uiFlowTestPanels
 	./uiSim --layout
 	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok expect:screen=hub expect:shows=Arr expect:hides=sactiv back ok 8 1 expect:shows=sactiv" --out /dev/null
 	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok 8 9 ok ok up up up up ok expect:screen=chzones expect:hides=Back expect:hides=retirer__Retour expect:shows=OK_ajouter/retirer" --out /dev/null

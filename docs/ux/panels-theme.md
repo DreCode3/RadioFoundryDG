@@ -96,14 +96,18 @@ first two with two large lines and keeps the rest in fixed places.
   the panels look starts with Talkgroup name first on ("USA · TG 3100"). The setting and the TG name / number key work
   the same in both looks.
 - **Call lines that keep their place.** Two lines under a rule at the foot of the channel pane show the caller (the
-  talker alias, the contact's name or the ID) and the talkgroup during a call, where PTT talks to and the time left
-  while transmitting, or what needs attention when idle (a refused PTT's reason, No TX frequency). They keep their
-  place, so nothing above them moves when a call comes in: the main line stays where the eye left it.
+  talker alias, the contact's name or the ID) and the talkgroup during a call, a P25 or NXDN caller and talkgroup or
+  why the call isn't played ("Encrypted: not played"), what is happening while transmitting (WAITING, ADMITTED and
+  ENDING on DMR, the DTMF digits sent on FM, else where PTT talks to, "Private call" where the target line already
+  names the contact) with the time left, or what needs attention when idle (a refused PTT's reason, No TX frequency).
+  They say what the original look's call screen and activity row say, in the same words. They keep their place, so
+  nothing above them moves when a call comes in: the main line stays where the eye left it.
 - **Dual watch** keeps its two-pane view inside Home's frame, with the calls heard under the panes as the original look
   lists them: the newest two where the full layout has room (three in Commercial on the 220 x 310 screen) and on the
   210 x 176 compact screen, the newest one on 160 x 128 and 158 x 127. The panes' padding and the gap between them give
   way for those lines. A caller coming in is named in their pane in both profiles. With two receivers the compact line says "A and B receiving". Trunked and single-frequency repeater channels keep
-  their own operating views under the same strip and bar, since they show states (the control channel, the grant) a
+  their own operating views under the same strip and Home's bar (Menu, and the unlock sentence while the keys are
+  locked), since they show states (the control channel, the grant) a
   channel Home has no place for.
 
 ## 5. The 3x3 grids
@@ -137,6 +141,8 @@ carries over. Up and Down follow the numbers.
 - **Hint row off hides only the hint row.** The bar stays, because it is how the two soft keys are labeled.
 - **Keys locked.** Home's bar says how to unlock the keys in large text, in place of the labels, because nothing else
   works until then (P8: a press that does nothing explains itself).
+- **Instructions over an alarm color.** The emergency screen is red to the edges, so its "OK acknowledge  Back hide"
+  sits on the pane's own ground in the body text's ink, as readable as any body text in Day and Night.
 - **The same in every language.** Which key a hint names is read from its structure (a group that starts with OK or
   Back), never from translated words, so the bar and the row are right in every language.
 
@@ -154,7 +160,8 @@ carries over. Up and Down follow the numbers.
 - **Color only where it means something** (P5). Marks and icons are in the palette's ink, the focused tile's icon in
   the accent. Red is TX (and the time left while transmitting), the slash over the privacy key and a low battery;
   amber is something to act on (NO TX, a line that needs attention, an unread count, a typed or temporary value); the
-  privacy blue names a caller. There are no decorative tints, so a color always carries news,
+  accent marks a number being edited (the value editor's markers, the frequency trim being typed); the privacy blue
+  names a caller. There are no decorative tints, so a color always carries news,
   and every color cue also has a word or a shape.
 
 ## 8. Day and Night
@@ -191,11 +198,20 @@ On a display under 220 pixels wide or under 200 high (down to 158 x 127) the pan
   a call, over the target and details lines, so both Commercial and Amateur fit whole and the channel name never moves.
 - **The grids keep the keypad.** Menu and Settings tiles show only their icon and digit, Quick tiles only their value;
   the title row names the focused tile and its value. The grid still maps to the keys, which is what the grid is for.
-- **A list gets the hint row's room** when the row has nothing to say, for one more row.
+- **A list gets the hint row's room** when the row has nothing to say, for one more row. So do the GPS pages with
+  Hint row off.
+- **A confirmation shows its whole text first.** Where a confirmation's text doesn't fit above its choices, it comes
+  on a page of its own, as a long message's Full message page does; OK shows its end, then the choices. A consequence
+  such as "This can't be undone" is read before the choice, never cut (P7).
+- **The position stays a pair.** The GPS Status and Grid pages show latitude and longitude together, ahead of the
+  satellite count where all three don't fit; the Signal page keeps its bars, its satellite numbers giving way first.
+- **A long value leaves its label room.** A value too long for its row is shortened at its end before it covers the
+  row's label.
 - **The focused row slides.** A label too long for its row rests shortened, then slides sideways to show its end, then
   rests again. Only the focused row moves, only in a list, and only where the text doesn't fit; Home never scrolls
   text (P5).
 - **No GPS clock.** The strip has no room for it beside the operating states, and Home has no mode bar to move it to.
+  Settings > Display leaves out its row, which would do nothing here: the one row a layout hides.
 - **Shorter words before cut words.** Labels have short forms written for narrow screens ("Links" for Connections on a
   tile, "Profile" for Display profile in a row, "Hold \* to unlock" on the locked bar), each a whole word in every
   language.
@@ -203,7 +219,9 @@ On a display under 220 pixels wide or under 200 high (down to 158 x 127) the pan
 ## 11. What the look does not change
 
 The task flows, press budgets and the crawler's rules (`uiFlowTest`, [usability-tests.md](usability-tests.md)) are
-the same in both looks, because the look changes no key and no menu. Find, the back stack, banners, the talk target's
+the same in both looks, because the look changes no key and no menu. Where a radio offers both looks, Language comes
+above the Theme row in Settings > Display, so the theme's rows don't push it past its budget; `uiFlowTestPanels` runs
+the Display flows with the panels look. Find, the back stack, banners, the talk target's
 lifetimes, temporary changes and their dot, and every setting behave as in the reference look. A radio offers the
 panels look where its display can draw it, as the default or as a choice in Settings > Display > Theme
 ([feature-matrix.md](../feature-matrix.md)).

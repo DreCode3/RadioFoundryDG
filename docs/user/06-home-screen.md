@@ -31,9 +31,13 @@ channel that shows no talk target, Home looks the same.
 
 During a DMR call, two lines at the bottom of the channel panel show who is calling (the talker alias when the radio
 has it and **Settings > Call settings > Show talker alias** is on, else the contact's name or the ID) and the
-talkgroup. While you transmit, they show where **PTT** talks to and, if a transmit timeout is set, the time remaining.
-The same place shows what needs attention when the radio is idle, such as **No TX frequency**. The text above these
-lines stays where it is.
+talkgroup. During a P25 or NXDN call they show the caller's ID and the talkgroup, or why the radio doesn't play the
+call ("Encrypted: not played", "Other TG: not played"); an encrypted call the radio can't play also crosses out the key
+in the status bar. While you transmit, the first line shows WAITING, WAKING RPT, ADMITTED or ENDING on DMR before and
+after your speech goes through, the DTMF digits you send on FM, or where **PTT** talks to ("Private call" for a private
+call whose contact the line above already names), and the second line the time remaining, if a transmit timeout is
+set. The same place shows what needs attention when the radio is idle, such as **No TX frequency**. The text above
+these lines stays where it is.
 
 The status bar at the top is the same on every screen, except that Home's leaves out the mode, which the mode bar
 shows. When the status bar has more to show than fits, the items at the end of this list give way first, and none is
@@ -77,7 +81,7 @@ The marks in the status bar:
 
 With **Settings > Display > GPS clock** on, the status bar shows the date and UTC time on every screen, where it has
 room (on Home, in the mode bar when the status bar is full). The clock appears once a valid fix supplies date and
-time, and goes when the fix is lost. Small screens have no room for it.
+time, and goes when the fix is lost. Small screens have no room for it, so they don't offer the setting.
 **Day/Night** switches every screen between dark text on a light background for daylight and light text on a dark
 background for dark surroundings. See [Display settings](17-settings.md#display-key-1) for the defaults.
 

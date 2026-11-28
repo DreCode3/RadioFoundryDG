@@ -75,13 +75,15 @@ static const ui_colors_t panels_palettes[] = {	// by UI_PALETTE_*
 	  .warn = RGB565(122, 86, 0), .idle = RGB565(53, 78, 101), .pill_fg = RGB565(255, 255, 255),
 	  .pill_dark_fg = RGB565(255, 255, 255), .focus = RGB565(194, 217, 237), .hint_bg = RGB565(36, 79, 136),
 	  .priv = RGB565(29, 97, 165), .idle_fg = RGB565(255, 255, 255), .focus_fg = RGB565(23, 40, 53),
-	  .chnum = RGB565(53, 78, 101), .strip_bg = RGB565(244, 248, 252), .strip_warn = RGB565(122, 86, 0) },
+	  .chnum = RGB565(53, 78, 101), .strip_bg = RGB565(244, 248, 252), .strip_warn = RGB565(122, 86, 0),
+	  .edit = RGB565(36, 79, 136) },
 	{ .bg = RGB565(17, 26, 36), .fg = RGB565(237, 242, 247), .dim = RGB565(180, 194, 209),
 	  .line = RGB565(74, 97, 121), .tx = RGB565(255, 119, 119), .rx = RGB565(116, 216, 153),
 	  .warn = RGB565(245, 198, 104), .idle = RGB565(180, 194, 209), .pill_fg = RGB565(0, 0, 0),
 	  .pill_dark_fg = RGB565(0, 0, 0), .focus = RGB565(38, 61, 85), .hint_bg = RGB565(29, 54, 86),
 	  .priv = RGB565(130, 188, 255), .idle_fg = RGB565(0, 0, 0), .focus_fg = RGB565(237, 242, 247),
-	  .chnum = RGB565(180, 194, 209), .strip_bg = RGB565(25, 38, 52), .strip_warn = RGB565(245, 198, 104) },
+	  .chnum = RGB565(180, 194, 209), .strip_bg = RGB565(25, 38, 52), .strip_warn = RGB565(245, 198, 104),
+	  .edit = RGB565(152, 191, 231) },
 };
 static const panels_extra_colors_t panels_extra_colors[] = {
 	{ RGB565(205, 223, 237), RGB565(174, 204, 231), RGB565(36, 79, 136), RGB565(255, 255, 255),
@@ -473,6 +475,14 @@ static void panels_strip_key(const radio_view_t *v, const ui_state_t *s, panels_
 	}
 #else
 	(void)v;
+#endif
+#if CONFIG_AIR
+	// A P25 or NXDN call: encrypted and played (a key), or encrypted and muted
+	ui_air_call_t air;
+	if (v->state == RS_RX && ui_air_call(v, &air) && air.enc) {
+		t->encrypted = air.played;
+		t->warning = !air.played;
+	}
 #endif
 #ifdef GFX_FIT_TRACE
 	if (s->gui_sim_crypt && !t->warning) {
@@ -1122,8 +1132,14 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 			ui_fit_end(rf, row, room, fit, sizeof fit);	// a group the compact row can't hold, at its end
 		else
 			gfx_text_fit(rf, row, room, fit, sizeof fit);
+		color_t ink = ui_col.dim;
+		if (flags & UI_BAR_ALERT) {
+			// Over the alarm color (the emergency screen): on the pane's own ground, in the body text's ink
+			panels_pane(panels_hint_top() - 2, rf->h + 4, ui_col.bg);
+			ink = ui_col.fg;
+		}
 		gfx_text(rf, gfx_text_width(rf, fit) <= gfx_width() - 2 * m->margin ? m->margin : 6, panels_hint_top(), fit,
-			 ui_col.dim);
+			 ink);
 	}
 	const char *left = (flags & (PANELS_BAR_MENU | PANELS_BAR_IDLE)) ? TR(FIND_CHIP_MENU, "Menu") :
 		(keys & 1u) || (flags & PANELS_BAR_KEYS) || ((flags & UI_BAR_LIST) && (flags & UI_BAR_NUMBERED)) ? "OK" : NULL;
@@ -1297,6 +1313,13 @@ static bool panels_target_differs(const radio_view_t *v)
 #endif
 }
 
+// Home's target line shows the talk target: Amateur always, Commercial where it differs from the channel's own (the
+// compact layout gives its room to the call lines while they have something to say)
+static bool panels_target_line(const radio_view_t *v, const ui_state_t *s)
+{
+	return !s->entry && !v->ch.rx_only && (s->gui_profile != 0 || panels_target_differs(v));
+}
+
 // Amateur's details: the frequency, the timeslot and color code, a VFO's split, a dot for a temporary change. In the
 // small font, or 8x16 where only that holds them whole (a narrow screen); too long for both, shortened in the small font
 static void panels_home_details(const radio_view_t *v, const ui_state_t *s, int y)
@@ -1341,19 +1364,24 @@ static int panels_home_lines_top(int bottom, const font_t *f)
 }
 
 // The two lines at the bottom of Home's channel area, under a rule: during a DMR call who is calling (the talker alias,
-// the contact's name or the ID) and to which talkgroup, while transmitting where PTT talks to and the time left;
-// otherwise one line of what needs attention (a refused PTT, a timed transmission, a missing frequency or target, ...).
+// the contact's name or the ID) and to which talkgroup, during a P25 or NXDN call who is calling (or why it isn't
+// played) and where; while transmitting the DMR state before and after the speech goes through, else the DTMF digits
+// sent, else where PTT talks to (a private call says so), and the time left; otherwise one line of what needs
+// attention (a refused PTT, a timed transmission, a missing frequency or target, ...).
 // The signal is the strip's bars. The lines keep their place, so nothing above them
 // moves when a call comes in (the compact layout gives them room only while they have something to say). draw false:
 // only whether they have. Returns whether they have
 static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bottom, const font_t *f, bool draw)
 {
 	const ui_layout_t *L = &ui_layout;
-	const font_t *f2 = L->small;
+	const font_t *f1 = f, *f2 = L->small;
 	const char *text = NULL, *text2 = NULL;
 	color_t c = ui_col.warn, c2 = ui_col.dim;
 	char buf[72], buf2[48];
 	sbuf_t b, b2;
+#if CONFIG_AIR
+	ui_air_call_t air;
+#endif
 	sb_init(&b, buf, sizeof buf);
 	sb_init(&b2, buf2, sizeof buf2);
 	if (v->state == RS_TX_DENIED) {
@@ -1361,11 +1389,38 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	} else if (v->state == RS_TX) {
 		bool voice = !v->aprs_tx && !ui_sending_data(v);
 		bool private_call;
-		const char *label;
+		const char *label, *word = NULL;
 		uint32_t id = voice ? panels_talk_id(v, &private_call, &label) : 0;
-		if (id && v->ch.mode == RADIO_MODE_DMR) {
-			panels_target_text(&b, id, private_call, label, false, s->label_first);
+#if CONFIG_DMR
+		uint8_t st = v->dmr.state;
+		if (voice && v->ch.mode == RADIO_MODE_DMR &&
+		    (st == RDMR_TX_WAIT || st == RDMR_TX_PERMIT || st == RDMR_TX_ENDING))
+			word = ui_dmr_tx_word(&v->dmr);
+#endif
+		if (word != NULL) {
+			// Before and after the speech goes through (waiting for the channel, admitted, ending): that first
+			text = word;
+			c = ui_col.tx;
+		} else if (voice && v->dtmf_digits[0] != 0) {
+			// The DTMF digits sent in this transmission, newest last (as the reference theme's activity row)
+			sb_str(&b, "DTMF ");
+			sb_str(&b, v->dtmf_digits);
 			text = buf;
+			c = ui_col.fg;
+		} else if (id && v->ch.mode == RADIO_MODE_DMR) {
+			// The target, unless the target line above has it; a private call says so
+			if (private_call && panels_target_line(v, s) && !panels_small()) {
+				text = TR(ACT_ROW_PRIVATE_CALL, "Private call");
+			} else {
+				if (private_call)
+					sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
+				panels_target_text(&b, id, private_call, label, false, s->label_first);
+				if (private_call && gfx_text_width(f, buf) > gfx_width() - 2 * panels_m()->margin) {
+					sb_init(&b, buf, sizeof buf);	// too wide with the call type: the name
+					panels_target_text(&b, id, private_call, label, false, s->label_first);
+				}
+				text = buf;
+			}
 			c = ui_col.fg;
 		}
 		if (voice && v->tot_s) {
@@ -1401,6 +1456,35 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			sb_str(&b2, call->to_us ? TR(ACT_ROW_PRIVATE_CALL, "Private call") : "");
 		text2 = buf2[0] ? buf2 : NULL;
 #endif
+#if CONFIG_AIR
+	} else if (v->state == RS_RX && ui_air_call(v, &air)) {
+		// A P25 or NXDN call: who calls, or why it isn't played, then where it goes. A reason too wide for the line
+		// takes the smaller font, then both lines, before it is cut
+		int room = gfx_width() - 2 * panels_m()->margin;
+		text = ui_air_call_why(&air);
+		c = ui_col.warn;
+		if (text != NULL && gfx_text_width(f, text) > room)
+			f1 = f2;
+		if (text != NULL && gfx_text_width(f2, text) > room) {
+			text2 = ui_wrap_line(f2, text, room, buf, sizeof buf);
+			text = buf;
+			c2 = c;
+		} else {
+			if (text == NULL && air.src != 0) {
+				sb_str(&b, "ID ");
+				sb_u32(&b, air.src, 1);
+				text = buf;
+				c = ui_col.priv;
+			}
+			ui_air_call_dst(text != NULL ? &b2 : &b, &air);
+			if (text != NULL) {
+				text2 = buf2;
+			} else {
+				text = buf;
+				c = ui_col.fg;
+			}
+		}
+#endif
 	} else if (board_hwopt_pending() != NULL) {
 		ui_hwopt_needed(&b);
 		text = buf;
@@ -1419,7 +1503,7 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	int y2 = bottom - 1 - f2->h, y = y2 - panels_pitch(f), margin = panels_m()->margin;
 	if (text != NULL) {
 		gfx_hline(margin, y - 2, gfx_width() - 2 * margin, ui_col.line);
-		panels_center(f, y, text, c);
+		panels_center(f1, y, text, c);
 	}
 	if (text2 != NULL)
 		panels_center(f2, y2, text2, c2);
@@ -1483,13 +1567,18 @@ static unsigned panels_home_bar(const ui_state_t *s, const char *hint)
 		(s->hints && !panels_small() ? 0u : UI_BAR_NO_HINTS);
 }
 
-// Where Home's channel pane ends: above the hint row where the bar has one, or the knob's volume bar while it shows
-// (ui_draw_volume_bar, in the rows from the hint row's top)
+// Home's hint row is in use: the bar has a hint row, or the knob's volume bar shows (ui_draw_volume_bar, in the rows
+// from the hint row's top)
+static bool panels_home_row(const ui_state_t *s, const char *hint)
+{
+	return s->volbar >= 0 || (s->toast == NULL && s->hints && !s->locked && hint != NULL &&
+		panels_hint_has_row(hint, panels_home_bar(s, hint)));
+}
+
+// Where Home's channel pane ends: above the hint row while it is in use
 static int panels_home_bottom(const ui_state_t *s, const char *hint)
 {
-	bool row = s->volbar >= 0 || (s->toast == NULL && s->hints && !s->locked && hint != NULL &&
-		panels_hint_has_row(hint, panels_home_bar(s, hint)));
-	return row ? panels_hint_top() - 2 : panels_footer_top() - panels_m()->home_gap;
+	return panels_home_row(s, hint) ? panels_hint_top() - 2 : panels_footer_top() - panels_m()->home_gap;
 }
 
 static void panels_home_footer(const ui_state_t *s, const char *hint, int bottom)
@@ -1528,7 +1617,7 @@ static void __attribute__((noinline)) panels_draw_home(const radio_view_t *v, co
 	uint32_t id = panels_talk_id(v, &private_call, &label);
 	sbuf_t b;
 	sb_init(&b, target, sizeof target);
-	if (s->entry || v->ch.rx_only || (commercial && !panels_target_differs(v))) {
+	if (!panels_target_line(v, s)) {
 		// no target line
 	} else if (id) {
 		panels_target_text(&b, id, private_call, label, !commercial && !large, s->label_first);
@@ -1643,15 +1732,16 @@ static int panels_row_h(void)
 
 // --- The theme ---
 
-// The compact layout's Home for a channel whose Home body is the reference theme's: this theme's strip and soft key
-// bar, no hint line (as its own Home), the body's regions down to the bar, a zone name cut at its end. A DMR call there
-// is the reference theme's call screen (its transmit states: waiting for the grant, admitted) in the same frame.
+// Home for a channel whose Home body is the reference theme's: this theme's strip and Home's soft key bar (Menu, the
+// unlock sentence while the keys are locked, as its own Home), the body's regions down to the hint row where it is in
+// use, else to the bar (the compact layout has no hint line there), a zone name cut at its end. A DMR call there is the
+// reference theme's call screen (its transmit states: waiting for the grant, admitted) in the same frame.
 // noinline: its caller's frame stays small
 static void __attribute__((noinline)) panels_home_operational(const radio_view_t *v, const ui_state_t *s)
 {
 	const char *hint = ui_home_hint(v, s);
 	int bottom = panels_home_bottom(s, hint);
-	ui_layout_regions(&ui_layout, ui_layout.strip_h, s->volbar >= 0 ? panels_hint_top() : panels_footer_top());
+	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_home_row(s, hint) ? panels_hint_top() : panels_footer_top());
 #if CONFIG_DMR
 	if (ui_dmr_call_screen(v)) {
 		ui_reference_call_body(v, s);
@@ -1667,14 +1757,16 @@ static void __attribute__((noinline)) panels_home_operational(const radio_view_t
 }
 
 // Home. A trunked or single-frequency repeater channel, or one of a kind this build lacks, keeps the reference theme's
-// Home body and call screen, drawn in this theme's strip, regions and footer (its top and bottom ops). In the compact
-// layout they take the hint row's room, under this theme's Home bar
+// Home body and call screen, drawn in this theme's strip, regions and Home's bar. The full layout's call screen keeps
+// the reference theme's hints ("Release PTT to stop") in this theme's bottom row
 static void panels_home(const radio_view_t *v, const ui_state_t *s)
 {
 	if (!panels_operational_home(v))
 		panels_draw_home(v, s);
-	else if (!panels_small())
+#if CONFIG_DMR
+	else if (!panels_small() && ui_dmr_call_screen(v))
 		ui_reference_home(v, s);
+#endif
 	else
 		panels_home_operational(v, s);
 }
@@ -2019,8 +2111,8 @@ static bool __attribute__((noinline)) panels_row_slide(const ui_list_t *l, const
 		label = lab;
 	}
 	int lw = gfx_text_width(f, label);
-	if (lw <= room)
-		return false;
+	if (lw <= room || room <= 0)
+		return false;	// it fits, or there is no room to slide it in (panels_value_fit leaves some)
 	bool again = !panels_marquee.was_live || panels_marquee.item != l->item || panels_marquee.focus != l->focus ||
 		panels_marquee.width != lw;
 #ifdef GFX_FIT_TRACE
@@ -2042,6 +2134,33 @@ static bool __attribute__((noinline)) panels_row_slide(const ui_list_t *l, const
 	gfx_text(f, x - pos, ty, label, fg);
 	gfx_clip_off();
 	return true;
+}
+
+// The compact layout's row value where even its shortest form leaves its label no room for a letter and an ellipsis:
+// that form shortened at its end into out, leaving the label room for the first word of its shortest form (with an
+// ellipsis after it where more follows), at most half the row, so the label stays (a long translated key function
+// beside "SK1"). Else the value as it is, and the label is shortened or slides as before. noinline: its buffers stay out
+// of the list frame's
+static const char *__attribute__((noinline)) panels_value_fit(const font_t *f, const char *label, const char *value,
+	int room, char *out, size_t cap)
+{
+	char val[sizeof ((ui_item_t *)0)->value], lab[sizeof ((ui_item_t *)0)->label];
+	bool more = true;
+	for (int level = 0; more; level++)
+		gfx_text_alt(value, level, val, sizeof val, &more);
+	more = true;
+	for (int level = 0; more; level++)
+		gfx_text_alt(label, level, lab, sizeof lab, &more);
+	char *space = strchr(lab, ' ');
+	if (space != NULL)
+		*space = 0;
+	int gap = f->w / 2 + 1, need = gfx_text_width(f, lab) + (space != NULL ? f->w : 0);
+	if (need > room / 2)
+		need = room / 2;
+	if (!val[0] || gfx_text_width(f, val) + gap + 2 * f->w <= room)
+		return value;
+	ui_fit_end(f, val, room - gap - need, out, cap);
+	return out;
 }
 
 // Each row or tile a rounded panel, the focus filled with its accent bar; a row has the key's digit, the label and the
@@ -2083,6 +2202,9 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 		ui_row_edit(f, x, ty, right, it->label, value, fg, panels_accent, panels_small());
 		return;
 	}
+	char fit[sizeof it->value];
+	if (panels_small() && value[0])
+		value = panels_value_fit(f, it->label, value, right - x, fit, sizeof fit);
 	if (focus && panels_small() && panels_row_slide(l, c, f, x, ty, right, it->label, value, fg, vfg))
 		return;
 	// A label too long for the compact layout's row is shortened at its end, as a preview's (a label with shorter
@@ -2289,6 +2411,17 @@ static void panels_layout(ui_layout_t *L)
 	if (L->tiny->h < L->small->h)
 		L->tiny = L->small;
 	ui_layout_regions(L, panels_m()->band_h, panels_hint_top());
+	// With Hint row off a compact screen's rows may run to the bar, as its lists do (panels_list_end); the full
+	// layout keeps the row's room either way
+	if (panels_small())
+		L->free_y = panels_footer_top() - panels_m()->bar_gap;
+}
+
+// The compact layout's strip has no room for the GPS clock (panels_clock): it never draws it, so Settings > Display
+// leaves out its row there
+static bool panels_shows(uint16_t opt)
+{
+	return opt != UI_THEME_OPT_GPS_CLOCK || !panels_small();
 }
 
 // The ops left NULL are the reference theme's
@@ -2316,9 +2449,11 @@ const ui_theme_t ui_theme_panels = {
 	.id = UI_THEME_ID_PANELS,
 	// Its talk line leads with a talkgroup's name ("USA · TG 3100"), so a radio that starts in it starts so
 	// Its bottom row names the soft keys, so it stays with Hint row off (only the hint line goes)
+	// A confirmation too long for its screen shows its whole text first: no text smaller than 8x16 here
 	.options = UI_THEME_OPT_DAY_NIGHT | UI_THEME_OPT_LAYOUT | UI_THEME_OPT_GPS_CLOCK | UI_THEME_OPT_NAME_FIRST |
-		UI_THEME_OPT_SOFT_KEYS,
+		UI_THEME_OPT_SOFT_KEYS | UI_THEME_OPT_BODY_FIRST,
 	.ops = &panels_ops,
 	.fits = panels_fits,
+	.shows = panels_shows,
 };
 #endif

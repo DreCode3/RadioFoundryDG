@@ -130,11 +130,11 @@ static const struct { const char *name, *script; } gallery[] = {
 #endif
 	{ "banner_zone_offer", "zoneoffer:9991234" },
 	{ "zone_offer", "zoneoffer:9991234 ctx" },
-	{ "zone_offer_preview", "zoneoffer:9991234 ctx 2" },
+	{ "zone_offer_preview", "zoneoffer:9991234 ctx rows 2" },
 	{ "zone_offer_ch", "zoneoffer:9991234,c ctx" },
 	{ "messages_zone_offer", "zoneoffer:9991234 back ok 2 row:Zone_offers" },	// Messages > Zone offers
-	{ "zone_offer_channel", "zoneoffer:9991234,c ctx 1" },
-	{ "zone_imported", "zoneoffer:9991234 ctx 1 wait:300" },
+	{ "zone_offer_channel", "zoneoffer:9991234,c ctx rows 1" },
+	{ "zone_imported", "zoneoffer:9991234 ctx rows 1 wait:300" },
 #if CONFIG_ZONE_EDIT
 	// The zone editor (ui.md 2.2)
 	{ "zone_actions", "ok 4 ctx ctx" },

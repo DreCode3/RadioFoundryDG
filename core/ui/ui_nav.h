@@ -72,6 +72,13 @@ typedef enum {
 // (ui_list_t.ok_acts, back_acts)
 #define SF_OK_ACTS	0x80u
 #define SF_BACK_ACTS	0x100u
+// A confirmation: its body names the thing and the consequence (P7). With a theme that has UI_THEME_OPT_BODY_FIRST, a
+// body that doesn't fit whole above the rows is shown on a page of its own first (decided on entry), OK then the rows
+#if CONFIG_UI_THEME_PANELS
+#define SF_CONFIRM	0x200u
+#else
+#define SF_CONFIRM	0u
+#endif
 // A hint_fn sets *ok_acts with it: only the panels theme reads it (ui_list_t.ok_acts), so without it nothing is set
 #if CONFIG_UI_THEME_PANELS
 #define UI_HINT_OK_ACTS(p, v)	(*(p) = (v))
@@ -81,6 +88,9 @@ typedef enum {
 
 typedef struct {
 	uint8_t scr;
+#if CONFIG_UI_THEME_PANELS
+	bool reading;		// a confirmation's body on its page before the rows (SF_CONFIRM)
+#endif
 	uint16_t focus, top;
 	uint16_t arg;		// zone index, settings group, message index, info page
 } ui_frame_t;

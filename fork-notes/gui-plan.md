@@ -63,7 +63,7 @@ Settings (Settings > group > item, never deeper):
 
 | # | Group | Contents |
 |---|---|---|
-| 1 | Display | Theme (builds with more than one theme; first row), the active theme's rows (reference: Colors, Highlight color, Filled status bar; panels: Display profile (Commercial / Amateur), Day/Night, GPS clock), Brightness, Backlight, Large text, Hint row, Talkgroup name first, Language, Battery saver, Auto power off, Low battery warning |
+| 1 | Display | Language and Theme (builds with more than one theme that fits; Language above Theme, decided Nov 28), the active theme's rows (reference: Colors, Highlight color, Filled status bar; panels: Display profile (Commercial / Amateur), Day/Night, GPS clock), Brightness, Backlight, Large text, Hint row, Talkgroup name first, Language, Battery saver, Auto power off, Low battery warning |
 | 2 | Tones & alerts | Tone volume, Key tones, Voice prompts, Vibrate; sub-pages Alert tones (the on/off tones) and Signaling tones |
 | 3 | Audio | Mic gain, Mic AGC, Mic noise reduction |
 | 4 | Call settings | Reply window, TX timeout, Show talker alias, DMR monitor at start, Answer radio checks, Answer call alerts, Message format, Accept zone shares |
@@ -527,6 +527,14 @@ resources spent on diminishing returns):
        readable color. Existing shared formatters and words; the changed frames go to the owner after.
      - **The GPS clock row is hidden on the compact layout,** where the clock is never drawn: an exception to "no menu
        item is hidden by theme".
+   - The panels-UI findings fixed on `fix/codex-ui` (`50842af4`..`9be40cb3`, for the owner to merge): VL-01/02/03/08
+     (Home's call lines), VL-04, VL-05, VL-06 (and the unlocked SFR bar), F-A1, L-02 (panels' lines only; the original
+     look's unbounded draw is upstream's), VC-03, VC-04, L-05, B-04 (`ui_theme_t.shows`), VC-01 (`SF_CONFIRM`,
+     `UI_THEME_OPT_BODY_FIRST`), DOC-01 (Language above the Theme row where one shows; `uiFlowTestPanels`). Builds
+     without panels byte-identical (DM-1701 711016 B); GD-88 +2,020 B flash, +8 B RAM. Open for the owner: the two
+     Backlight flows are over budget with panels' Display rows (12 and 15 presses against 10 and 13 on the full layout,
+     11 and 14 on the compact; 11 and 14 already before the Language move), listed in `uiFlowTestPanels`; the Colors
+     flows in the original look gain a press where the Theme row shows (Language above it).
 
 ## Planned, not now
 

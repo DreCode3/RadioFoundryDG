@@ -35,7 +35,11 @@ static bool ui_strip_fill;
 // pill. Default keeps the theme's blue focus; its filled strip is light gray (white in high contrast). Built without CONFIG_UI_COLOR (radios
 // with only a monochrome screen) the theme's own colors stay. Night keeps its brightest red for all of them whatever the
 // highlight color, so nothing but red reaches the eye
+#if CONFIG_UI_THEME_PANELS
+static void reference_accent_colors(ui_colors_t *c, uint8_t palette)
+#else
 static void reference_colors(ui_colors_t *c, uint8_t palette)
+#endif
 {
 	c->focus_fg = c->fg;
 	c->chnum = c->dim;
@@ -80,6 +84,14 @@ static void reference_colors(ui_colors_t *c, uint8_t palette)
 		c->chnum = palette == UI_THEME_LIGHT ? c->fg : shade;	// light shades don't read as digits on white
 	}
 }
+#if CONFIG_UI_THEME_PANELS
+// ... and a value being typed in the focus color (another theme's palette has a color of its own for it)
+static void reference_colors(ui_colors_t *c, uint8_t palette)
+{
+	reference_accent_colors(c, palette);
+	c->edit = c->focus;
+}
+#endif
 
 // Night's four reds, brightest first (red only: green and blue are 0, black is the background). Text is only ever the
 // two brightest; the darkest is a background under the brightest (the idle pill, the hint row), never a text color.
@@ -262,6 +274,9 @@ static void reference_layout(ui_layout_t *L)
 static void theme_layout(ui_layout_t *L)
 {
 	const ui_theme_ops_t *o = ui_theme_cur()->ops;
+#if CONFIG_UI_THEME_PANELS
+	L->free_y = 0;	// a theme that has such room says so
+#endif
 	if (o->layout != NULL)
 		o->layout(L);
 	else
@@ -274,6 +289,9 @@ void ui_layout_init(void)
 		ui_col.bg = 0; ui_col.fg = ui_col.dim = ui_col.line = ui_col.tx = ui_col.rx = ui_col.warn = ui_col.idle = ui_col.focus = ui_col.priv = 1;
 		ui_col.pill_fg = ui_col.pill_dark_fg = ui_col.idle_fg = 0;
 		ui_col.hint_bg = 0;
+#if CONFIG_UI_THEME_PANELS
+		ui_col.edit = 1;
+#endif
 	}
 
 	ui_theme_set(ui_palette);
@@ -2167,6 +2185,21 @@ static int call_line(const font_t *f, int y, const char *text, color_t c)
 	return y + f->h;
 }
 
+// A DMR transmission's state word: waiting for the channel (or waking the repeater), admitted (the talk permit sounds
+// now), talking, ending
+UI_THEME_SHARED const char *ui_dmr_tx_word(const radio_dmr_view_t *d)
+{
+	const char *word = TR(STATE_TALKING, "TALKING");
+	switch (d->state) {
+	case RDMR_TX_WAIT: word = d->rmo && !d->repeater_up ? TR(CALL_STATE_WAKING_RPT, "WAKING RPT") :
+		TR(CALL_STATE_WAITING, "WAITING"); break;
+	case RDMR_TX_PERMIT: word = TR(CALL_STATE_ADMITTED, "ADMITTED"); break;
+	case RDMR_TX_ENDING: word = TR(CALL_STATE_ENDING, "ENDING"); break;
+	default: break;
+	}
+	return word;
+}
+
 // Receiving and Transmitting: the call takes the screen below the status strip. compact: in the panels theme's compact
 // frame, without the bottom row (the theme draws its bar) and with a talker alias too long cut at its end
 static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compact)
@@ -2195,15 +2228,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compa
 	int y = ui_draw_top(v, s, NULL, title) + 1;
 
 	if (v->state == RS_TX) {
-		const char *word = TR(STATE_TALKING, "TALKING");
-		switch (d->state) {
-		case RDMR_TX_WAIT: word = d->rmo && !d->repeater_up ? TR(CALL_STATE_WAKING_RPT, "WAKING RPT") :
-			TR(CALL_STATE_WAITING, "WAITING"); break;
-		// the channel is ours: the talk permit sounds now
-		case RDMR_TX_PERMIT: word = TR(CALL_STATE_ADMITTED, "ADMITTED"); break;
-		case RDMR_TX_ENDING: word = TR(CALL_STATE_ENDING, "ENDING"); break;
-		default: break;
-		}
+		const char *word = ui_dmr_tx_word(d);
 		const font_t *big = gfx_text_width(L->large, word) <= w ? L->large : L->medium;
 		gfx_text_fit(big, word, w, buf, sizeof buf);	// a translation too wide even for the medium font
 		gfx_text(big, 0, y, buf, ui_col.tx);
@@ -2327,13 +2352,8 @@ UI_THEME_SHARED void ui_reference_call_body(const radio_view_t *v, const ui_stat
 #endif
 
 #if CONFIG_AIR
-// A P25 or NXDN call coming in (air_call): whether one is heard now, and its fields
-typedef struct {
-	bool played, enc, unit;
-	uint32_t src, dst;
-} air_call_t;
-
-static bool air_call(const radio_view_t *v, air_call_t *c)
+// A P25 or NXDN call coming in (ui_theme.h): whether one is heard now, and its fields
+UI_THEME_SHARED bool ui_air_call(const radio_view_t *v, ui_air_call_t *c)
 {
 #if CONFIG_P25
 	if (v->ch.mode == RADIO_MODE_P25 && (v->p25.flags & RADIO_P25_RX) != 0) {
@@ -2362,16 +2382,33 @@ static bool air_call(const radio_view_t *v, air_call_t *c)
 	return false;
 }
 
+// Why the call isn't played, NULL while it is
+UI_THEME_SHARED const char *ui_air_call_why(const ui_air_call_t *c)
+{
+	if (c->played)
+		return NULL;
+	return c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") : TR(CALL_WHY_OTHER_TG, "Other TG: not played");
+}
+
+// Where the call goes: "TG 1", "Private to 5678"
+UI_THEME_SHARED void ui_air_call_dst(sbuf_t *b, const ui_air_call_t *c)
+{
+	if (c->unit)
+		sb_str(b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
+	else
+		sb_str(b, "TG ");
+	sb_u32(b, c->dst, 1);
+}
+
 // Why the call isn't played, else who calls and where ("ID 1234 > TG 1", "ID 1234 > Private to 5678"; the ID is
 // missing until the call's link control is read)
-static void air_call_line(const air_call_t *c, const font_t *f, int y)
+static void air_call_line(const ui_air_call_t *c, const font_t *f, int y)
 {
 	char buf[64], fit[48];
 	sbuf_t b;
 
 	if (!c->played) {
-		gfx_text_fit(f, c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
-			TR(CALL_WHY_OTHER_TG, "Other TG: not played"), gfx_width(), fit, sizeof fit);
+		gfx_text_fit(f, ui_air_call_why(c), gfx_width(), fit, sizeof fit);
 		gfx_text(f, 0, y, fit, ui_col.warn);
 		return;
 	}
@@ -2385,12 +2422,7 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 			sb_u32(&b, c->src, 1);
 			sb_str(&b, " " GLYPH_ARROW " ");
 		}
-		if (c->unit) {
-			sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
-		} else {
-			sb_str(&b, "TG ");
-		}
-		sb_u32(&b, c->dst, 1);
+		ui_air_call_dst(&b, c);
 		if (gfx_text_width(f, buf) <= gfx_width())
 			break;
 	}
@@ -2418,8 +2450,8 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 	switch (meter ? RS_RX : v->state) {
 	case RS_RX: {
 #if CONFIG_AIR
-		air_call_t ac;
-		bool air_rx = air_call(v, &ac);
+		ui_air_call_t ac;
+		bool air_rx = ui_air_call(v, &ac);
 		if (!two && air_rx) {
 			air_call_line(&ac, sm, y);	// one line: who calls says more than the meter
 			break;
@@ -3221,6 +3253,15 @@ static bool dual_both(const font_t *f, int room, char *out, size_t cap)
 	return false;
 }
 
+// A line of a theme's list under the panes (list_rows) whose translation is too wide for room: cut at its end, in
+// place. noinline: its buffer stays out of dual_activity's frame
+static void __attribute__((noinline)) dual_fit(const font_t *f, char *text, size_t cap, int room)
+{
+	char fit[64];
+	ui_fit_end(f, text, room, fit, sizeof fit);
+	str_copy(text, cap, fit);
+}
+
 // A refused PTT's reason centered across the screen, shortened at its end margin from either edge. noinline: its
 // buffer stays out of dual_activity's frame
 static void __attribute__((noinline)) dual_deny(const font_t *f, int y, const char *text, int margin)
@@ -3292,6 +3333,10 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 			sb_str(&b, i ? "B" : "A");
 			if (k)
 				sb_str(&b, TR(DUAL_STATE_MUTED, ", muted"));
+#if CONFIG_UI_THEME_PANELS
+			if (DUAL_LIST_ROWS())
+				dual_fit(lf, buf, sizeof buf, w - inset);
+#endif
 			int x = gfx_text(lf, inset, y, buf, ui_col.rx) + lf->w;
 			if (w - x >= 4 * lf->w)
 				draw_meter(x, y + lf->h / 4, w - x, lf->h / 2, d->pane[i].rssi_dbm);
@@ -3302,8 +3347,16 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 	// Then the calls heard, newest first, as many as fit
 	if (!DUAL_CALLS())
 		return;
-	if (lines > 0 && d->calls == 0)
+	if (lines > 0 && d->calls == 0) {
+#if CONFIG_UI_THEME_PANELS
+		if (DUAL_LIST_ROWS()) {
+			str_copy(buf, sizeof buf, TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"));
+			dual_fit(lf, buf, sizeof buf, w - inset);
+			gfx_text(lf, inset, y, buf, ui_col.dim);
+		} else
+#endif
 		gfx_text(lf, inset, y, TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"), ui_col.dim);
+	}
 	for (int k = 0; k < d->calls && k < lines; k++, y += lf->h) {
 		color_t c = k ? ui_col.dim : ui_col.fg;
 #if CONFIG_UI_THEME_PANELS
@@ -3683,8 +3736,14 @@ static size_t label_len(const char *t)
 	return 0;
 }
 
+#if CONFIG_UI_THEME_PANELS
+// ... end_hint: the bottom row's once the last line shows (a confirmation's: OK goes on to its rows), NULL: Back
+static int draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, bool labels, const char *end_hint)
+#else
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
+#endif
 {
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->tiny;
@@ -3736,9 +3795,28 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	if (*first < max_first)
 		gfx_fill(w - 3, y + rows * f->h - 2, 3, 2, ui_col.dim);
 	ui_draw_banner(s);
+#if CONFIG_UI_THEME_PANELS
+	if (end_hint != NULL && *first >= max_first)
+		ui_draw_bottom(s, end_hint);
+	else
+#endif
 	ui_draw_bottom(s, max_first > 0 ? TR(PAGE_HINT_MORE, "Up/Dn more  Back") : TR(HINT_BACK, "Back"));
 	return max_first;
 }
+
+#if CONFIG_UI_THEME_PANELS
+int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, bool labels)
+{
+	return draw_text_page(v, s, title, text, first, labels, NULL);
+}
+
+int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, const char *hint)
+{
+	return draw_text_page(v, s, title, text, first, false, hint);
+}
+#endif
 
 // s shortened at the end, at a word if one ends late enough, with an ellipsis: for a preview of longer text (a
 // message), where the start is what matters
@@ -4148,7 +4226,12 @@ void ui_draw_emergency(const radio_view_t *v, const ui_state_t *s, uint32_t id, 
 		sb_u32(&b, id, 1);
 		gfx_text(L->small, (w - gfx_text_width(L->small, buf)) / 2, y, buf, fg);
 	}
+#if CONFIG_UI_THEME_PANELS
+	draw_hint(s->toast != NULL ? s->toast : TR(EMERG_HINT, "OK acknowledge  Back hide"),
+		s->toast != NULL ? UI_BAR_TOAST : UI_BAR_ALERT, NULL);
+#else
 	ui_draw_hint(s->toast != NULL ? s->toast : TR(EMERG_HINT, "OK acknowledge  Back hide"), s->toast != NULL);
+#endif
 }
 
 // The volume step as RADIO_VOLUME_MAX segments in w px, filled up to step: the volume screen and the knob's bar

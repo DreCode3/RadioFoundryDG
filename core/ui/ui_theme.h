@@ -26,6 +26,9 @@ enum { UI_THEME_ID_DEFAULT, UI_THEME_ID_REFERENCE, UI_THEME_ID_PANELS };
 #define UI_BAR_OK_ACTS	0x08u
 #define UI_BAR_BACK_ACTS	0x20u
 #define UI_BAR_NO_HINTS	0x10u	// Hint row is off: a theme with UI_THEME_OPT_SOFT_KEYS draws the soft keys' labels only
+// The hint is an instruction on a screen in an alarm color (a received emergency): a theme whose hint row lies over that
+// color draws it at its body text's contrast
+#define UI_BAR_ALERT	0x40u
 // Bits from 0x100 are a theme's own
 // The flags of the bottom row of the list being drawn or measured (ui_draw_list, ui_list_body_fits), set before its
 // head and its cells, for a theme whose rows take the hint row's room where it would be empty
@@ -119,6 +122,9 @@ typedef struct ui_theme_ops {
 // Not a row: the theme's bottom row names the soft keys, so it stays with Hint row off (ui_draw_bottom_key and
 // ui_draw_list call the bottom op then too, with UI_BAR_NO_HINTS); only the hints go
 #define UI_THEME_OPT_SOFT_KEYS	0x80u
+// Not a row: a confirmation (SF_CONFIRM, ui_nav.h) whose text doesn't fit whole above its choices shows it on a page
+// of its own first, then the choices (a theme that never draws text smaller to fit it: the compact panels layout)
+#define UI_THEME_OPT_BODY_FIRST	0x100u
 // The palettes of a theme with UI_THEME_OPT_DAY_NIGHT
 enum { UI_PALETTE_DAY, UI_PALETTE_NIGHT };
 
@@ -126,10 +132,16 @@ typedef struct ui_theme {
 	const ui_colors_t *palettes;	// by palette (ui_theme_set), before ops->colors
 	uint8_t palette_count;		// at least 1: a palette number out of range is the first
 	uint8_t id;			// UI_THEME_ID_*
-	uint8_t options;		// UI_THEME_OPT_*
+	uint16_t options;		// UI_THEME_OPT_*
 	const ui_theme_ops_t *ops;
 	// Whether the theme can draw on this display (after gfx_init). NULL: on every display
 	bool (*fits)(void);
+#if UI_THEME_SELECT
+	// Whether its layout for this display shows what appearance option opt sets (after gfx_init): Settings > Display
+	// leaves out the row of one it never draws (the compact panels layout's GPS clock); the setting keeps its value.
+	// NULL: each of its options
+	bool (*shows)(uint16_t opt);
+#endif
 } ui_theme_t;
 
 // Today's look (ui_screens.c)
@@ -150,6 +162,14 @@ typedef struct {
 #if CONFIG_UI_THEME_PANELS
 // Rounded panels, Day and Night, the Commercial and Amateur Home layouts (themes/panels/panels.c)
 extern const ui_theme_t ui_theme_panels;
+#endif
+
+#if CONFIG_AIR
+// A P25 or NXDN call coming in (ui_air_call): heard now (else muted), encrypted, a unit-to-unit call, who and where to
+typedef struct {
+	bool played, enc, unit;
+	uint32_t src, dst;
+} ui_air_call_t;
 #endif
 
 // Pieces of ui_screens.c that a theme of its own draws with. External only in a build with such a theme: with the
@@ -204,6 +224,13 @@ void ui_reference_home_body(const radio_view_t *v, const ui_state_t *s, bool end
 bool ui_dmr_call_screen(const radio_view_t *v);		// a DMR call has Home: the reference theme draws its call screen
 // ... that screen with its strip and lines in ui_layout's regions, without its bottom row
 void ui_reference_call_body(const radio_view_t *v, const ui_state_t *s);
+// A transmission's state word: WAITING (or WAKING RPT), ADMITTED, TALKING, ENDING
+const char *ui_dmr_tx_word(const radio_dmr_view_t *d);
+#endif
+#if CONFIG_AIR
+bool ui_air_call(const radio_view_t *v, ui_air_call_t *c);	// a P25 or NXDN call is coming in: its fields
+const char *ui_air_call_why(const ui_air_call_t *c);		// why it isn't played ("Encrypted: not played"), else NULL
+void ui_air_call_dst(sbuf_t *b, const ui_air_call_t *c);	// where it goes: "TG 1", "Private to 5678"
 #endif
 // The banner, if one is up, its lower edge at bottom (ui_screens.c has the details)
 void ui_banner_box(const ui_state_t *s, int bottom, int x0, int right_inset, color_t bg);
@@ -231,6 +258,8 @@ bool ui_theme_starts_name_first(void);
 // options is, so code that tests one is built only with UI_THEME_SELECT
 #define ui_theme_has(opt)	((ui_theme_cur()->options & (opt)) != 0)
 #define ui_theme_soft_keys()	ui_theme_has(UI_THEME_OPT_SOFT_KEYS)
+// ... and its layout for this display shows what opt sets (ui_theme_t.shows)
+#define ui_theme_shows(opt)	(ui_theme_has(opt) && (ui_theme_cur()->shows == NULL || ui_theme_cur()->shows(opt)))
 #else
 #define ui_theme_cur()	(&ui_theme_reference)
 #define ui_theme_starts_name_first()	false

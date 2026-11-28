@@ -250,6 +250,199 @@ class PrototypeTest(unittest.TestCase):
                 bar_rows = [y for y in range(STRIP_H, 56)
                             if any(max(home[y][x * 3:x * 3 + 3]) < 100 for x in range(10, 120))]
                 self.assertGreaterEqual(max(bar_rows) - min(bar_rows) + 1, 18)
+    def test_home_call_lines_say_what_the_original_look_says(self):
+        # Panels Home's call lines (gui-plan.md, decided Nov 28): a P25 or NXDN caller and where it goes, or why it isn't
+        # played; the DMR transmit states before and after the speech goes through; the FM DTMF digits sent; a private
+        # call's type, with the contact's name shown once (the target line has it, so the call line says "Private call")
+        cases = (
+            ("dlmode:p25 p25rx:3101234,7", ["ID_3101234", "TG_7"], ["not_played"]),
+            ("dlmode:p25 p25rx:3101234,7,e", ["Encrypted", "played"], ["3101234"]),
+            ("dlmode:nxdn nxdnrx:1234,7,p", ["ID_1234", "TG_7"], ["not_played"]),
+            ("dlmode:nxdn nxdnrx:1234,7,e", ["Encrypted", "played"], ["ID_1234"]),
+            ("pttdown txstate:wait", ["WAITING"], []),
+            ("pttdown txstate:permit", ["ADMITTED"], []),
+            ("pttdown txstate:ending", ["ENDING"], []),
+            ("pttdown", [], ["WAITING", "ADMITTED", "ENDING", "TALKING"]),
+            ("down pttdown dtmf:5551234#", ["DTMF_5551234#"], []),
+        )
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+            for profile in ("", AMATEUR):
+                for script, shown, hidden in cases:
+                    with self.subTest(geometry=geometry, profile=profile or "commercial", script=script):
+                        self.run_script(profile + script + "".join(" expect:shows=" + t for t in shown) +
+                                        "".join(" expect:hides=" + t for t in hidden) + " expect:layout=0", geometry)
+            private = "9 9 9 1 2 3 4 ok wait:5000 pttdown expect:txpriv=1 expect:shows=Q1ABC_Joe expect:layout=0 "
+            with self.subTest(geometry=geometry, private=True):
+                if geometry.endswith("-panels") and geometry != "320x240iR10-panels":
+                    # the compact layout has no target line during a call: the name, in the call line
+                    self.run_script(private, geometry)
+                else:
+                    self.run_script(private + "expect:shows=Private_call", geometry)
+                    self.run_script(AMATEUR + private + "expect:shows=Private_call", geometry)
+        # An encrypted P25 call the radio can't play crosses out the strip's privacy key, as an encrypted DMR one does
+        def slash(script):
+            frame = self.render_frame(script + " expect:layout=0")
+            return any(r > 140 and g < 100 and b < 100 for y in range(STRIP_H - 1)
+                       for r, g, b in [frame[y][x * 3:x * 3 + 3] for x in range(150, 245)])
+        self.assertFalse(slash("dlmode:p25 p25rx:3101234,7"))
+        self.assertTrue(slash("dlmode:p25 p25rx:3101234,7,e"))
+
+    def test_typed_frequency_trim_is_readable(self):
+        # The number being typed in Programming > Frequency trim is in the theme's accent, readable on the pane in Day
+        # and Night (it was the row highlight's fill, about 1.2:1)
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+            for palette in ("", NIGHT):
+                with self.subTest(geometry=geometry, night=bool(palette)):
+                    self.run_script(palette + "trim ok 8 9 row:Frequency_trim ok 1 2 expect:shows=+1.2 "
+                                    "expect:contrast=+1.2>=4.5", geometry)
+
+    def test_emergency_instructions_have_body_text_contrast(self):
+        # The emergency screen's "OK acknowledge  Back hide" is at least as readable as panels' body text (fg on bg:
+        # 12.3:1 Day, 15.6:1 Night); it was the hint row's dim ink over the red, about 1.5:1
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+            for palette, ratio in (("", "12.3"), (NIGHT, "15.6")):
+                with self.subTest(geometry=geometry, night=bool(palette)):
+                    self.run_script(palette + "emergency:9991234 expect:shows=OK_acknowledge "
+                                    "expect:contrast=OK_acknowledge>=" + ratio + " expect:layout=0", geometry)
+
+    def test_operational_home_has_home_bar(self):
+        # A single-frequency repeater or trunked channel's Home (the original look's body) has panels Home's bar: Menu
+        # with Hint row on or off, and while the keys are locked the unlock sentence on the bar in place of the labels
+        # (decided Nov 26), not in the hint row above an empty bar
+        hint_off = "ok 8 1 row:Hint_row ok long:back "
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+            for channel in ("sfrrpt", "t3 dlpos:3 wait:3000"):
+                for hints in ("", hint_off):
+                    with self.subTest(geometry=geometry, channel=channel, hints=not hints):
+                        self.run_script(hints + channel + " expect:shows=Menu expect:layout=0", geometry)
+                        self.run_script(hints + channel + " long:quick wait:5000 expect:locked=1 "
+                                        "expect:shows=to_unlock expect:hides=Keys_locked expect:hides=Menu "
+                                        "expect:layout=0", geometry)
+
+    def test_long_value_keeps_its_label_on_compact_rows(self):
+        # A translated key function wider than the compact row (French "Moniteur verrouillé", Spanish "Nombre / número
+        # TG" beside "SK1") is shortened at its end so the label stays, at rest, while it slides and unfocused; nothing
+        # leaves the screen (it used to start left of it and cover "SK1")
+        sim_fr = SIM.with_name("uiSimFr")
+        cases = ((sim_fr, "fr", "ok 8 8 row:SK1 ok row:Moniteur_verrouill\xe9 ok"),
+                 (SIM, "es", "ok 8 8 row:SK1 ok row:Nombre_/_n\xfamero_TG ok"))
+        for sim, lang, pick in cases:
+            if not sim.exists():
+                continue
+            for after in ("", " wait:1600", " down"):
+                with self.subTest(lang=lang, after=after):
+                    script = pick + after + " expect:shows=SK1 expect:layout=0"
+                    run = subprocess.run([sim, "--geom", "160x128iL2T1-panels", "--script", script.encode("latin-1")],
+                                         capture_output=True, text=True, errors="replace", timeout=15,
+                                         env=dict(os.environ, UI_LANG=lang))
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_dual_watch_lines_stay_on_screen_in_translation(self):
+        # Panels' lines under the dual watch panes cut a translation too wide for them at its end (they ran off the
+        # screen's edge): Spanish "No calls heard yet" on the compact layout and 220 x 310, French "Receiving on B,
+        # muted" with two receivers on 220 x 310 (the simulators build these two languages in)
+        sim_fr = SIM.with_name("uiSimFr")
+        idle = "quick 7 ctx 3 5 ok wait:3000 "
+        cases = ((SIM, "es", "160x128iL2T1-panels", idle + "expect:shows=A\xfan_no_se expect:hides=llamadas"),
+                 (SIM, "es", "240x320i10x5", idle + "expect:shows=A\xfan_no_se expect:hides=llamadas"),
+                 (sim_fr, "fr", "240x320i10x5", "receivers:2 " + idle + "rxa:9991234,3100,g rxb:9997777,91,g "
+                  "wait:1000 expect:shows=R\xe9ception_sur_B expect:hides=sourdine"))
+        for sim, lang, geometry, script in cases:
+            if not sim.exists():
+                continue
+            with self.subTest(lang=lang, geometry=geometry):
+                run = subprocess.run([sim, "--geom", geometry, "--script",
+                                      (script + " expect:layout=0").encode("latin-1")],
+                                     capture_output=True, text=True, errors="replace", timeout=15,
+                                     env=dict(os.environ, UI_LANG=lang))
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def png_frame(self, geometry, script):
+        # The simulator's PNG at scale 1 as rows of RGB bytes, and its width (it writes unfiltered RGB)
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "frame.png"
+            subprocess.run([SIM, "--geom", geometry, "--scale", "1", "--out", image, "--script", script],
+                           check=True, capture_output=True, timeout=15)
+            png = image.read_bytes()
+        width = int.from_bytes(png[16:20], "big")
+        offset, compressed = 8, bytearray()
+        while offset < len(png):
+            size = int.from_bytes(png[offset:offset + 4], "big")
+            if png[offset + 4:offset + 8] == b"IDAT":
+                compressed.extend(png[offset + 8:offset + 8 + size])
+            offset += size + 12
+        pixels, stride = zlib.decompress(compressed), width * 3 + 1
+        return [pixels[start + 1:start + stride] for start in range(0, len(pixels), stride)], width
+
+    def test_compact_gps_pages_keep_the_position_and_the_bars(self):
+        # The compact layout's GPS pages (8x16 rows on 158 x 127 and 160 x 128): Status and Grid show Lat and Lon
+        # together (the pair ahead of Sats where all three don't fit), Hint row on or off, Hint row off using the hint
+        # row's room; Signal draws its bars, a row of satellite numbers giving way first
+        hint_off = "ok 8 1 row:Hint_row ok long:back "
+        for geometry in ("160x128iL2T1-panels", "160x128-panels"):
+            for hints in ("", hint_off):
+                with self.subTest(geometry=geometry, hints=not hints):
+                    self.run_script(hints + "gps:fix ok 6 1 expect:shows=42.360100_N expect:shows=71.058900_W "
+                                    "expect:layout=0", geometry)
+                    self.run_script(hints + "gps:fix ok 6 1 4 expect:shows=FN42li expect:shows=42_21 "
+                                    "expect:shows=71_03 expect:layout=0", geometry)
+                    if hints:
+                        # the hint row's room holds Sats too, in its place
+                        self.run_script(hints + "gps:fix ok 6 1 expect:shows=9_used expect:layout=0", geometry)
+                    frame, width = self.png_frame(geometry, hints + "gps:fix ok 6 1 3 expect:layout=0")
+                    # GPS satellites' blue (the light palette's), filled bars and their numbers
+                    blue = sum(1 for row in frame for x in range(width)
+                               if row[x * 3] < 40 and 60 < row[x * 3 + 1] < 120 and row[x * 3 + 2] > 150)
+                    self.assertGreater(blue, 150)
+        # Translations stay on the screen: the satellite count and the Signal page's heading (Spanish, French)
+        sim_fr = SIM.with_name("uiSimFr")
+        for sim, lang, hint_row in ((SIM, "es", "Ayuda_de_comandos"), (sim_fr, "fr", "Ligne_d'aide")):
+            if not sim.exists():
+                continue
+            for script in ("gps:fix ok 6 1", "gps:fix ok 6 1 3", "ok 8 1 row:" + hint_row + " ok long:back gps:fix ok 6 1"):
+                with self.subTest(lang=lang, script=script):
+                    run = subprocess.run([sim, "--geom", "160x128iL2T1-panels", "--script", script + " expect:layout=0"],
+                                         capture_output=True, text=True, errors="replace", timeout=15,
+                                         env=dict(os.environ, UI_LANG=lang))
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_gps_clock_row_only_where_the_layout_draws_the_clock(self):
+        # The compact layout never draws the GPS clock (no room in its strip), so Settings > Display and Find leave out
+        # its row there (decided Nov 28, an exception to "no menu item is hidden by theme"); the full layouts keep it
+        for geometry, shown in (("160x128-panels", False), ("160x128iL2T1-panels", False),
+                                ("220x176iR10-panels", False), (GEOMETRY, True), ("240x320i10x5", True)):
+            want = " expect:shows=GPS_clock" if shown else " expect:hides=GPS_clock"
+            with self.subTest(geometry=geometry):
+                self.run_script("gps:fix ok 8 1" + want + " expect:shows=Theme", geometry)
+                self.run_script("gps:fix 4 7 7 expect:screen=find" + want, geometry)
+
+    def test_compact_confirmations_show_their_whole_text_first(self):
+        # A confirmation whose text doesn't fit whole above its choices (the compact layout's 8x16 rows) shows it on a
+        # page of its own first; OK shows its end, then the choices (decided Nov 28), so "This can't be undone" and
+        # "Back up first" are read before the choice. Back leaves; a digit picks nothing yet. The full layout's
+        # confirmations hold their text above the choices: no page
+        reset = "ok 8 9 row:Factory_reset ok "
+        foreign = "foreign quick 2 long:ok "
+        for geometry in ("160x128iL2T1-panels", "160x128-panels"):
+            with self.subTest(geometry=geometry):
+                # Down to the page's end (the knob or Down; OK goes there too), then OK to the choices
+                self.run_script(reset + "expect:screen=confirm expect:confirmpage=1 expect:layout=0 down down down "
+                                "expect:shows=undone expect:confirmpage=1 ok expect:confirmpage=0 "
+                                "expect:focus=No,_keep_settings", geometry)
+                self.run_script(reset + "back expect:screen=group", geometry)
+                self.run_script(foreign + "expect:screen=codeplug-foreign expect:confirmpage=1 down down down "
+                                "expect:shows=first. expect:confirmpage=1 ok expect:confirmpage=0 "
+                                "expect:focus=Cancel", geometry)
+                self.run_script("ok 4 ctx up up up up ok 4 expect:screen=zonedel expect:confirmpage=1 rows "
+                                "expect:confirmpage=0 expect:focus=No,_keep_it", geometry)
+                self.run_script("zoneoffer:9991234 ctx expect:confirmpage=1 expect:depth=1 2 expect:depth=1 "
+                                "expect:confirmpage=1 rows 2 expect:depth=2", geometry)
+        for geometry in (GEOMETRY, "240x320i10x5"):
+            with self.subTest(geometry=geometry):
+                self.run_script(reset + "expect:confirmpage=0 expect:shows=undone expect:focus=No,_keep_settings",
+                                geometry)
+                self.run_script(foreign + "expect:confirmpage=0 expect:shows=first. expect:focus=Cancel", geometry)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"
@@ -291,9 +484,10 @@ class PrototypeTest(unittest.TestCase):
         self.assertGreaterEqual(max(y for _, y in heading) - min(y for _, y in heading), 14)
         # One row height, five rows on the display: the row panels start every ROW_H pixels.
         self.assertEqual(row_starts(frame, 16), [ROWS_Y + 2 + ROW_H * k for k in range(5)])
-        self.run_script("ok 8 1 expect:count=13 expect:focus=Theme up expect:focus=Low_battery_warning "
-                        "up expect:focus=Auto_power_off up expect:focus=Battery_saver "
-                        "up expect:focus=Language up expect:focus=Talkgroup_name_first expect:layout=0")
+        # Language first, above the Theme row (the press budgets, decided Nov 28)
+        self.run_script("ok 8 1 expect:count=13 expect:focus=Language down expect:focus=Theme up up "
+                        "expect:focus=Low_battery_warning up expect:focus=Auto_power_off up expect:focus=Battery_saver "
+                        "up expect:focus=Talkgroup_name_first expect:layout=0")
     def test_settings_grid_icons_digits_and_pages(self):
         first = self.render_frame("ok 8 expect:layout=0")
         display = self.render_frame("ok 8 1 expect:layout=0")
@@ -343,7 +537,7 @@ class PrototypeTest(unittest.TestCase):
             with self.subTest(shortcut=shortcut):
                 self.run_script(f"ok {shortcut} expect:screen=group expect:count={count} expect:layout=0 "
                                 "up expect:layout=0")
-        self.run_script("ok 8 1 ok expect:screen=pick expect:layout=0")
+        self.run_script("ok 8 1 row:Theme ok expect:screen=pick expect:layout=0")
         self.run_script("ok 8 1 row:Brightness ok expect:screen=group expect:layout=0")
         sound = self.render_frame("ok 8 2")
         heading_ink = sum(sound[y][x * 3] < 110 for y in range(39, 49) for x in range(16, 100))
@@ -445,11 +639,11 @@ class PrototypeTest(unittest.TestCase):
     def test_theme_switch_applies_the_colors_again(self):
         # Colors belongs to the reference theme. Light set in Original, then Panels and back to Original: the switch
         # applies the appearance settings again, so Home is light, not the dark it would keep without that
-        light = ("ok 8 1 ok row:Original ok row:Colors ok row:Light ok up ok row:Panels ok ok row:Original ok "
+        light = ("ok 8 1 row:Theme ok row:Original ok row:Colors ok row:Light ok up ok row:Panels ok ok row:Original ok "
                  "long:back expect:screen=home")
         for x, y in ((250, 130), (150, 180)):
             self.assertEqual(self.render_frame(light)[y][x * 3:x * 3 + 3], b"\xff\xff\xff")
-        self.assertEqual(self.render_frame("ok 8 1 ok row:Original ok long:back")[130][750:753], b"\x00\x00\x00")
+        self.assertEqual(self.render_frame("ok 8 1 row:Theme ok row:Original ok long:back")[130][750:753], b"\x00\x00\x00")
 
     def test_theme_switch_applies_night_again(self):
         # Day/Night belongs to panels. Night saved, then Original and back to Panels through Settings > Display > Theme:
@@ -470,10 +664,10 @@ class PrototypeTest(unittest.TestCase):
         self.run_script("ok expect:shows=OK expect:shows=Back expect:shows=1-8_open expect:shows=Settings "
                         "down down down down down down down expect:focus=Settings ok expect:screen=settings "
                         "expect:shows=OK expect:shows=1-9_open 1 expect:screen=group "
-                        "expect:shows=OK expect:hides=OK_choose ok expect:screen=pick "
+                        "expect:shows=OK expect:hides=OK_choose row:Theme ok expect:screen=pick "
                         "expect:shows=OK expect:hides=OK_pick")
         home = self.render_frame("")
-        for screen in ("ok", "ok 8", "ok 8 1", "ok 8 1 ok"):
+        for screen in ("ok", "ok 8", "ok 8 1", "ok 8 1 row:Theme ok"):
             frame = self.render_frame(screen + " expect:layout=0")
             for y in range(198, 240):
                 self.assertEqual(frame[y][450:453] == home[216][450:453], BAR_Y <= y < 236)
@@ -556,7 +750,7 @@ class PrototypeTest(unittest.TestCase):
                     self.assertGreaterEqual(red, 10, f"{profile + script!r}: no red slash")
 
     def test_menu_status_uses_larger_mode_and_device_marks(self):
-        for screen in ("ok", "ok 8", "ok 8 1 ok"):
+        for screen in ("ok", "ok 8", "ok 8 1 row:Theme ok"):
             frame = self.render_frame("gps:fix " + screen + " expect:layout=0")
             for x0, x1, height in ((5, 60, 14), (246, 270, 15), (277, 305, 22)):
                 ink = [y for y in range(1, 28) if any(
@@ -576,7 +770,7 @@ class PrototypeTest(unittest.TestCase):
         # Every list's rows and the Settings grid span x 7 to 302
         for screen in ("ok 1", "ok 1 down ctx", "ok 2",
                        "call:9991234,3100,g wait:11000 ok 3", "ok 4", "ok 4 down ctx",
-                       "ok 5", "ok 5 2", "ok 6", "ok 7", "ok 8", "ok 8 1", "ok 8 1 ok", "ok 8 9 ok", "ok 8 9 ok ok"):
+                       "ok 5", "ok 5 2", "ok 6", "ok 7", "ok 8", "ok 8 1", "ok 8 1 row:Theme ok", "ok 8 9 ok", "ok 8 9 ok ok"):
             with self.subTest(screen=screen):
                 frame = self.render_frame(screen + " expect:layout=0")
                 for outside, inside in ((6, 7), (303, 302)):
@@ -774,24 +968,26 @@ class PrototypeTest(unittest.TestCase):
     def test_display_choices_are_native_and_survive_reboot(self):
         # Display profile and Day/Night open a pick list with the value in use checked; GPS clock flips on OK
         self.run_script(
-            "ok 8 1 expect:shows=Display_profile expect:hides=GUI_profile down ok expect:screen=pick "
+            "ok 8 1 expect:shows=Display_profile expect:hides=GUI_profile down down ok expect:screen=pick "
             "expect:shows=Commercial expect:shows=Amateur expect:focus=Commercial down ok expect:screen=group "
             "down ok expect:shows=Day expect:shows=Night down ok "
             "down expect:focus=GPS_clock ok expect:shows=On reboot "
-            "expect:screen=home ok 8 1 expect:shows=Amateur expect:shows=Night down down down expect:focus=GPS_clock "
+            "expect:screen=home ok 8 1 expect:shows=Amateur expect:shows=Night down down down down "
+            "expect:focus=GPS_clock "
             "expect:shows=On"
         )
         self.run_script("ok 8 1 expect:hides=Display_profile expect:shows=Colors", "320x240")
-        # Theme, the first row where more than one theme fits: the one in use checked, and choosing another puts it in
-        # use at once, its own appearance rows after the Theme row, and is kept across a restart
-        self.run_script("ok 8 1 expect:focus=Theme expect:shows=Panels ok expect:screen=pick expect:checked=Panels "
-                        "row:Original ok expect:screen=group expect:focus=Theme expect:shows=Original "
-                        "expect:shows=Colors expect:hides=Day/Night reboot expect:screen=home "
-                        "ok 8 1 expect:shows=Original expect:shows=Colors ok row:Panels ok expect:shows=Day/Night "
+        # Theme, the row under Language where more than one theme fits: the one in use checked, and choosing another
+        # puts it in use at once, its own appearance rows after the Theme row, and is kept across a restart
+        self.run_script("ok 8 1 expect:focus=Language down expect:focus=Theme expect:shows=Panels ok expect:screen=pick "
+                        "expect:checked=Panels row:Original ok expect:screen=group expect:focus=Theme "
+                        "expect:shows=Original expect:shows=Colors expect:hides=Day/Night reboot expect:screen=home "
+                        "ok 8 1 expect:shows=Original expect:shows=Colors down ok row:Panels ok expect:shows=Day/Night "
                         "expect:hides=Colors")
-        # A display panels doesn't fit (150 x 120) has no Theme row; one it fits in its compact layout (220 x 176) has it
+        # A display panels doesn't fit (150 x 120) has no Theme row, and Language stays lower down; one it fits in its
+        # compact layout (220 x 176) has it, under Language
         self.run_script("ok 8 1 expect:hides=Theme expect:focus=Colors", "160x120i5")
-        self.run_script("ok 8 1 expect:focus=Theme expect:shows=Original", "220x176")
+        self.run_script("ok 8 1 expect:focus=Language down expect:focus=Theme expect:shows=Original", "220x176")
 
     def test_new_radio_default_writes_nothing(self):
         # A start that finds no settings of its own (a new radio, or a read of the newest record that failed) turns
@@ -812,7 +1008,7 @@ class PrototypeTest(unittest.TestCase):
         self.run_script("labelkey reboot labelkey expect:toast=Talkgroup_name_first")
         # A factory reset sets it as the theme the radio restarts in (the build's default where it fits) asks, whatever
         # theme is in use when it is reset
-        for geometry, script, want in ((GEOMETRY, "", "1"), (GEOMETRY, "ok 8 1 ok row:Original ok long:back ", "1"),
+        for geometry, script, want in ((GEOMETRY, "", "1"), (GEOMETRY, "ok 8 1 row:Theme ok row:Original ok long:back ", "1"),
                                        ("160x120i5", "", "0"), ("220x176", "", "1")):
             with self.subTest(geometry=geometry, script=script):
                 self.run_script(script + "ok 8 9 up ok down ok expect:resetnamefirst=" + want, geometry)
@@ -975,7 +1171,7 @@ class PrototypeTest(unittest.TestCase):
     def test_narrow_display_short_forms(self):
         # The 220 x 310 display (240x320i10x5) in the panels theme, chosen in Settings > Display > Theme: Connections'
         # Menu tile takes its short form, which the screen's title doesn't need; the other labels fit whole
-        narrow, panels = "240x320i10x5", "ok 8 1 ok row:Panels ok long:back "
+        narrow, panels = "240x320i10x5", "ok 8 1 row:Theme ok row:Panels ok long:back "
         self.run_script(panels + "ok expect:screen=hub expect:shows=Links expect:hides=Connections "
                         "expect:shows=Contacts expect:shows=Messages expect:shows=Call_log expect:shows=Location "
                         "expect:shows=Settings expect:layout=0", narrow)
