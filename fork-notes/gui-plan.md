@@ -596,6 +596,22 @@ resources spent on diminishing returns):
      - **The reason short forms are panels-only texts,** so the original look is byte-identical again. This replaces
        the earlier Chinese idle-hint exception, which is withdrawn.
      - **One more narrow Codex check** follows this fix round, pinned to its commit, before the full CI.
+   - Final-check fix round (`f2209888`..`fee50840`, PR placement `46dfbf67`): the compact confirmation bound to its
+     offer's body and serial, checked before each key and draw, a withdrawn offer to the empty state, a new one from its
+     first page, Add to zone taking only the offer read (R3-01); the choices drawn before they take a key (R3-02); a
+     private call's type whole and the target cut on 160 px (R3-03); `uiFlowTestPanels` checks each page, the choices
+     and the outcome, Factory reset included (R3-04); the reason short forms as panels' own keys on the 160 px classes
+     only, the shared keys and `ui_screens.c` as at `a259dc8d`, the refused PTT whole on the full layouts (R3-05,
+     R3-06); the caller-alone condition in the manual, spec and post (R3-07); the PR plan (R3-08); the Theme focus repair
+     only after a theme change (R3-09); one GPS power read on panels' refresh ticks (R3-10). Every change has a test that
+     fails without it. `cc.sh` against `rf-base-step8`: 162 differ, the same files and pixels as `d4fd26f3` (0 of 2,939
+     differ between the two); the original look's no-codec and reason states (240 renders, en, es, it, zh, ten classes,
+     switched and native) match `a259dc8d`, panels' full layouts too except the portrait refused line (now whole); gallery
+     unchanged. Host suite (host-cc) passes, `uiSim --layout` 0 problems, 271 ellipses as at `d4fd26f3`. GD-88 803,172 B,
+     ui 1,664 deepest, 204 free; MD-380 ui 1,548, 308 free; DM-1701 711,064 B (711,128 at `d4fd26f3`: catalogs -63 B, the
+     call screen back to before the short forms -28 B, the Add to zone check +32 B text and 4 B RAM; no panels symbol).
+     Logged: the long DMR reason after the caller on 220 x 310 is cut at its end in Italian and Spanish, as before the
+     short forms (the decided "as before").
 
 ## Planned, not now
 
