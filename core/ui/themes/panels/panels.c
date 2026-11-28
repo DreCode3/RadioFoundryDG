@@ -1363,18 +1363,44 @@ static int panels_home_lines_top(int bottom, const font_t *f)
 	return bottom - 1 - ui_layout.small->h - panels_pitch(f) - 2;
 }
 
+#if CONFIG_DMR
+// The longest of a reason's forms ("Encrypted: not played", "Encrypted") that fits the call line in font f, into out;
+// NULL where none does
+static const char *panels_why_fit(const font_t *f, const char *why, char *out, size_t cap)
+{
+	int room = gfx_width() - 2 * panels_m()->margin;
+	bool more = true;
+	for (int level = 0; more; level++) {
+		gfx_text_alt(why, level, out, cap, &more);
+		if (gfx_text_width(f, out) <= room)
+			return out;
+	}
+	return NULL;
+}
+#endif
+
 #if CONFIG_AIR
-// Why a call isn't played, on the call lines' first line: in the smaller font where it is too wide for f, and over
-// both lines where even that is (its first part into line, the rest returned; else NULL, the second line free)
-static const char *panels_why_line(const font_t *f, const font_t **f1, const char *why, char *line, size_t cap)
+// Why a call isn't played, on the call lines' first line (into line): its longest form that fits, in f where it does,
+// else in the smaller font, and over both lines where no form fits one (the long form's first part into line, the rest into
+// rest and returned; else NULL, the second line free)
+static const char *panels_why_line(const font_t *f, const font_t **f1, const char *why, char *line, size_t cap,
+	char *rest, size_t rest_cap)
 {
 	const font_t *small = ui_layout.small;
 	int room = gfx_width() - 2 * panels_m()->margin;
-	if (gfx_text_width(f, why) > room)
-		*f1 = small;
-	if (gfx_text_width(small, why) <= room)
-		return NULL;
-	return ui_wrap_line(small, why, room, line, cap);
+	bool more = true;
+	for (int level = 0; more; level++) {
+		gfx_text_alt(why, level, line, cap, &more);
+		for (int k = 0; k < 2; k++) {
+			*f1 = k == 0 ? f : small;
+			if (gfx_text_width(*f1, line) <= room)
+				return NULL;	// the longest form that fits, in f before the smaller font
+		}
+	}
+	gfx_text_alt(why, 0, rest, rest_cap, &more);	// the long form, its first part into line
+	const char *after = ui_wrap_line(small, rest, room, line, cap);
+	memmove(rest, after, strlen(after) + 1);
+	return rest;
 }
 #endif
 
@@ -1427,6 +1453,7 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 #endif
 #if CONFIG_DMR
 	const char *tail = NULL;	// where a DMR call not played goes, after its caller on the first line
+	char why_fit[48];		// ... and why, on the second
 #endif
 	sb_init(&b, buf, sizeof buf);
 	sb_init(&b2, buf2, sizeof buf2);
@@ -1511,17 +1538,26 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			// Where goes after the caller on the first line where both fit, and the reason takes the second
 			if (text2 != NULL)
 				tail = panels_call_tail(f, &f1, buf, call->group, call->dst, call->dst_name, buf2, sizeof buf2);
-			text2 = why;
+			// Its longest form that fits ("Encrypted" on the compact layout), else the long one cut at its end
+			text2 = panels_why_fit(f2, why, why_fit, sizeof why_fit);
+			if (text2 == NULL) {
+				bool more;
+				gfx_text_alt(why, 0, why_fit, sizeof why_fit, &more);
+				text2 = why_fit;
+			}
 			c2 = ui_col.warn;
 		}
 #endif
 #if CONFIG_AIR
 	} else if (v->state == RS_RX && ui_air_call(v, &air)) {
 		// A P25 or NXDN call: who calls, or why it isn't played, then where it goes. A reason too wide for the line
-		// takes the smaller font, then both lines, before it is cut
-		text = ui_air_call_why(&air);
+		// takes its short form, the smaller font, then both lines, before it is cut
+		const char *why = ui_air_call_why(&air), *rest = NULL;
 		c = ui_col.warn;
-		const char *rest = text != NULL ? panels_why_line(f, &f1, text, buf, sizeof buf) : NULL;
+		if (why != NULL) {
+			text = buf;
+			rest = panels_why_line(f, &f1, why, buf, sizeof buf, buf2, sizeof buf2);
+		}
 		if (rest != NULL) {
 			text2 = rest;
 			text = buf;

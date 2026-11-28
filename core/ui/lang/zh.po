@@ -5026,8 +5026,8 @@ msgstr "模式：本版本无"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_NO_CODEC"
-msgid "No codec: voice off"
-msgstr "无编解码器：语音关闭"
+msgid "{No codec: voice off|No codec}"
+msgstr "{无编解码器：语音关闭|无编解码器}"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_MODEM_NOT_RUNNING"
@@ -5401,13 +5401,13 @@ msgstr "结束中"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_ENCRYPTED"
-msgid "Encrypted: not played"
-msgstr "已加密：不播放"
+msgid "{Encrypted: not played|Encrypted}"
+msgstr "{已加密：不播放|已加密}"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_OTHER_TG"
-msgid "Other TG: not played"
-msgstr "其他通话组：不播放"
+msgid "{Other TG: not played|Other TG}"
+msgstr "{其他通话组：不播放|其他通话组}"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_BODY_PRIVATE_ID"

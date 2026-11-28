@@ -5024,8 +5024,8 @@ msgstr "Mode non supporté"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_NO_CODEC"
-msgid "No codec: voice off"
-msgstr "Pas codec: voix off"
+msgid "{No codec: voice off|No codec}"
+msgstr "{Pas codec: voix off|Pas codec}"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_MODEM_NOT_RUNNING"
@@ -5399,13 +5399,13 @@ msgstr "FIN"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_ENCRYPTED"
-msgid "Encrypted: not played"
-msgstr "Chiffré : non lu"
+msgid "{Encrypted: not played|Encrypted}"
+msgstr "{Chiffré : non lu|Chiffré}"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_OTHER_TG"
-msgid "Other TG: not played"
-msgstr "Autre TG : non lu"
+msgid "{Other TG: not played|Other TG}"
+msgstr "{Autre TG : non lu|Autre TG}"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_BODY_PRIVATE_ID"

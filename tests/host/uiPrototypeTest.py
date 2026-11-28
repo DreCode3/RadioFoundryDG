@@ -258,33 +258,40 @@ class PrototypeTest(unittest.TestCase):
         # the caller and the talkgroup first, then why, as the original look's call screen; and data sent without PTT
         # (DMR data, an APRS beacon), in the original look's words
         cases = (
-            ("rx:9991234,91,e", ["Q1ABC_Joe", "TG_91", "Encrypted:"], ["Encrypted:_not_played"]),
-            ("rx:9991234,91,i", ["Q1ABC_Joe", "TG_91", "Encrypted:"], ["Encrypted:_not_played"]),
-            ("rx:9991234,91,o", ["Q1ABC_Joe", "TG_91", "Other_TG:"], ["Other_TG:_not_played"]),
-            ("nocodec rx:9991234,91,g", ["Q1ABC_Joe", "TG_91", "No_codec:"], ["No_codec:_voice_off"]),
+            ("rx:9991234,91,e", ["Q1ABC_Joe", "TG_91", "Encrypted"], ["Encrypted:_not_played"]),
+            ("rx:9991234,91,i", ["Q1ABC_Joe", "TG_91", "Encrypted"], ["Encrypted:_not_played"]),
+            ("rx:9991234,91,o", ["Q1ABC_Joe", "TG_91", "Other_TG"], ["Other_TG:_not_played"]),
+            ("nocodec rx:9991234,91,g", ["Q1ABC_Joe", "TG_91", "No_codec"], ["No_codec:_voice_off"]),
             ("rx:9991234,91,g", ["Q1ABC_Joe"], ["Encrypted", "Other_TG", "No_codec"]),
             ("datatx", ["SENDING"], ["TALKING", "Private"]),
             ("aprstx", ["SENDING"], []),
             ("dlmode:p25 p25rx:3101234,7", ["ID_3101234", "TG_7"], ["not_played"]),
-            ("dlmode:p25 p25rx:3101234,7,e", ["Encrypted", "played"], ["3101234"]),
+            ("dlmode:p25 p25rx:3101234,7,e", ["Encrypted", "TG_7"], ["3101234", "Encrypted:_not_played"]),
             ("dlmode:nxdn nxdnrx:1234,7,p", ["ID_1234", "TG_7"], ["not_played"]),
-            ("dlmode:nxdn nxdnrx:1234,7,e", ["Encrypted", "played"], ["ID_1234"]),
+            ("dlmode:nxdn nxdnrx:1234,7,e", ["Encrypted", "TG_7"], ["ID_1234", "Encrypted:_not_played"]),
             ("pttdown txstate:wait", ["WAITING"], []),
             ("pttdown txstate:permit", ["ADMITTED"], []),
             ("pttdown txstate:ending", ["ENDING"], []),
             ("pttdown", [], ["WAITING", "ADMITTED", "ENDING", "TALKING"]),
             ("down pttdown dtmf:5551234#", ["DTMF_5551234#"], []),
         )
-        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+        compact = ("160x128iL2T1-panels", "160x128-panels")
+        for geometry in (GEOMETRY, "240x320i10x5") + compact:
             for profile in ("", AMATEUR):
                 for script, shown, hidden in cases:
-                    if geometry != "160x128iL2T1-panels":
-                        # A reason not played is whole on the full layouts; the compact line cuts it at its end
+                    whole = ""
+                    if geometry not in compact:
+                        # A reason not played is whole on the full layouts; the compact line takes its short form
+                        # ("Encrypted"), whole: no long form's start, nothing on the screen cut
                         reason = [t for t in hidden if ":_" in t]
                         shown, hidden = shown + reason, [t for t in hidden if t not in reason]
+                    elif any(":_" in t for t in hidden):
+                        hidden = hidden + [t.split(":_")[0] + ":" for t in hidden if ":_" in t]
+                        whole = " expect:cuts=0"
                     with self.subTest(geometry=geometry, profile=profile or "commercial", script=script):
                         self.run_script(profile + script + "".join(" expect:shows=" + t for t in shown) +
-                                        "".join(" expect:hides=" + t for t in hidden) + " expect:layout=0", geometry)
+                                        "".join(" expect:hides=" + t for t in hidden) + whole + " expect:layout=0",
+                                        geometry)
             private = "9 9 9 1 2 3 4 ok wait:5000 pttdown expect:txpriv=1 expect:shows=Q1ABC expect:layout=0 "
             with self.subTest(geometry=geometry, private=True):
                 if geometry.endswith("-panels") and geometry != "320x240iR10-panels":
