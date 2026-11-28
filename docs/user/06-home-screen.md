@@ -25,8 +25,9 @@ is the frequency. **Settings > Display > Display profile** chooses what else it 
 | Commercial (default) | The zone and a larger channel name. The talk target appears below it only when **PTT** would go somewhere other than the channel's own talkgroup: a target chosen for now, the reply window's, or a one-shot call's. In the VFO, where the main line is a frequency, the talk target always shows |
 | Amateur | The zone, the channel name, the talk target (its talkgroup or ID and its name, the name first with **Talkgroup name first**) and a details line with the receive frequency and, on DMR, the timeslot and color code. A dot at the start of the details line marks a temporary change |
 
-With **Large text** on, both profiles show the zone, the channel name and the talk target in larger type, and leave
-out the details.
+With **Large text** on, the talk target is shown in larger type and the details line is left out. In Amateur, the
+channel name also grows to the size Commercial uses. The zone and the call lines keep their size, so on a Commercial
+channel that shows no talk target, Home looks the same.
 
 During a DMR call, two lines at the bottom of the channel panel show who is calling (the talker alias when the radio
 has it and **Settings > Call settings > Show talker alias** is on, else the contact's name or the ID) and the

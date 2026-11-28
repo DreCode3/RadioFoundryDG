@@ -100,9 +100,9 @@ first two with two large lines and keeps the rest in fixed places.
   while transmitting, or what needs attention when idle (a refused PTT's reason, No TX frequency). They keep their
   place, so nothing above them moves when a call comes in: the main line stays where the eye left it.
 - **Dual watch** keeps its two-pane view inside Home's frame, with the calls heard under the panes as the original look
-  lists them: the newest two where the full layout has room (three in Commercial on the 220 x 310 screen), the newest
-  one in the compact layout. The panes' padding and the gap between them give way for those lines. A caller coming in
-  is named in their pane in both profiles. With two receivers the compact line says "A and B receiving". Trunked and single-frequency repeater channels keep
+  lists them: the newest two where the full layout has room (three in Commercial on the 220 x 310 screen) and on the
+  210 x 176 compact screen, the newest one on 160 x 128 and 158 x 127. The panes' padding and the gap between them give
+  way for those lines. A caller coming in is named in their pane in both profiles. With two receivers the compact line says "A and B receiving". Trunked and single-frequency repeater channels keep
   their own operating views under the same strip and bar, since they show states (the control channel, the grant) a
   channel Home has no place for.
 
@@ -170,10 +170,11 @@ its own Colors, Highlight color and Filled status bar settings, which the panels
 
 ## 9. Large text
 
-Large text works in both layouts (P10). It keeps the zone, the channel name and the talk target, larger, and leaves
-out the details row. Throughout the look no text is smaller than 8x16: a label that doesn't fit takes a shorter word
-or is shortened at its end, never a smaller font (P5). A user who needs Large text gets bigger text on Home without
-losing anything the look already made legible elsewhere.
+Large text works in both layouts (P10). It draws the talk target larger and leaves out the details row, and Amateur's
+channel name takes the size Commercial already uses. The zone and the call lines keep their size, so a Commercial
+channel that shows no talk target looks the same with it on. Throughout the look no text is smaller than 8x16: a label
+that doesn't fit takes a shorter word or is shortened at its end, never a smaller font (P5). So Large text acts only
+on Home; the rest of the look is legible without it.
 
 ## 10. Small screens: the compact layout
 
