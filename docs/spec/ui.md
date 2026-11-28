@@ -720,8 +720,9 @@ worst-case screens at every geometry, with ordinary and worst-case content. `gfx
 every text, fill and clear with its rectangle; the check fails on a text outside the safe area or cut by its clip box,
 overlapping texts, words with no space between them, a box over part of a text, an overlay cutting a line in half, an
 invisible text (its cells one color after it is drawn), and a middle ellipsis with ordinary content
-(`docs/ux/wireframes/README.md`). On color displays it runs in every theme. `RFOUNDRY_LAYOUT_SHOTS=DIR` saves every screen
-checked.
+(`docs/ux/wireframes/README.md`). On color displays it runs in every theme, as the gallery's pages do (its night pass
+also sets Day/Night, so panels draws its Night palette), and fails a class whose night pass draws the default
+palette's frame. `RFOUNDRY_LAYOUT_SHOTS=DIR` saves every screen checked.
 
 HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences on the radio over the debug link.
 

@@ -451,6 +451,15 @@ class PrototypeTest(unittest.TestCase):
             self.assertEqual(self.render_frame(light)[y][x * 3:x * 3 + 3], b"\xff\xff\xff")
         self.assertEqual(self.render_frame("ok 8 1 ok row:Original ok long:back")[130][750:753], b"\x00\x00\x00")
 
+    def test_theme_switch_applies_night_again(self):
+        # Day/Night belongs to panels. Night saved, then Original and back to Panels through Settings > Display > Theme:
+        # the switch applies it again, so Home is the Night frame a radio started in Night draws, not the Day one
+        night = self.render_frame("daynight:night")
+        self.assertNotEqual(night, self.render_frame(""))
+        self.assertEqual(self.render_frame("daynight:night ok 8 1 expect:focus=Theme ok row:Original ok "
+                                           "expect:shows=Original ok row:Panels ok long:back expect:screen=home"),
+                         night)
+
     def test_find_lists_settings_before_radio_info(self):
         # Find's three settings rows: "GPS" lists GPS clock, GPS and Answer GPS requests, Radio info's GPS value
         # after them and so left out

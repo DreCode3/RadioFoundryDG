@@ -361,6 +361,25 @@ static void layout_fit_hook(const char *src, const char *out)
 	}
 }
 
+// The script's start that draws a screen in one of Settings > Display's themes (sim_themes), the gallery's and the
+// layout check's: its Colors, and for night also Day/Night, so a theme with Day and Night palettes instead of the color
+// themes (the panels theme) draws its Night one there; the others ignore it
+static void theme_prefix(char *out, size_t len, const char *v)
+{
+	bool night = CONFIG_UI_THEME_PANELS && strcmp(v, "night") == 0;
+	snprintf(out, len, "theme:%s %s", v, night ? "daynight:night " : "");
+}
+
+// The frame as a number, to tell two frames apart
+static uint32_t frame_hash(void)
+{
+	uint32_t h = 2166136261u;
+	for (int y = 0; y < gfx_height(); y++)
+		for (int x = 0; x < gfx_width(); x++)
+			h = (h ^ (uint32_t)gfx_get_pixel(x, y)) * 16777619u;
+	return h;
+}
+
 static int run_layout(const char *only)
 {
 	char err[256], found[SIM_LAYOUT_MAX][160];
@@ -380,6 +399,7 @@ static int run_layout(const char *only)
 			problems++;
 		}
 		// Every theme on color displays (Settings > Display): a text in its background's color shows up only in one
+		uint32_t day_hash = 0;
 		for (int th = 0; th < (sim_geoms[g].bpp == 1 ? 1 : SIM_THEME_COUNT); th++)
 		for (int pass = 0; pass < 4; pass++) {
 			size_t n = pass < 2 ? sizeof gallery / sizeof gallery[0] : pass == 2 ?
@@ -388,8 +408,9 @@ static int run_layout(const char *only)
 				char name[96], script[1024];
 				snprintf(name, sizeof name, "%s%s%s", th ? sim_themes[th] : "", th ? " " : "",
 					 pass < 2 ? gallery[i].name : pass == 2 ? audit_extra[i].name : worst_screens[i].name);
-				snprintf(script, sizeof script, "%s%s%s", th ? "theme:" : "", th ? sim_themes[th] : "",
-					 th ? " " : "");
+				script[0] = 0;
+				if (th)
+					theme_prefix(script, sizeof script, sim_themes[th]);
 				size_t sl = strlen(script);
 				snprintf(script + sl, sizeof script - sl, "%s", pass < 2 ? gallery[i].script : pass == 2 ?
 					 audit_extra[i].script : worst_screens[i].script);
@@ -411,6 +432,17 @@ static int run_layout(const char *only)
 					continue;
 				}
 				screens++;
+				// Night draws in its own palette, in a theme with color themes and in one with Day and Night palettes
+				// (panels, whose light and high contrast pages repeat Day): its first screen isn't the default's frame
+				if (pass == 0 && i == 0) {
+					if (th == 0) {
+						day_hash = frame_hash();
+					} else if (strcmp(sim_themes[th], "night") == 0 && frame_hash() == day_hash) {
+						printf("%-10s %-20s drawn in the default palette, not in %s\n", sim_geoms[g].name, name,
+						       sim_themes[th]);
+						problems++;
+					}
+				}
 				if (shots != NULL) {	// RFOUNDRY_LAYOUT_SHOTS=DIR: every screen checked, as DIR/<geom>/<name>.png
 					char path[512];
 					snprintf(path, sizeof path, "%s/%s", shots, sim_geoms[g].name);
@@ -596,10 +628,12 @@ static bool gallery_shot(size_t i, int c, const sim_geom_t *g, char *name, size_
 	} else {
 		const char *v = theme ? sim_themes[c - gal_ncolors] : gal_colors[c - 1];
 		snprintf(name, nlen, "%s__%s", gallery[i].name, v);
-		// The night page also sets Day/Night to Night: a theme with Day and Night palettes instead of the color
-		// themes (the panels theme) draws its Night one there, the others ignore it
-		bool night = CONFIG_UI_THEME_PANELS && theme && strcmp(v, "night") == 0;
-		snprintf(script, slen, "%s:%s %s%s", theme ? "theme" : "color", v, night ? "daynight:night " : "",
+		size_t sl = 0;
+		if (theme) {
+			theme_prefix(script, slen, v);	// the night page also sets Day/Night
+			sl = strlen(script);
+		}
+		snprintf(script + sl, slen - sl, "%s%s%s%s", theme ? "" : "color:", theme ? "" : v, theme ? "" : " ",
 			 gallery[i].script);
 	}
 	return true;
