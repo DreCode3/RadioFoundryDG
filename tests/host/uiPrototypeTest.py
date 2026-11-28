@@ -430,6 +430,17 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("gps:fix ok 8 1" + want + " expect:shows=Day/Night", geometry)
                 self.run_script("gps:fix 4 7 7 expect:screen=find" + want, geometry)
 
+    def test_theme_switch_returns_to_the_theme_row(self):
+        # Picking the other look changes the appearance rows above Theme in Settings > Display: the list comes back on
+        # the Theme row itself, both ways, so the next OK opens Theme again and changes no other setting (Large text
+        # follows Theme on the compact layout)
+        for geometry in ("160x128-panels", "160x128iL2T1-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5",
+                         "160x128"):
+            with self.subTest(geometry=geometry):
+                self.run_script("ok 8 1 row:Theme ok row:Original ok expect:screen=group expect:focus=Theme "
+                                "ok expect:screen=pick row:Panels ok expect:screen=group expect:focus=Theme "
+                                "ok expect:screen=pick back expect:focus=Theme", geometry)
+
     def test_compact_confirmations_show_their_whole_text_first(self):
         # A confirmation whose text doesn't fit whole above its choices (the compact layout's 8x16 rows) shows it on
         # pages of its own first; OK turns a page, then from the last one shows the choices (decided Nov 28), so

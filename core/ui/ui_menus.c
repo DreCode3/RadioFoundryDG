@@ -8431,8 +8431,17 @@ static void pick_select(uint16_t i, bool hold)
 	(void)hold;
 	const set_item_t *s = pick_item();
 	uint8_t k = s != NULL ? pick_value(s, i) : 0;
-	if (s != NULL && k < s->n && set_store(s, s->values[k]))
+	if (s != NULL && k < s->n && set_store(s, s->values[k])) {
 		ui_pop();
+#if UI_THEME_SELECT
+		// Back on the row picked from, found by what it is: another theme has other appearance rows above it, so the
+		// position it had may now be another setting's
+		uint8_t g = (uint8_t)ui_frame()->arg;
+		for (uint16_t r = 0; set_nth(g, r) != NULL; r++)
+			if (set_nth(g, r) == s)
+				ui_frame()->focus = r;
+#endif
+	}
 }
 
 static const char *pick_title(void)
