@@ -818,6 +818,22 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script(offer + "msg:9991234,Hi queued:1 ok expect:depth=2 expect:zs_imports=0 "
                                 "wait:9000 ok expect:zs_imports=1", geometry)
 
+    def test_longest_offer_text_is_whole(self):
+        # An offer's text with the longest names and counts (two 16-character names, an 8-digit ID, 80 channels, both
+        # counts) is 137 bytes in English and 146 in Spanish: all of it reaches the screen, to its last word, on the
+        # pages the panels theme reads it on in every class (the full layouts page it too: it doesn't fit above the
+        # choices)
+        ends = (("en", SIM, "set_up"), ("es", SIM, "configurar"), ("it", SIM.with_name("uiSimIt"), "configurato"),
+                ("fr", SIM.with_name("uiSimFr"), "configur"), ("zh", SIM_ZH, "设置"))
+        for lang, binary, end in ends:
+            for geometry in ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5"):
+                with self.subTest(lang=lang, geometry=geometry):
+                    if lang == "zh" and geometry in (GEOMETRY, "240x320i10x5"):
+                        script = "zoneoffer:9991234,long ctx expect:confirmpage=0"  # it fits above the choices
+                    else:
+                        script = "zoneoffer:9991234,long ctx expect:confirmpage=1 " + "down " * 12
+                    self.run_sim(binary, lang, geometry, script + " expect:shows=" + end)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"

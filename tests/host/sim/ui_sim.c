@@ -45,6 +45,8 @@
 //   msg:<src>,<text>    a text message arrives (_ = space); alert:<src>; emergency:<src>; privcall:<src>
 //                       (each also <src>,<name>: the station's name, _ = space, for one not in the contacts)
 //   zoneoffer:<src>[,c] another radio offers its zone "Club net" (,c: one channel); the import and sends always work
+//   zoneoffer:<src>,long   the same with the longest text an offer can have: 16-character zone and sender names, an
+//                       8-digit ID, 80 channels, 20 not in band and 20 trunked ones unavailable
 //   zoneexpire          the offer is gone (not opened in time)
 //   zoneswap:<src>[,same]  the offer waiting is replaced by a newer one from src with no tick, so nothing is drawn
 //                       before the next key; ,same keeps its serial, only its text changes
@@ -2016,6 +2018,7 @@ void ui_svc_boot_text(char line1[17], char line2[17])
 // radio hasn't set up
 static struct {
 	bool pending, channel;
+	bool longest;			// zoneoffer:<src>,long: the longest names and counts
 	uint32_t src, serial;
 	unsigned sends, imports;
 	unsigned reads;			// ui_svc_zone_offer calls (zsreads, expect:zs_reads)
@@ -2059,6 +2062,14 @@ bool ui_svc_zone_offer(ui_zone_offer_t *out)
 	out->unavailable = zs_sim.channel ? 0 : 1;
 	strcpy(out->name, zs_sim.channel ? "Club rpt" : "Club net");
 	strcpy(out->from, contact_name(zs_sim.src, false));
+	if (zs_sim.longest) {
+		out->src = 16777215u;
+		out->channels = 80;
+		out->in_band = 60;
+		out->unavailable = 20;
+		strcpy(out->name, "Mountain club 16");
+		strcpy(out->from, "Q1LONG Maximilia");
+	}
 	return true;
 }
 void ui_svc_zone_offer_open(uint32_t which) { (void)which; }
@@ -4326,6 +4337,7 @@ static bool run_token(char *t, char *err, size_t len)
 		memset(&ev, 0, sizeof ev);
 		zs_sim.pending = true;
 		zs_sim.channel = strstr(arg, ",c") != NULL;
+		zs_sim.longest = strstr(arg, ",long") != NULL;
 		zs_sim.src = (uint32_t)atoi(arg);
 		zs_sim.serial++;
 		ev.kind = UI_EV_ZONE_OFFER;

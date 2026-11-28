@@ -1958,7 +1958,10 @@ static const ui_scr_def_t share_to_screen = {
 
 // --- An offer from another radio ---
 static ui_zone_offer_t offer;	// read on each pass: it may go (imported, rejected, expired)
-static uint32_t offer_read;	// the offer whose text was last drawn: Import and Reject take only that one
+// The offer offer_body last read (0: none waited): at a draw, and where the panels theme checks the confirmation as it
+// opens or before a key. Import and Reject take only that one; that its text and choices were also drawn before the key
+// is the confirmation's own rule (ui_app.c: drawn first, in every theme)
+static uint32_t offer_read;
 static uint32_t offer_chosen;	// the offer whose Import opened Add to zone: a newer one is read before it is taken
 
 static bool offer_get(void)
@@ -2038,10 +2041,11 @@ static void offer_select(uint16_t i, bool hold)
 }
 
 // "Zone Club, 24 channels, from Joe 9991234" and how many can't be received here. The one read of the offer a draw
-// makes: its rows (offer_count, offer_item) and its serial are this read's
+// makes: its rows (offer_count, offer_item) and its serial are this read's. Room for the longest text whole: two
+// 16-character names, an 8-digit ID and both counts make 137 bytes in English and 146 in the longest catalog (Spanish)
 static const char *offer_body(void)
 {
-	static char body[128];
+	static char body[192];
 	sbuf_t b;
 	sb_init(&b, body, sizeof body);
 	bool waiting = offer_get();
