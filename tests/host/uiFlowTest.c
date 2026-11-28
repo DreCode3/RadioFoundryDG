@@ -1797,44 +1797,51 @@ static bool display_flow(const flow_t *f)
 // one OK before the choices (decided Nov 28). Each flow's script is its budget's presses, with "%s" where the
 // confirmation opens; there the run puts the OKs of its pages, stated here for each compact class, each checked to be
 // on a page (confirmpage=1) before it and the choices after the last (confirmpage=0), and the presses must be the budget
-// plus those exactly. Each flow's expect checks its outcome in both looks (a write, a send, an import, a reset). The
-// full layouts and the original look have no pages: the budget as it is
+// plus those exactly. After the last page the choices are drawn: the first is shown and has the focus, so OK acts on a
+// choice the user sees. Each flow's expect checks its outcome in both looks (a write, a send, an import, a reset), and
+// where two answers leave the same state (Use anyway and Cancel both write nothing yet) its follow-up tells them apart
+// by what the next step does, outside the counted presses. The full layouts and the original look have no pages: the
+// budget as it is
 typedef struct {
 	flow_t f;
 	uint8_t pages[5];	// on compact_geoms[], in the panels look
 	bool first_look;	// at start-up (the crash report's question): only in the look the class starts in
+	const char *choice;	// the first choice's label ('_' a space), shown and focused after the last page
+	const char *then;	// a follow-up after the counted presses and their checks (NULL: none)
 } confirm_flow_t;
 static const char *const compact_geoms[5] = { "220x176iR10-panels", "220x176", "160x128-panels", "160x128",
 	"160x128iL2T1-panels" };
 static const confirm_flow_t confirm_flows[] = {
 	{ { "20 foreign codeplug: Start new saves", "foreign quick 2 long:ok", "%sdown ok", "writes=1 toast=New_codeplug",
-	    2, true }, { 0, 0, 1, 1, 2 }, false },
+	    2, true }, { 0, 0, 1, 1, 2 }, false, "Cancel", NULL },
+	// Use anyway: the next change is written without the question (Cancel would ask it again)
 	{ { "20 foreign codeplug: Use anyway keeps it", "foreign quick 2 long:ok", "%sdown down ok",
-	    "writes=0 toast=Old_codeplug_kept", 3, false }, { 0, 0, 1, 1, 2 }, false },
+	    "writes=0 toast=Old_codeplug_kept", 3, false }, { 0, 0, 1, 1, 2 }, false, "Cancel",
+	  "long:ok expect:screen=quick expect:writes=1" },
 	{ { "20 foreign codeplug: Cancel saves nothing", "foreign quick 2 long:ok", "%sok", "writes=0 toast=Not_saved", 1,
-	    false }, { 0, 0, 1, 1, 2 }, false },
+	    false }, { 0, 0, 1, 1, 2 }, false, "Cancel", "long:ok expect:screen=codeplug-foreign expect:writes=0" },
 	{ { "C crash: send from the prompt", "crash:ask wait:2500", "%sok", "screen=home crash_sends=1", 1, false },
-	  { 0, 0, 1, 1, 1 }, true },
+	  { 0, 0, 1, 1, 1 }, true, "Send_report", NULL },
 	{ { "C crash: not now from the prompt", "crash:ask wait:2500", "%sdown ok",
-	    "screen=home crash_sends=0 crash_seen=1", 2, false }, { 0, 0, 1, 1, 1 }, true },
+	    "screen=home crash_sends=0 crash_seen=1", 2, false }, { 0, 0, 1, 1, 1 }, true, "Send_report", NULL },
 #if CONFIG_ZONE_SHARE
 	{ { "zone import result names trunked channels", "zoneoffer:9991234 ctx", "%s1", "shows=trunked zs_imports=1", 1,
-	    false }, { 1, 1, 2, 2, 2 }, false },
+	    false }, { 1, 1, 2, 2, 2 }, false, "Import", NULL },
 #endif
 	{ { "Factory reset: No, keep settings", "ok 8 9 up ok", "%sok", "screen=group factoryreset=0", 1, false },
-	  { 0, 0, 1, 1, 1 }, false },
+	  { 0, 0, 1, 1, 1 }, false, "No,_keep_settings", NULL },
 	{ { "Factory reset: Yes, reset", "ok 8 9 up ok", "%sdown ok", "screen=home factoryreset=1", 2, false },
-	  { 0, 0, 1, 1, 1 }, false },
+	  { 0, 0, 1, 1, 1 }, false, "No,_keep_settings", NULL },
 #if CONFIG_CHANNEL_EDIT
 	{ { "21 discard goes back to Channels", "ok 8 9 ok ok down down down down down down down down ok back",
-	    "%sdown ok", "screen=channels", 2, false }, { 0, 0, 0, 0, 1 }, false },
+	    "%sdown ok", "screen=channels", 2, false }, { 0, 0, 0, 0, 1 }, false, "No,_keep_editing", NULL },
 #endif
 #if CONFIG_ZONE_EDIT
 	{ { "26 delete: No keeps it", "ok 4 ctx up up up up ok " ZO_DELETE_KEY, "%sok", "screen=zoneedit writes=0", 1,
-	    false }, { 0, 0, 1, 1, 1 }, false },
+	    false }, { 0, 0, 1, 1, 1 }, false, "No,_keep_it", NULL },
 	{ { "26 delete a zone ahead of the zone in use: the radio follows", "ok 4 down down ok",
 	    "ok 4 up ctx up ok " ZO_DELETE_KEY " %sdown ok", "screen=zones count=4 zone=1 writes=1 toast=Deleted_Simplex",
-	    9, true }, { 0, 0, 0, 0, 0 }, false },
+	    9, true }, { 0, 0, 0, 0, 0 }, false, "No,_keep_it", NULL },
 #endif
 };
 
@@ -1850,10 +1857,11 @@ static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool pan
 	for (int k = 0; k < 5; k++)
 		if (panels && strcmp(geom, compact_geoms[k]) == 0)
 			pages = c->pages[k];
-	char oks[160] = "", script[256], name[96];
+	char oks[224] = "", script[320], name[96];
 	for (int k = 0; k < pages; k++)
 		strcat(oks, "expect:confirmpage=1 ok ");
-	strcat(oks, "expect:confirmpage=0 ");
+	snprintf(oks + strlen(oks), sizeof oks - strlen(oks), "expect:confirmpage=0 expect:shows=%s expect:focus=%s ",
+		 c->choice, c->choice);
 	snprintf(script, sizeof script, c->f.script, oks);
 	snprintf(name, sizeof name, "%s, %d page%s", c->f.name, pages, pages == 1 ? "" : "s");
 	flow_t f = c->f;
@@ -1864,6 +1872,11 @@ static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool pan
 	run_flow(&f, g, SIM_MAP_K, mapname);
 	if (fails == before && sim_presses() != f.budget) {
 		printf("FAIL %s [%s]: %d presses, exactly %d with the pages\n", f.name, mapname, sim_presses(), f.budget);
+		fails++;
+	}
+	char err[300];
+	if (fails == before && c->then != NULL && !sim_run(c->then, err, sizeof err)) {
+		printf("FAIL %s [%s] then: %s\n", f.name, mapname, err);
 		fails++;
 	}
 }
