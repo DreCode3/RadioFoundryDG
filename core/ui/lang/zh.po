@@ -190,6 +190,11 @@ msgid "Private call"
 msgstr "个呼"
 
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+msgctxt "CALL_VALUE_PRIVATE_TO"
+msgid "Private to "
+msgstr "个呼至 "
+
+#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
 msgid "No TX frequency"
 msgstr "无发射频率"
@@ -790,6 +795,11 @@ msgid "No match: Back deletes a key"
 msgstr "无匹配：返回删一位"
 
 #: core/ui/ui_app.c
+msgctxt "HOME_TOAST_KEY_NOT_USED"
+msgid "Not used here"
+msgstr "此处未使用"
+
+#: core/ui/ui_app.c
 msgctxt "SET_TOAST_RX_PAST_BANDS"
 msgid "Receive only. Sensitivity not rated"
 msgstr "仅接收。灵敏度未标定"
@@ -858,11 +868,6 @@ msgstr "音量：请用旋钮"
 msgctxt "WHY_VOICE_PROMPTS_NOT_IN_BUILD"
 msgid "Voice prompts: not in this build"
 msgstr "语音提示：本版本无"
-
-#: core/ui/ui_app.c
-msgctxt "HOME_TOAST_KEY_NOT_USED"
-msgid "Not used here"
-msgstr "此处未使用"
 
 #: core/ui/ui_app.c
 msgctxt "AUTOOFF_BANNER_IN_1_MIN"
@@ -1620,6 +1625,16 @@ msgid "No signal"
 msgstr "无信号"
 
 #: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LAT"
+msgid "Lat"
+msgstr "纬度"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LON"
+msgid "Lon"
+msgstr "经度"
+
+#: core/ui/ui_gps.c
 msgctxt "GPS_BODY_USED"
 msgid " used, "
 msgstr " 已用， "
@@ -1633,16 +1648,6 @@ msgstr " 可见"
 msgctxt "GPS_LABEL_SATS"
 msgid "Sats"
 msgstr "卫星"
-
-#: core/ui/ui_gps.c
-msgctxt "GPS_LABEL_LAT"
-msgid "Lat"
-msgstr "纬度"
-
-#: core/ui/ui_gps.c
-msgctxt "GPS_LABEL_LON"
-msgid "Lon"
-msgstr "经度"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_LABEL_ALT"
@@ -3990,6 +3995,11 @@ msgid "Speaker + air"
 msgstr "扬声器+空中"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LANGUAGE"
+msgid "Language"
+msgstr "语言"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_THEME"
 msgid "Theme"
 msgstr "主题"
@@ -4038,11 +4048,6 @@ msgstr "大字体"
 msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "提示行"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_LANGUAGE"
-msgid "Language"
-msgstr "语言"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_AUTO_POWER_OFF"
@@ -5210,11 +5215,6 @@ msgid "Private to you"
 msgstr "发给你的个呼"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_VALUE_PRIVATE_TO"
-msgid "Private to "
-msgstr "个呼至 "
-
-#: core/ui/ui_screens.c
 msgctxt "HOME_STATE_SFR_SENDING_ID"
 msgid "Sending ID"
 msgstr "正在发送 ID"
@@ -5370,11 +5370,6 @@ msgid ", category B only"
 msgstr "，仅 B 类"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_BODY_PRIVATE_ID"
-msgid "Private "
-msgstr "个呼 "
-
-#: core/ui/ui_screens.c
 msgctxt "STATE_TALKING"
 msgid "TALKING"
 msgstr "通话中"
@@ -5398,6 +5393,11 @@ msgstr "已准许"
 msgctxt "CALL_STATE_ENDING"
 msgid "ENDING"
 msgstr "结束中"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_BODY_PRIVATE_ID"
+msgid "Private "
+msgstr "个呼 "
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_BODY_TO_PRIVATE"

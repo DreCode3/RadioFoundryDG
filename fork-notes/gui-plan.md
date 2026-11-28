@@ -63,7 +63,7 @@ Settings (Settings > group > item, never deeper):
 
 | # | Group | Contents |
 |---|---|---|
-| 1 | Display | Theme (builds with more than one theme; first row), the active theme's rows (reference: Colors, Highlight color, Filled status bar; panels: Display profile (Commercial / Amateur), Day/Night, GPS clock), Brightness, Backlight, Large text, Hint row, Talkgroup name first, Language, Battery saver, Auto power off, Low battery warning |
+| 1 | Display | Language and Theme (builds with more than one theme that fits; Language above Theme, decided Nov 28), the active theme's rows (reference: Colors, Highlight color, Filled status bar; panels: Display profile (Commercial / Amateur), Day/Night, GPS clock), Brightness, Backlight, Large text, Hint row, Talkgroup name first, Language, Battery saver, Auto power off, Low battery warning |
 | 2 | Tones & alerts | Tone volume, Key tones, Voice prompts, Vibrate; sub-pages Alert tones (the on/off tones) and Signaling tones |
 | 3 | Audio | Mic gain, Mic AGC, Mic noise reduction |
 | 4 | Call settings | Reply window, TX timeout, Show talker alias, DMR monitor at start, Answer radio checks, Answer call alerts, Message format, Accept zone shares |
