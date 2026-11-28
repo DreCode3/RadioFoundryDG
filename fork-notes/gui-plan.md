@@ -609,7 +609,9 @@ resources spent on diminishing returns):
      switched and native) match `a259dc8d`, panels' full layouts too except the portrait refused line (now whole); gallery
      unchanged. Host suite (host-cc) passes, `uiSim --layout` 0 problems, 271 ellipses as at `d4fd26f3`. GD-88 803,172 B,
      ui 1,664 deepest, 204 free; MD-380 ui 1,548, 308 free; DM-1701 711,064 B (711,128 at `d4fd26f3`: catalogs -63 B, the
-     call screen back to before the short forms -28 B, the Add to zone check +32 B text and 4 B RAM; no panels symbol).
+     call screen back to before the short forms -28 B, the Add to zone check +16 B linked text and +8 B main RAM, measured
+     with it added first and removed last (Codex R4-08; its serial variable alone is 4 B, the rest alignment and the
+     LTO link); no panels symbol).
      Logged: the long DMR reason after the caller on 220 x 310 is cut at its end in Italian and Spanish, as before the
      short forms (the decided "as before").
 
@@ -618,6 +620,19 @@ resources spent on diminishing returns):
    - Decided Nov 28 (user), the checks from here: fix everything in one round; then Claude's own check plus an adversarial
      verification by a Fable 5.2 subagent, with remediation, repeated until both agree everything is correct; then a
      Codex verification; then the one full CI.
+   - Narrow-check fix round (`cffae110`..`60038f41`): the confirmation's reading, choices and offer are its screen's
+     (`confirm_level`), and Import, Reject and Add to zone pass the serial of the offer drawn, refused where it no longer
+     waits, in both looks (R3-01); fresh choices wait for their first uncovered frame, also where the text fits (R3-02);
+     a draw reads the offer once and draws its page or rows from that read, a key only its serial (R4-01, R4-05); the
+     exact-count flows check a drawn, focused choice and Use anyway's next change (R4-02); a refused PTT on the full
+     layouts in 8x16 before both lines (R4-03); the short reasons only on drawables at most 160 px wide (R3-05); the
+     simulator's PTT refusals in the radio core's order (R4-04); the PR plan places `fee50840` and this round (R4-06);
+     the post separates the shipped tests from the checks run by hand and calls the stack headroom measured (R4-07); the
+     Add to zone cost above (R4-08). Each code change has a test that fails without it. `cc.sh` against `rf-base-step8`:
+     162 differ, the same set as `ae990310` (0 of 2,939 differ between the two); gallery unchanged. Host suite (host-cc)
+     passes, `uiPrototypeTest.py` passes, `uiSim --layout` 0 problems, 271 ellipses. GD-88 803,376 B, ui 1,664 deepest,
+     204 free; MD-380 ui 1,548, 308 free; DM-1701 711,144 B (+80 against `ae990310`: the offer functions +72 B text with
+     their LTO neighbors, `offer_read` 4 B BSS within the alignment; no panels symbol).
 
 ## Planned, not now
 

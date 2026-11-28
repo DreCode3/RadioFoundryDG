@@ -288,8 +288,8 @@ Translations: none in 9a to 9c; 9d none.
 
 ### Where the review fixes go (`ae986483`..HEAD)
 
-The three review rounds' commits (Codex at `59f54ac8`, its re-review and QA at `20a8bce1`, its final check at
-`d4fd26f3`) are re-cut with the PR whose
+The four review rounds' commits (Codex at `59f54ac8`, its re-review and QA at `20a8bce1`, its final check at
+`d4fd26f3`, its narrow check at `ae990310`) are re-cut with the PR whose
 code they fix. A commit that spans two PRs is split by file area as the rest of the re-cut is; its test goes with the
 code it checks. The `fork-notes:` commits stay fork-only.
 
@@ -326,6 +326,13 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `b34e07bb` | A private call keeps the target's name on the 160 px classes (the type whole, the target cut) | 8 |
 | `3929d72d` | The Theme focus repair only after a theme change, in one pass (`UI_SET_TRACE`, `setchecks` in `run-ui`) | 7 |
 | `9a6e156e` | Panels' refresh tick reuses the tick's GPS power read (`powerreads=200` in `run-ui`) | 7 |
+| `fee50840` | The confirmation's measure and check in frames of their own, off `ui_push`'s (the UI task's deepest path): goes with `f2209888`; without it the GD-88 UI keeps 120 B instead of 204 B, so PR 8's cut is stack-checked on the GD-88 and the MD-380 (308 B) before it goes up | 8 |
+| `cffae110` | The simulator refuses PTT in the radio core's order (SFR, RX only, then DMR and NXDN without the codec; `pttrefuse`, `txdeny=`) | 7 |
+| `22860052` | A refused PTT on the full layouts in 8x16 before both lines (`panels.c`, the portrait cases in `uiPrototypeTest.py`) | 7 |
+| `c5a8a899` | The reason short forms only on drawables at most 160 px wide (`uiPrototypeTest.py` with a hand-set inset) | 8 |
+| `8b05e0fc`, `07f97e68`, `f9c7a60d` | A confirmation's draw reads its offer once (`list_draw_body`, `ui_svc_zone_offer_serial`, `zonegone:`, `zsreads:`); fresh choices wait for their first frame (`queuedopen:`); the reading is its screen's (`confirm_level`) and an action takes the offer drawn (`offer_read`, both looks): with `f2209888` | 8 |
+| `fe7e79d9` | `uiFlowTestPanels`' confirmation flows check a drawn, focused choice and Use anyway's next change | 8 |
+| `60038f41` | ui.md's confirmations and zone-share.md's offer actions, with the code above | 8 |
 
 ## Side PRs that came up
 

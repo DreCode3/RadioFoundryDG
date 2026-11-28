@@ -119,7 +119,7 @@ against the code it replaced.
 | Panels theme | Done: full layout (310 x 240 and 220 x 310), compact layout (158 x 127 to 210 x 176), 23 icons drawn from first principles by a generator script, Day and Night. Dual watch's calls heard under the panes as many as fit (2 on 310 x 240; 3 in Commercial and 2 in Amateur on 220 x 310; 2 on 210 x 176; 1 on 160 px), drawn by the shared dual watch code, and Commercial names a caller coming in |
 | Gallery | Five classes in panels, 189 screens each: `320x240iR10-panels` (the GD-88 look as the radio draws it; before the dual watch change, each of its frames with a counterpart in my frozen reference renders, 165 of 189, was pixel-identical to it), `240x320i10x5` (220 x 310) and the compact `160x128-panels`, `160x128iL2T1-panels` (158 x 127) and `220x176iR10-panels`. Their night pages draw the Night palette |
 | Text that fits | Text alternates (`{long|short}`) for narrow screens, whole-word short forms in English, Spanish, Italian, French and Chinese, never a font under 8x16 in panels |
-| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly) |
+| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly, then that its first choice is drawn and focused; the crash report's start-up question runs only in the look a class starts in) |
 | CI | `tools/ci.sh` on every board at `e5104c5e` (Nov 27): all 802 firmware configurations built with zero warnings. The board registry check failed on a comment that named radios; `cee9bbcd` fixed it, and the checks step re-run at `43ffb323` passed. After the dual watch work, ci.sh for the four panels boards (GD-88, DM-32UV, MD-380, DB25-D) at `5ee4d927`: 360 configurations and the checks, passed. The fork's pixel-baseline scripts (not in upstream) compared 2,939 rendered frames with 0 unintended changes; upstream's equivalent is the gallery diff and `uiSim --layout` |
 | Not done | HIL and on-air checks of the new UI; native-speaker review of the French, Italian, Spanish and Chinese wording |
 
@@ -169,8 +169,18 @@ outcome (Factory reset included).
 - **A third, narrow check** at `d4fd26f3` found ten more: a newer zone offer could take over the compact choices
   unread, two queued OK presses could send the crash report before its choices were drawn, a long contact's name
   disappeared from a private call on the 160 pixel screens, the exact confirmation counts were checked against
-  themselves, the reasons' short forms changed the original look, and smaller items. Each is fixed with a test that
-  fails without the fix.
+  themselves, the reasons' short forms changed the original look, and smaller items. Each code fix comes with a test
+  in the shipped suite that fails without it; the documentation and PR-plan fixes were checked by hand.
+- **A fourth, narrow check** at `ae990310` found that a newer offer could still be imported unread by going back to
+  an earlier offer screen, that a question fitting above its choices could take a queued key before its first frame,
+  that a redraw could read the offer twice, a refused PTT cut on the portrait layout, short reasons on a 196 pixel
+  screen, a simulator rule that disagreed with the radio, and gaps in the tests. The confirmation's state now belongs
+  to the screen it was read on, an action takes the offer whose text was drawn, fresh choices wait for their first
+  frame, a draw reads the offer once, and the exact-count flows check that a choice is drawn and that Use anyway
+  differs from Cancel. Each code fix has a test in the shipped suite that fails without it. The pixel comparison with
+  the step 8 baseline and the per-symbol size comparison are checks I run by hand beside the suite. The UI task's stack
+  headroom (GD-88 204 B, MD-380 308 B) is measured with the stack check each round, not enforced: the check fails only
+  below the board's configured margin.
 - **The docs and this post.** "3x3 Menu" now says what is shared (the numbered order) and what panels draws (the grid);
   the switch-off cost names the language-table bytes; the proposed PR series gives the key function that lets a Home
   key open Quick settings its own PR, before the menu tree that uses it; and the Chinese settings page, the compact
