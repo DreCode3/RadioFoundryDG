@@ -97,8 +97,9 @@ first two with two large lines and keeps the rest in fixed places.
   the same in both looks.
 - **Call lines that keep their place.** Two lines under a rule at the foot of the channel pane show the caller (the
   talker alias, the contact's name or the ID) and the talkgroup during a call, a P25 or NXDN caller and talkgroup or
-  why the call isn't played ("Encrypted: not played"), what is happening while transmitting (WAITING, ADMITTED and
-  ENDING on DMR, the DTMF digits sent on FM, else where PTT talks to, "Private call" where the target line already
+  why the call isn't played ("Encrypted: not played", also for a DMR call it has no key for), what is happening while
+  transmitting (SENDING for data, WAITING, ADMITTED and ENDING on DMR, the DTMF digits sent on FM, else where PTT
+  talks to, "Private call" where the target line already
   names the contact) with the time left, or what needs attention when idle (a refused PTT's reason, No TX frequency).
   They say what the original look's call screen and activity row say, in the same words. They keep their place, so
   nothing above them moves when a call comes in: the main line stays where the eye left it.
@@ -219,9 +220,10 @@ On a display under 220 pixels wide or under 200 high (down to 158 x 127) the pan
 ## 11. What the look does not change
 
 The task flows, press budgets and the crawler's rules (`uiFlowTest`, [usability-tests.md](usability-tests.md)) are
-the same in both looks, because the look changes no key and no menu. Where a radio offers both looks, Language comes
-above the Theme row in Settings > Display, so the theme's rows don't push it past its budget; `uiFlowTestPanels` runs
-the Display flows with the panels look. Find, the back stack, banners, the talk target's
+the same in both looks, because the look changes no key and no menu. Settings > Display puts the look's own rows
+first, then Brightness and Backlight, then Language and the Theme row where a radio offers both looks, so every flow
+through it stays within its budget in either look; `uiFlowTestPanels` runs the Display flows in both looks on every
+color display class. Find, the back stack, banners, the talk target's
 lifetimes, temporary changes and their dot, and every setting behave as in the reference look. A radio offers the
 panels look where its display can draw it, as the default or as a choice in Settings > Display > Theme
 ([feature-matrix.md](../feature-matrix.md)).

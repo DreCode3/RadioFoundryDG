@@ -807,7 +807,7 @@ The rules that keep the boundary:
 
 - A theme never adds, removes or reorders a menu entry, never changes what a key does and never hides a feature. The
   task flows and press budgets (`uiFlowTest`) hold for every theme; `uiFlowTestPanels` runs the flows through
-  Settings > Display with the panels theme (9.15). The one row a layout leaves out is panels' compact GPS clock (9.4).
+  Settings > Display in both looks on every color display class (9.15). The one row a layout leaves out is panels' compact GPS clock (9.4).
 - Shared code never tests which theme is in use. It tests an option the theme declares (`ui_theme_has`, 9.4).
 - A theme calls back into shared helpers for what both themes draw alike: the text of Home's hint (`ui_home_hint`), the
   frequency being typed, the dual watch panes (`ui_home_dual_body`, styled by a `ui_dual_style_t`), the banner's box
@@ -817,8 +817,9 @@ The rules that keep the boundary:
   `static` (and inlined) without it, even with `UI_THEME_SELECT` on for other themes (`uiThemeTest`'s).
 
 What both themes show the same way, whatever they draw: during a DMR call Home shows the caller (name or ID) and the
-destination talkgroup, during a P25 or NXDN call the caller and destination or why it isn't played, while transmitting
-the DMR states before and after the speech goes through, the FM DTMF digits sent and a private call's type, the signal
+destination talkgroup (or why an encrypted call isn't played), during a P25 or NXDN call the caller and destination or
+why it isn't played, while transmitting SENDING for data, the DMR states before and after the speech goes through, the
+FM DTMF digits sent and a private call's type, the signal
 is shown while receiving, the status strip carries the same set of states (TX/RX,
 signal, battery, lock, scan, monitor, unread messages, GPS, USB network, privacy; icon or word is the theme's choice),
 Large text works in every layout, Talkgroup name first (the setting and the TG name / number key) orders the talk
@@ -919,9 +920,12 @@ reference theme.
   that fits, else the reference theme, which fits every display. `ui_theme_use` puts it in use with its layout and
   palette.
 - **Settings > Display > Theme** (`UI_SET_GUI_THEME`, under Language) is shown only when at least two of the build's
-  themes fit the display (`ui_theme_fits`). Language comes above it then, so the theme's rows don't push Language past
-  its flows' press budget; without a Theme row Language stays after Talkgroup name first (the table holds it in both
-  places and `set_hidden` shows one). Its pick list offers only the themes that fit, with the one in use
+  themes fit the display (`ui_theme_fits`). Settings > Display lists the theme in use's appearance rows first (Colors,
+  Highlight color, Filled status bar in the reference theme; Display profile, Day/Night, GPS clock in panels), then
+  Brightness and Backlight, then Language and Theme, then the rest: the order that keeps every task flow through the
+  page within its press budget in both looks (Colors first, Backlight fifth, Language within the ninth row). Without a
+  Theme row Language stays after Talkgroup name first (the table holds it in both places and `set_hidden` shows the one
+  above the Theme row only where that row shows). Its pick list offers only the themes that fit, with the one in use
   checked. A pick stores the number and puts the theme in use at once, then applies Colors, Highlight color, Filled
   status bar and Day/Night again, since the new theme honors other options.
 - **Talkgroup name first.** A radio that starts in a theme with `UI_THEME_OPT_NAME_FIRST` starts with the setting on:
@@ -1075,16 +1079,20 @@ and the GPS clock where the strip had no room), the channel pane and the soft ke
 
 Two lines under a rule at the foot of the pane keep their place, so nothing above moves when a call comes in: during a
 DMR call the caller (the talker alias with Show talker alias, else the contact's name or the ID, in the privacy blue)
-and the talkgroup or "Private call"; during a P25 or NXDN call the caller's ID and the destination ("TG 7", "Private
-to 5678"), or the reason it isn't played in amber ("Encrypted: not played", "Other TG: not played"; in the small font
-or over both lines where the first is too narrow); while transmitting, the first line is the DMR state while it isn't
-on air (WAITING or WAKING RPT, ADMITTED, ENDING, in TX red), else the DTMF digits sent ("DTMF 5551234#"), else the
-talk target ("Private call" for a private call where the target line already names the contact, else "Private to"
-and the name where that fits), and the second the time left; otherwise what needs attention (a refused PTT's reason, a pending hardware option, No TX frequency, DMR modem off, Commercial's No talk
-target). Large text keeps the zone, the main line and the target, larger, without the details. Where the pane is
-short (the hint row above the bar) the main line loses quarters of enlargement first, then the target, the zone and
-the foot's first line take the small font, then the details and the zone go, before anything overlaps. The pane ends
-above the hint row where the bar has one, and above the knob's volume bar while it shows.
+and the talkgroup or "Private call", or for an encrypted call it can't play (no key, or a privacy header) "Encrypted:
+not played" in amber and the talkgroup; during a P25 or NXDN call the caller's ID and the destination ("TG 7",
+"Private to 5678"), or the reason it isn't played in amber ("Encrypted: not played", "Other TG: not played"; a reason
+in the small font or over both lines where the first is too narrow); while transmitting, the first line is SENDING (TX
+red) for data sent without PTT (a DMR data burst list, an APRS beacon), else the DMR state while it isn't on air
+(WAITING or WAKING RPT, ADMITTED, ENDING, in TX red), else the DTMF digits sent ("DTMF 5551234#"), else the talk
+target ("Private call" for a private call where the target line already names the contact, else "Private to" and the
+name where that fits), and the second the time left; otherwise what needs attention (a refused PTT's reason, a pending
+hardware option, No TX frequency, DMR modem off, Commercial's No talk target). Large text draws the target larger and
+leaves out the details, and Amateur's main line takes the size Commercial's already uses; the zone and the foot's
+lines keep their size, so a Commercial channel with no target line looks the same with it on. Where the pane is short
+(the hint row above the bar) the main line loses quarters of enlargement first, then the target, the zone and the
+foot's first line take the small font, then the details and the zone go, before anything overlaps. The pane ends above
+the hint row where the bar has one, and above the knob's volume bar while it shows.
 
 The compact layout has no mode bar (the strip has the mode word) and no hint line on Home. Its foot lines take room
 only while they have something to say, and then over the target and details, which go, so both profiles fit whole.
@@ -1173,7 +1181,7 @@ board whose original look keeps the bitmap fonts, the anti-aliased fonts panels 
 | `uiThemeTest` (`UI_THEME_SELECT` with themes of the test's own) | A theme with no op draws every frame as the reference theme does; a palette without a colors op stays as it is; a theme's own ops are the ones called; a strip of its own is measured where it is drawn; `ui_draw_list` scrolls and places a two-column geometry, also one out of bounds (under AddressSanitizer); a theme without a palette is refused; the theme picked for each display and its fallbacks; Talkgroup name first by the theme a radio starts in |
 | `uiThemeTestPanels` (with `CONFIG_UI_THEME_PANELS`, `GFX_FIT_TRACE`) | The same, plus the panels theme's frames by structure (every text drawn and shortened is seen): the scroll position before the cells, the soft key bar's two labels whole inside the pane, no text under 8x16, a crowded strip without overlaps, Quick's typed TX frequency, the rows and grids at 310 x 240 and 220 px wide, the compact layout against the full one (rows with and without the hint row, Home, a call, the reference Home body, grids, the sliding row), dual watch's calls heard on each display (2, 3 or 2, 2, 1 and 1 rows, the panes' offsets at 310 x 240) and Commercial naming a caller, and the bottom row's flags of a measured list |
 | `uiThemeTestPanelsOriginal` (`CONFIG_UI_THEME_DEFAULT=1`, `GFX_MIN_ROWS=320`, `FONT_AA_THEME_ONLY`) | The original theme as the build's default, name first off, no compact layout, each theme's own font set |
-| `uiFlowTestPanels` (with `CONFIG_UI_THEME_PANELS`) | The task flows through Settings > Display and their press budgets on the five panels display classes, where they end and what they set (the original look's text is `uiFlowTest`'s). The two Backlight flows are over budget there with the theme's rows and are listed for a decision, keeping their present count |
-| `uiPrototypeTest.py` | The panels theme at 310 x 240 (`320x240iR10`) through `uiSim`: Home's call lines (P25, NXDN, the DMR transmit states, DTMF, a private call), readable contrast (`expect:contrast`) of the typed frequency trim and the emergency instructions, the SFR and trunked Home's bar, compact confirmations, compact GPS pages, the GPS clock row by layout, long values and dual watch lines in translation, both profiles and palettes, the strip's marks, icons inside their tiles in the ink, the hint row's rule, every catalog keeping each hint's groups and keys, Chinese bar labels at their height (`uiSimZh`), Hint row off, the clock's ranking and its move to the mode bar, the settings rows across a restart, dual watch's calls heard in every panels class, each frame with `expect:layout=0`. `run-ui` also runs `uiSimFr` scripts for French words the panels theme picks by key |
+| `uiFlowTestPanels` (with `CONFIG_UI_THEME_PANELS`) | The task flows through Settings > Display and their press budgets, with the K map, on every color display class (the five panels classes and the reference classes where the Theme row offers panels) in both looks: the look the class starts in and the other, picked through the Theme row before the flow. A flow that reaches a row of the other look's (Colors in panels) runs in that look only. It checks where each flow ends and what it sets (the original look's text is `uiFlowTest`'s) |
+| `uiPrototypeTest.py` | The panels theme at 310 x 240 (`320x240iR10`) through `uiSim`: Home's call lines (P25, NXDN, an encrypted DMR call, data sent, the DMR transmit states, DTMF, a private call), readable contrast (`expect:contrast`) of the typed frequency trim and the emergency instructions, the SFR and trunked Home's bar, compact confirmations, compact GPS pages, the GPS clock row by layout, long values and dual watch lines in translation, both profiles and palettes, the strip's marks, icons inside their tiles in the ink, the hint row's rule, every catalog keeping each hint's groups and keys, Chinese bar labels at their height (`uiSimZh`), Hint row off, the clock's ranking and its move to the mode bar, the settings rows across a restart, dual watch's calls heard in every panels class, each frame with `expect:layout=0`. `run-ui` also runs `uiSimFr` scripts for French words the panels theme picks by key |
 | `uiSim --layout` (the layout check, section 7) | Every gallery class in the theme the class is set to (`sim_geom_t.panels`): `240x320i10x5` and the `-panels` classes in panels, the others in the reference theme |
 | The gallery | `docs/ux/screens/<class>/`: `240x320i10x5` (the full layout, 220 x 310), `160x128-panels`, `160x128iL2T1-panels` (158 x 127), `220x176iR10-panels` (210 x 176, compact) and `320x240iR10-panels` (the full layout, 310 x 240, the frames of `docs/ux/profile-samples/`). The gallery's palette pages (`__light`, `__high_contrast`) are the reference theme's palettes, so in a panels class they show the Day palette; `__night` also sets Day/Night, so there it shows the Night palette |
