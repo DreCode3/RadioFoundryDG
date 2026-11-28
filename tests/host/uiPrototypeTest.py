@@ -250,6 +250,43 @@ class PrototypeTest(unittest.TestCase):
                 bar_rows = [y for y in range(STRIP_H, 56)
                             if any(max(home[y][x * 3:x * 3 + 3]) < 100 for x in range(10, 120))]
                 self.assertGreaterEqual(max(bar_rows) - min(bar_rows) + 1, 18)
+    def test_home_call_lines_say_what_the_original_look_says(self):
+        # Panels Home's call lines (gui-plan.md, decided Nov 28): a P25 or NXDN caller and where it goes, or why it isn't
+        # played; the DMR transmit states before and after the speech goes through; the FM DTMF digits sent; a private
+        # call's type, with the contact's name shown once (the target line has it, so the call line says "Private call")
+        cases = (
+            ("dlmode:p25 p25rx:3101234,7", ["ID_3101234", "TG_7"], ["not_played"]),
+            ("dlmode:p25 p25rx:3101234,7,e", ["Encrypted", "played"], ["3101234"]),
+            ("dlmode:nxdn nxdnrx:1234,7,p", ["ID_1234", "TG_7"], ["not_played"]),
+            ("dlmode:nxdn nxdnrx:1234,7,e", ["Encrypted", "played"], ["ID_1234"]),
+            ("pttdown txstate:wait", ["WAITING"], []),
+            ("pttdown txstate:permit", ["ADMITTED"], []),
+            ("pttdown txstate:ending", ["ENDING"], []),
+            ("pttdown", [], ["WAITING", "ADMITTED", "ENDING", "TALKING"]),
+            ("down pttdown dtmf:5551234#", ["DTMF_5551234#"], []),
+        )
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+            for profile in ("", AMATEUR):
+                for script, shown, hidden in cases:
+                    with self.subTest(geometry=geometry, profile=profile or "commercial", script=script):
+                        self.run_script(profile + script + "".join(" expect:shows=" + t for t in shown) +
+                                        "".join(" expect:hides=" + t for t in hidden) + " expect:layout=0", geometry)
+            private = "9 9 9 1 2 3 4 ok wait:5000 pttdown expect:txpriv=1 expect:shows=Q1ABC_Joe expect:layout=0 "
+            with self.subTest(geometry=geometry, private=True):
+                if geometry.endswith("-panels") and geometry != "320x240iR10-panels":
+                    # the compact layout has no target line during a call: the name, in the call line
+                    self.run_script(private, geometry)
+                else:
+                    self.run_script(private + "expect:shows=Private_call", geometry)
+                    self.run_script(AMATEUR + private + "expect:shows=Private_call", geometry)
+        # An encrypted P25 call the radio can't play crosses out the strip's privacy key, as an encrypted DMR one does
+        def slash(script):
+            frame = self.render_frame(script + " expect:layout=0")
+            return any(r > 140 and g < 100 and b < 100 for y in range(STRIP_H - 1)
+                       for r, g, b in [frame[y][x * 3:x * 3 + 3] for x in range(150, 245)])
+        self.assertFalse(slash("dlmode:p25 p25rx:3101234,7"))
+        self.assertTrue(slash("dlmode:p25 p25rx:3101234,7,e"))
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"

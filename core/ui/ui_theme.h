@@ -152,6 +152,14 @@ typedef struct {
 extern const ui_theme_t ui_theme_panels;
 #endif
 
+#if CONFIG_AIR
+// A P25 or NXDN call coming in (ui_air_call): heard now (else muted), encrypted, a unit-to-unit call, who and where to
+typedef struct {
+	bool played, enc, unit;
+	uint32_t src, dst;
+} ui_air_call_t;
+#endif
+
 // Pieces of ui_screens.c that a theme of its own draws with. External only in a build with such a theme: with the
 // reference theme alone they stay static there, so the compiler keeps inlining them where no LTO runs
 #if CONFIG_UI_THEME_PANELS
@@ -204,6 +212,13 @@ void ui_reference_home_body(const radio_view_t *v, const ui_state_t *s, bool end
 bool ui_dmr_call_screen(const radio_view_t *v);		// a DMR call has Home: the reference theme draws its call screen
 // ... that screen with its strip and lines in ui_layout's regions, without its bottom row
 void ui_reference_call_body(const radio_view_t *v, const ui_state_t *s);
+// A transmission's state word: WAITING (or WAKING RPT), ADMITTED, TALKING, ENDING
+const char *ui_dmr_tx_word(const radio_dmr_view_t *d);
+#endif
+#if CONFIG_AIR
+bool ui_air_call(const radio_view_t *v, ui_air_call_t *c);	// a P25 or NXDN call is coming in: its fields
+const char *ui_air_call_why(const ui_air_call_t *c);		// why it isn't played ("Encrypted: not played"), else NULL
+void ui_air_call_dst(sbuf_t *b, const ui_air_call_t *c);	// where it goes: "TG 1", "Private to 5678"
 #endif
 // The banner, if one is up, its lower edge at bottom (ui_screens.c has the details)
 void ui_banner_box(const ui_state_t *s, int bottom, int x0, int right_inset, color_t bg);

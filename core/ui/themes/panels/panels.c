@@ -474,6 +474,14 @@ static void panels_strip_key(const radio_view_t *v, const ui_state_t *s, panels_
 #else
 	(void)v;
 #endif
+#if CONFIG_AIR
+	// A P25 or NXDN call: encrypted and played (a key), or encrypted and muted
+	ui_air_call_t air;
+	if (v->state == RS_RX && ui_air_call(v, &air) && air.enc) {
+		t->encrypted = air.played;
+		t->warning = !air.played;
+	}
+#endif
 #ifdef GFX_FIT_TRACE
 	if (s->gui_sim_crypt && !t->warning) {
 		t->algorithm = s->gui_sim_crypt == 1 ? "ARC4" : "AES";
@@ -1293,6 +1301,13 @@ static bool panels_target_differs(const radio_view_t *v)
 #endif
 }
 
+// Home's target line shows the talk target: Amateur always, Commercial where it differs from the channel's own (the
+// compact layout gives its room to the call lines while they have something to say)
+static bool panels_target_line(const radio_view_t *v, const ui_state_t *s)
+{
+	return !s->entry && !v->ch.rx_only && (s->gui_profile != 0 || panels_target_differs(v));
+}
+
 // Amateur's details: the frequency, the timeslot and color code, a VFO's split, a dot for a temporary change. In the
 // small font, or 8x16 where only that holds them whole (a narrow screen); too long for both, shortened in the small font
 static void panels_home_details(const radio_view_t *v, const ui_state_t *s, int y)
@@ -1337,19 +1352,24 @@ static int panels_home_lines_top(int bottom, const font_t *f)
 }
 
 // The two lines at the bottom of Home's channel area, under a rule: during a DMR call who is calling (the talker alias,
-// the contact's name or the ID) and to which talkgroup, while transmitting where PTT talks to and the time left;
-// otherwise one line of what needs attention (a refused PTT, a timed transmission, a missing frequency or target, ...).
+// the contact's name or the ID) and to which talkgroup, during a P25 or NXDN call who is calling (or why it isn't
+// played) and where; while transmitting the DMR state before and after the speech goes through, else the DTMF digits
+// sent, else where PTT talks to (a private call says so), and the time left; otherwise one line of what needs
+// attention (a refused PTT, a timed transmission, a missing frequency or target, ...).
 // The signal is the strip's bars. The lines keep their place, so nothing above them
 // moves when a call comes in (the compact layout gives them room only while they have something to say). draw false:
 // only whether they have. Returns whether they have
 static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bottom, const font_t *f, bool draw)
 {
 	const ui_layout_t *L = &ui_layout;
-	const font_t *f2 = L->small;
+	const font_t *f1 = f, *f2 = L->small;
 	const char *text = NULL, *text2 = NULL;
 	color_t c = ui_col.warn, c2 = ui_col.dim;
 	char buf[72], buf2[48];
 	sbuf_t b, b2;
+#if CONFIG_AIR
+	ui_air_call_t air;
+#endif
 	sb_init(&b, buf, sizeof buf);
 	sb_init(&b2, buf2, sizeof buf2);
 	if (v->state == RS_TX_DENIED) {
@@ -1357,11 +1377,38 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	} else if (v->state == RS_TX) {
 		bool voice = !v->aprs_tx && !ui_sending_data(v);
 		bool private_call;
-		const char *label;
+		const char *label, *word = NULL;
 		uint32_t id = voice ? panels_talk_id(v, &private_call, &label) : 0;
-		if (id && v->ch.mode == RADIO_MODE_DMR) {
-			panels_target_text(&b, id, private_call, label, false, s->label_first);
+#if CONFIG_DMR
+		uint8_t st = v->dmr.state;
+		if (voice && v->ch.mode == RADIO_MODE_DMR &&
+		    (st == RDMR_TX_WAIT || st == RDMR_TX_PERMIT || st == RDMR_TX_ENDING))
+			word = ui_dmr_tx_word(&v->dmr);
+#endif
+		if (word != NULL) {
+			// Before and after the speech goes through (waiting for the channel, admitted, ending): that first
+			text = word;
+			c = ui_col.tx;
+		} else if (voice && v->dtmf_digits[0] != 0) {
+			// The DTMF digits sent in this transmission, newest last (as the reference theme's activity row)
+			sb_str(&b, "DTMF ");
+			sb_str(&b, v->dtmf_digits);
 			text = buf;
+			c = ui_col.fg;
+		} else if (id && v->ch.mode == RADIO_MODE_DMR) {
+			// The target, unless the target line above has it; a private call says so
+			if (private_call && panels_target_line(v, s) && !panels_small()) {
+				text = TR(ACT_ROW_PRIVATE_CALL, "Private call");
+			} else {
+				if (private_call)
+					sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
+				panels_target_text(&b, id, private_call, label, false, s->label_first);
+				if (private_call && gfx_text_width(f, buf) > gfx_width() - 2 * panels_m()->margin) {
+					sb_init(&b, buf, sizeof buf);	// too wide with the call type: the name
+					panels_target_text(&b, id, private_call, label, false, s->label_first);
+				}
+				text = buf;
+			}
 			c = ui_col.fg;
 		}
 		if (voice && v->tot_s) {
@@ -1397,6 +1444,35 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			sb_str(&b2, call->to_us ? TR(ACT_ROW_PRIVATE_CALL, "Private call") : "");
 		text2 = buf2[0] ? buf2 : NULL;
 #endif
+#if CONFIG_AIR
+	} else if (v->state == RS_RX && ui_air_call(v, &air)) {
+		// A P25 or NXDN call: who calls, or why it isn't played, then where it goes. A reason too wide for the line
+		// takes the smaller font, then both lines, before it is cut
+		int room = gfx_width() - 2 * panels_m()->margin;
+		text = ui_air_call_why(&air);
+		c = ui_col.warn;
+		if (text != NULL && gfx_text_width(f, text) > room)
+			f1 = f2;
+		if (text != NULL && gfx_text_width(f2, text) > room) {
+			text2 = ui_wrap_line(f2, text, room, buf, sizeof buf);
+			text = buf;
+			c2 = c;
+		} else {
+			if (text == NULL && air.src != 0) {
+				sb_str(&b, "ID ");
+				sb_u32(&b, air.src, 1);
+				text = buf;
+				c = ui_col.priv;
+			}
+			ui_air_call_dst(text != NULL ? &b2 : &b, &air);
+			if (text != NULL) {
+				text2 = buf2;
+			} else {
+				text = buf;
+				c = ui_col.fg;
+			}
+		}
+#endif
 	} else if (board_hwopt_pending() != NULL) {
 		ui_hwopt_needed(&b);
 		text = buf;
@@ -1415,7 +1491,7 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	int y2 = bottom - 1 - f2->h, y = y2 - panels_pitch(f), margin = panels_m()->margin;
 	if (text != NULL) {
 		gfx_hline(margin, y - 2, gfx_width() - 2 * margin, ui_col.line);
-		panels_center(f, y, text, c);
+		panels_center(f1, y, text, c);
 	}
 	if (text2 != NULL)
 		panels_center(f2, y2, text2, c2);
@@ -1524,7 +1600,7 @@ static void __attribute__((noinline)) panels_draw_home(const radio_view_t *v, co
 	uint32_t id = panels_talk_id(v, &private_call, &label);
 	sbuf_t b;
 	sb_init(&b, target, sizeof target);
-	if (s->entry || v->ch.rx_only || (commercial && !panels_target_differs(v))) {
+	if (!panels_target_line(v, s)) {
 		// no target line
 	} else if (id) {
 		panels_target_text(&b, id, private_call, label, !commercial && !large, s->label_first);

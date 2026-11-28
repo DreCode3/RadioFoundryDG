@@ -2167,6 +2167,21 @@ static int call_line(const font_t *f, int y, const char *text, color_t c)
 	return y + f->h;
 }
 
+// A DMR transmission's state word: waiting for the channel (or waking the repeater), admitted (the talk permit sounds
+// now), talking, ending
+UI_THEME_SHARED const char *ui_dmr_tx_word(const radio_dmr_view_t *d)
+{
+	const char *word = TR(STATE_TALKING, "TALKING");
+	switch (d->state) {
+	case RDMR_TX_WAIT: word = d->rmo && !d->repeater_up ? TR(CALL_STATE_WAKING_RPT, "WAKING RPT") :
+		TR(CALL_STATE_WAITING, "WAITING"); break;
+	case RDMR_TX_PERMIT: word = TR(CALL_STATE_ADMITTED, "ADMITTED"); break;
+	case RDMR_TX_ENDING: word = TR(CALL_STATE_ENDING, "ENDING"); break;
+	default: break;
+	}
+	return word;
+}
+
 // Receiving and Transmitting: the call takes the screen below the status strip. compact: in the panels theme's compact
 // frame, without the bottom row (the theme draws its bar) and with a talker alias too long cut at its end
 static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compact)
@@ -2195,15 +2210,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compa
 	int y = ui_draw_top(v, s, NULL, title) + 1;
 
 	if (v->state == RS_TX) {
-		const char *word = TR(STATE_TALKING, "TALKING");
-		switch (d->state) {
-		case RDMR_TX_WAIT: word = d->rmo && !d->repeater_up ? TR(CALL_STATE_WAKING_RPT, "WAKING RPT") :
-			TR(CALL_STATE_WAITING, "WAITING"); break;
-		// the channel is ours: the talk permit sounds now
-		case RDMR_TX_PERMIT: word = TR(CALL_STATE_ADMITTED, "ADMITTED"); break;
-		case RDMR_TX_ENDING: word = TR(CALL_STATE_ENDING, "ENDING"); break;
-		default: break;
-		}
+		const char *word = ui_dmr_tx_word(d);
 		const font_t *big = gfx_text_width(L->large, word) <= w ? L->large : L->medium;
 		gfx_text_fit(big, word, w, buf, sizeof buf);	// a translation too wide even for the medium font
 		gfx_text(big, 0, y, buf, ui_col.tx);
@@ -2327,13 +2334,8 @@ UI_THEME_SHARED void ui_reference_call_body(const radio_view_t *v, const ui_stat
 #endif
 
 #if CONFIG_AIR
-// A P25 or NXDN call coming in (air_call): whether one is heard now, and its fields
-typedef struct {
-	bool played, enc, unit;
-	uint32_t src, dst;
-} air_call_t;
-
-static bool air_call(const radio_view_t *v, air_call_t *c)
+// A P25 or NXDN call coming in (ui_theme.h): whether one is heard now, and its fields
+UI_THEME_SHARED bool ui_air_call(const radio_view_t *v, ui_air_call_t *c)
 {
 #if CONFIG_P25
 	if (v->ch.mode == RADIO_MODE_P25 && (v->p25.flags & RADIO_P25_RX) != 0) {
@@ -2362,16 +2364,33 @@ static bool air_call(const radio_view_t *v, air_call_t *c)
 	return false;
 }
 
+// Why the call isn't played, NULL while it is
+UI_THEME_SHARED const char *ui_air_call_why(const ui_air_call_t *c)
+{
+	if (c->played)
+		return NULL;
+	return c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") : TR(CALL_WHY_OTHER_TG, "Other TG: not played");
+}
+
+// Where the call goes: "TG 1", "Private to 5678"
+UI_THEME_SHARED void ui_air_call_dst(sbuf_t *b, const ui_air_call_t *c)
+{
+	if (c->unit)
+		sb_str(b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
+	else
+		sb_str(b, "TG ");
+	sb_u32(b, c->dst, 1);
+}
+
 // Why the call isn't played, else who calls and where ("ID 1234 > TG 1", "ID 1234 > Private to 5678"; the ID is
 // missing until the call's link control is read)
-static void air_call_line(const air_call_t *c, const font_t *f, int y)
+static void air_call_line(const ui_air_call_t *c, const font_t *f, int y)
 {
 	char buf[64], fit[48];
 	sbuf_t b;
 
 	if (!c->played) {
-		gfx_text_fit(f, c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
-			TR(CALL_WHY_OTHER_TG, "Other TG: not played"), gfx_width(), fit, sizeof fit);
+		gfx_text_fit(f, ui_air_call_why(c), gfx_width(), fit, sizeof fit);
 		gfx_text(f, 0, y, fit, ui_col.warn);
 		return;
 	}
@@ -2385,12 +2404,7 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 			sb_u32(&b, c->src, 1);
 			sb_str(&b, " " GLYPH_ARROW " ");
 		}
-		if (c->unit) {
-			sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
-		} else {
-			sb_str(&b, "TG ");
-		}
-		sb_u32(&b, c->dst, 1);
+		ui_air_call_dst(&b, c);
 		if (gfx_text_width(f, buf) <= gfx_width())
 			break;
 	}
@@ -2418,8 +2432,8 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 	switch (meter ? RS_RX : v->state) {
 	case RS_RX: {
 #if CONFIG_AIR
-		air_call_t ac;
-		bool air_rx = air_call(v, &ac);
+		ui_air_call_t ac;
+		bool air_rx = ui_air_call(v, &ac);
 		if (!two && air_rx) {
 			air_call_line(&ac, sm, y);	// one line: who calls says more than the meter
 			break;
