@@ -617,23 +617,30 @@ def not_written_problems(bid, b):
     return out
 
 
-PANELS_FIT_VARS = ("CONFIG_UI_THEME_PANELS", "PANEL_W", "PANEL_H", "PANELS_MIN", "CONFIG_DISPLAY_INSET_LEFT",
+PANELS_FIT_VARS = ("CONFIG_UI_THEME_PANELS", "PANEL_W", "PANEL_H", "PANEL_MIN_ROWS", "CONFIG_DISPLAY_INSET_LEFT",
                    "CONFIG_DISPLAY_INSET_RIGHT", "CONFIG_DISPLAY_INSET_TOP", "CONFIG_DISPLAY_INSET_BOTTOM")
+# The smallest drawable area the panels theme draws on (panels_fits() and panels_small() in
+# core/ui/themes/panels/panels.c), stated here on their own so a change to the Makefile's PANELS_FIT can't move what it
+# is checked against: the compact layout's 158 x 127, and on a board whose panel has at least UI_TALL_PX (200) rows
+# (GFX_MIN_ROWS in its board.mk), which builds only the full layout, PANELS_FULL_W x UI_TALL_PX
+PANELS_MIN_COMPACT = (158, 127)
+PANELS_MIN_FULL = (220, 200)
 
 
 def panels_fit_problems(root, bid):
-    """A board that builds the panels theme by default builds it only where it fits (the Makefile's PANELS_FIT): with
-    insets that leave exactly the fit's minimum drawable area it still does, and one pixel narrower or shorter it
-    doesn't, so an image never carries a theme Settings can't offer."""
+    """A board that builds the panels theme by default builds it only where it fits: with insets that leave exactly the
+    theme's minimum drawable area (PANELS_MIN_COMPACT, PANELS_MIN_FULL) it still does, and one pixel narrower or
+    shorter it doesn't, so an image never carries a theme Settings can't offer."""
     v = make_vars(root, bid, PANELS_FIT_VARS)
     if v.get("CONFIG_UI_THEME_PANELS") != "y":
         return []
     try:
-        min_w, min_h = (int(x) for x in v["PANELS_MIN"].split())
         w, h = int(v["PANEL_W"]), int(v["PANEL_H"])
         right, bottom = int(v["CONFIG_DISPLAY_INSET_RIGHT"]), int(v["CONFIG_DISPLAY_INSET_BOTTOM"])
+        full_only = int(v.get("PANEL_MIN_ROWS") or 0) >= PANELS_MIN_FULL[1]
     except (KeyError, ValueError):
         return ["boards/%s: the panels fit's make variables: %r" % (bid, v)]
+    min_w, min_h = PANELS_MIN_FULL if full_only else PANELS_MIN_COMPACT
     out = []
     for name, inset in (("LEFT", w - min_w - right), ("TOP", h - min_h - bottom)):
         for extra, want in ((0, "y"), (1, "n")):
