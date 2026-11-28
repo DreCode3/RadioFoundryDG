@@ -931,8 +931,8 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiSimNoSettings --script "ok 7 5 expect:screen=connections expect:toast=Set_them_with_qdmr" --out /dev/null
 	# One position read a second on Home: panels with the GPS clock off and on, its compact layout, and the original look
 	# (native and switched to). Only panels, whose fix mark goes with the GPS switch at once, reads the GPS power on every
-	# tick; the original look reads it once a second, with the icon
-	./uiSim --geom 320x240iR10-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
+	# tick (20 a second), the second's own read taking that tick's; the original look reads it once a second, with the icon
+	./uiSim --geom 320x240iR10-panels --script "gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=200" --out /dev/null
 	./uiSim --geom 320x240iR10-panels --script "gps:fix ok 8 1 row:GPS_clock ok long:back wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
 	./uiSim --geom 160x128-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
 	./uiSim --geom 320x240 --script "gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null

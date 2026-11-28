@@ -2961,16 +2961,21 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 	bool clock = false;
 #if CONFIG_UI_THEME_PANELS
 	static uint8_t clock_power = 0xFF;	// the GPS power the fix mark and clock were last read with (0xFF: not read)
+	uint8_t tick_power = 0xFF;		// this tick's GPS power where read already: the second's read takes it
 	clock = ui_theme_has(UI_THEME_OPT_GPS_CLOCK);
 	if (!clock)
 		clock_power = 0xFF;
-	else if (ui_svc_gps_power() != clock_power)
+	else if ((tick_power = ui_svc_gps_power()) != clock_power)
 		gps_checked = now - 1000u;
 #endif
 	if (now - gps_checked >= 1000u) {
 		gps_checked = now;
 		ui_position_t p;
+#if CONFIG_UI_THEME_PANELS
+		uint8_t pw = tick_power != 0xFF ? tick_power : ui_svc_gps_power();
+#else
 		uint8_t pw = ui_svc_gps_power();
+#endif
 		bool fix = (pw == UI_GPS_POWER_ON || clock) && ui_svc_position(&p) && p.fix;
 		uint8_t gps = pw == UI_GPS_POWER_NONE ? UI_GPS_NONE : pw == UI_GPS_POWER_OFF ? UI_GPS_OFF :
 			      fix ? UI_GPS_FIX : UI_GPS_SEARCH;
