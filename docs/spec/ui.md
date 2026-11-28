@@ -1081,20 +1081,23 @@ Two lines under a rule at the foot of the pane keep their place, so nothing abov
 DMR call the caller (the talker alias with Show talker alias, else the contact's name or the ID, in the privacy blue)
 and the talkgroup or "Private call"; for a call it doesn't play, as the original look's call screen orders it, the
 caller with the talkgroup after it on the first line (in the small font, or the talkgroup without its name, where
-that fits; else the caller alone), then the reason in amber on the second ("Encrypted: not played" without the key or
+that fits; where the caller and the talkgroup don't fit one line together even so, the caller alone), then the reason
+in amber on the second ("Encrypted: not played" without the key or
 with a privacy header, "Other TG: not played", "No codec: voice off", `ui_dmr_call_why`), and the Home hint doesn't
 repeat "No codec: voice off" then; during a P25 or NXDN call the caller's ID and the destination ("TG 7", "Private
 to 5678"), or the reason it isn't played in amber ("Encrypted: not played", "Other TG: not played"), then the
-destination. Each reason has a short form ("Encrypted", "Other TG", "No codec", `{long|short}` in the catalog): the
-line takes the longest form that fits, the long one in the line's font, then the small font, before the short one (the
-compact layout), and a P25 or NXDN reason no form of which fits one line goes over both. The original look's call
-screen always draws the long form; while transmitting, the first line is SENDING (TX red) for data sent without PTT (a
+destination. A P25 or NXDN reason too wide for the line's font takes the small font, then both lines. On the 160 pixel
+compact classes only, a reason whose long form is too wide takes its short form ("Encrypted", "Other TG", "No codec":
+panels' own keys, `CALL_WHY_ENCRYPTED_SHORT`, `CALL_WHY_OTHER_TG_SHORT`, `WHY_NO_CODEC_SHORT`) where that fits; the full
+layouts keep the long reason (a DMR one after the caller cut at its end where it is too wide). The original look's
+texts have no short forms. While transmitting, the first line is SENDING (TX red) for data sent without PTT (a
 DMR data burst list, an APRS beacon), else the DMR state while it isn't on air (WAITING or WAKING RPT, ADMITTED,
 ENDING, in TX red), else the DTMF digits sent ("DTMF 5551234#"), else the talk target ("Private call" for a private
 call where the target line already names the contact, else "Private to" and the name, in the small font where that is
 too wide, then with the name cut at its end), and the second
 the time left; otherwise what needs attention (a refused PTT's reason, a pending hardware option, No TX frequency, DMR
-modem off, Commercial's No talk target). Large text draws the target larger and leaves out the details, and Amateur's
+modem off, Commercial's No talk target; a refused PTT's reason too wide for the line takes the small font, then both
+lines, on the full layouts). Large text draws the target larger and leaves out the details, and Amateur's
 main line takes the size Commercial's already uses; the zone and the foot's lines keep their size, so a Commercial
 channel with no target line looks the same with it on. Where the pane is short (the hint row above the bar) the main
 line loses quarters of enlargement first, then the target, the zone and the foot's first line take the small font,

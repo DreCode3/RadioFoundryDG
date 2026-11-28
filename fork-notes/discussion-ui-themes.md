@@ -134,7 +134,9 @@ Fixed since, by area:
 
 - **Panels Home and screens.** Home's call lines now say what the original look says, in its words: a P25 or NXDN
   caller and talkgroup or why the call isn't played; for a DMR call the radio doesn't play, the caller and talkgroup
-  first, then why ("Encrypted: not played", "Other TG: not played", "No codec: voice off"); SENDING while data goes
+  first (the caller alone where both don't fit one line), then why ("Encrypted: not played", "Other TG: not played",
+  "No codec: voice off"; on the 160 pixel screens panels' own short forms "Encrypted", "Other TG" and "No codec" where
+  the long one doesn't fit, while the original look keeps its words); SENDING while data goes
   out, the DMR states before and after the speech goes through, the FM DTMF digits sent, and a private call's type on
   every screen size (on the smallest, the contact's name is cut at its end to keep it). The emergency instructions and
   the typed frequency trim are readable (about 1.5:1 before). A locked SFR or trunked Home keeps the unlock
@@ -163,7 +165,12 @@ outcome (Factory reset included).
 - **A second pass.** The same reviewer checked the fixes and found three only partly done (the compact confirmation
   page, the private call type on the smallest screens, a locked trunked call on the full layouts) and 14 issues the
   fixes introduced, among them focus landing on another setting after a theme switch and a GPS change that altered
-  the original look's Chinese text. Those are fixed too, each with a test that fails without it.
+  the original look's Chinese text. Those are fixed too.
+- **A third, narrow check** at `d4fd26f3` found ten more: a newer zone offer could take over the compact choices
+  unread, two queued OK presses could send the crash report before its choices were drawn, a long contact's name
+  disappeared from a private call on the 160 pixel screens, the exact confirmation counts were checked against
+  themselves, the reasons' short forms changed the original look, and smaller items. Each is fixed with a test that
+  fails without the fix.
 - **The docs and this post.** "3x3 Menu" now says what is shared (the numbered order) and what panels draws (the grid);
   the switch-off cost names the language-table bytes; the proposed PR series gives the key function that lets a Home
   key open Quick settings its own PR, before the menu tree that uses it; and the Chinese settings page, the compact

@@ -581,12 +581,12 @@ resources spent on diminishing returns):
    - Decided Nov 28 (user): **short forms for the reason line**, `{long|short}` on the existing keys ("Encrypted",
      "Other TG", "No codec"); panels takes the longest form that fits, so the full layouts keep the long text and the
      original look its own wording. es, it, fr and zh short forms (Encriptada, Sin códec, Otro TG; Cifrata, Niente
-     codec, Altro TG; Chiffré, Pas codec, Autre TG; 已加密, 无编解码器, 其他通话组) go to the native-speaker list.
+     codec, Altro TG; Chiffré, Pas codec, Autre TG; 已加密, 无编解码器, 其他通话组) go to the native-speaker list. (Since
+     replaced by panels' own keys, below.)
    - Decided Nov 28 (user): a replaced zone offer is read again from its first page; a withdrawn one closes.
 
-   - Decided Nov 28 (user): the reason line's short forms ("Encrypted", "No codec", "Other TG") are approved, and so is
-     their one side effect on the original look: in Chinese, its idle hint on narrow screens shows the whole short form
-     instead of the long one cut at its end. An approved exception to "the original look doesn't change".
+   - Decided Nov 28 (user): the reason line's short forms ("Encrypted", "No codec", "Other TG") are approved. (An
+     original-look exception approved with them was withdrawn below.)
 
    - Codex final check at `d4fd26f3` ([report](reports/codex-review/r3-findings.md)): 14 of 23 items fixed; 10 new findings
      (R3-01 blocker: a replacement zone offer can be imported unread; R3-02, R3-03, R3-04 major; six minor).
