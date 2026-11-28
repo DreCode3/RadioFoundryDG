@@ -96,9 +96,10 @@ first two with two large lines and keeps the rest in fixed places.
   the panels look starts with Talkgroup name first on ("USA · TG 3100"). The setting and the TG name / number key work
   the same in both looks.
 - **Call lines that keep their place.** Two lines under a rule at the foot of the channel pane show the caller (the
-  talker alias, the contact's name or the ID) and the talkgroup during a call, a P25 or NXDN caller and talkgroup or
-  why the call isn't played ("Encrypted: not played", and on DMR also "Other TG: not played" and "No codec: voice
-  off"), what is happening while transmitting (SENDING for data, WAITING, ADMITTED and ENDING on DMR, the DTMF digits
+  talker alias, the contact's name or the ID) and the talkgroup during a call; for a DMR call the radio doesn't play,
+  the caller and the talkgroup first, then why ("Encrypted: not played", "Other TG: not played", "No codec: voice
+  off"), as the original look's call screen orders them; a P25 or NXDN caller and talkgroup, or why the call isn't
+  played, what is happening while transmitting (SENDING for data, WAITING, ADMITTED and ENDING on DMR, the DTMF digits
   sent on FM, else where PTT talks to, "Private call" where the target line already names the contact) with the time
   left, or what needs attention when idle (a refused PTT's reason, No TX frequency). They say what the original look's
   call screen and activity row say, in the same words. They keep their place, so nothing above them moves when a call
@@ -202,8 +203,10 @@ On a display under 220 pixels wide or under 200 high (down to 158 x 127) the pan
 - **A list gets the hint row's room** when the row has nothing to say, for one more row. So do the GPS pages with
   Hint row off.
 - **A confirmation shows its whole text first.** Where a confirmation's text doesn't fit above its choices, it comes
-  on a page of its own, as a long message's Full message page does; OK shows its end, then the choices. A consequence
-  such as "This can't be undone" is read before the choice, never cut (P7).
+  on a page of its own, as a long message's Full message page does; OK turns to the next page, then from the last one
+  shows the choices. A consequence such as "This can't be undone" is read before the choice, never cut or skipped (P7).
+  Each page adds one press before the choices, an exception to the confirmations' press budgets
+  ([task-flows.md](task-flows.md#confirmations-on-the-compact-panels-layout)).
 - **The position stays a pair.** The GPS Status and Grid pages show latitude and longitude together, ahead of the
   satellite count where all three don't fit; the Signal page keeps its bars, its satellite numbers giving way first.
 - **A long value leaves its label room.** A value too long for its row is shortened at its end before it covers the

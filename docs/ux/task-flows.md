@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Task flows
 
-Step-by-step flows for the 26 most frequent or most important tasks, with press counts per radio class. Keys use the logical names from `information-architecture.md`; the reference mapping is `SELECT` = green/Menu, `BACK` = red/Back, `QUICK` = `*`, `CONTEXT` = `#`, `TALK_TARGET` = SK2, `MONITOR` = SK1.
+Step-by-step flows for the 28 most frequent or most important tasks, with press counts per radio class. Keys use the logical names from `information-architecture.md`; the reference mapping is `SELECT` = green/Menu, `BACK` = red/Back, `QUICK` = `*`, `CONTEXT` = `#`, `TALK_TARGET` = SK2, `MONITOR` = SK1.
 
 ## Radio classes
 
@@ -410,6 +410,46 @@ on a talkgroup: the name (`SELECT`, text entry, `SELECT`), `NAV_DOWN`, the ID (`
 | Last caller, saved | 3 (`CONTEXT`, `7`, long `SELECT`) | 3 | 3 | 3+n | 3 |
 | New contact in Contacts | 5+n (n: the name and the ID, each with its two `SELECT`s) | 5+n | 5+n | n/a (no keypad) | 5+n |
 
+## 28. Change a display setting
+
+`SELECT`, `8`, `1` opens Settings > Display; `NAV_DOWN` to the row, `SELECT` opens it (a toggle changes at once), then
+`NAV_DOWN` to a value and `SELECT` takes it. The rows' order (information-architecture.md) is chosen so every flow
+through the page meets these budgets in both looks, on every display class, with or without the Theme row and the
+look's appearance rows. `uiFlowTest` checks them in the original look, `uiFlowTestPanels` on every color class in
+both looks.
+
+| | K | Budget |
+|---|---|---|
+| Open the Language list | up to 12 | 12 |
+| Pick the next language | up to 14 | 14 |
+| Backlight time, the first after the default | up to 10 | 10 |
+| Backlight dims only, the last | up to 13 | 13 |
+| Colors light, the first after the default | up to 6 | 6 |
+| Highlight color red, the first after Default | up to 7 | 7 |
+| Filled status bar off | up to 6 | 6 |
+| Colors night, the last | up to 8 | 8 |
+
+## Confirmations on the compact panels layout
+
+A confirmation (factory reset, another firmware's codeplug, deleting a zone, unsaved changes, a zone offer, the crash
+report's question) is counted in its task's flow and budget like any other screen. On the compact panels layout
+(under 220 pixels wide or 200 high), where a confirmation's text doesn't fit above its choices, the text first shows
+on pages of its own, and each page takes one `SELECT` before the choices, so a consequence is read
+before the choice. That is an exception to the budgets above: such a flow takes its budget plus one press per page.
+The full layouts and the original look show the text above the choices, and their budgets hold as they are.
+
+`uiFlowTestPanels` checks the exact count on each compact class. The pages in English:
+
+| Flow | Budget | 220 x 176 | 160 x 128 | 158 x 127 |
+|---|---|---|---|---|
+| Another firmware's codeplug: Start new, Use anyway or Cancel | 2, 3, 1 | +0 | +1 | +2 |
+| The crash report's question: Send report or Not now | 1, 2 | +0 | +1 | +1 |
+| A zone offer: Import | 1 | +1 | +2 | +2 |
+| Discard a channel's changes | 2 | +0 | +0 | +1 |
+| Delete a zone (Local repeaters): No, keep it | 1 | +0 | +1 | +1 |
+
+A translation, or the status strip during a call, can add a page.
+
 ---
 
 ## Summary
@@ -445,5 +485,6 @@ on a talkgroup: the name (`SELECT`, text entry, `SELECT`), `NAV_DOWN`, the ID (`
 | Copy / delete a zone | 5+n / 7+n | yes |
 | TS / CC | 3 / 4 | yes |
 | Create a contact (typed ID / last caller / Contacts) | 11 / 3 / 5+n | yes |
+| Display settings (Language / Backlight / Colors) | 12-14 / 10-13 / 6-8 | yes |
 
-Every task except typed entries (IDs, frequencies, free text) and deleting a zone (its confirmation, P7) completes in six presses or fewer, inside the NHTSA six-input guideline.
+Every task except typed entries (IDs, frequencies, free text), deleting a zone (its confirmation, P7) and changing a display setting (28) completes in six presses or fewer, inside the NHTSA six-input guideline.

@@ -105,6 +105,13 @@ the tiles show their icon and number, and the title names the highlighted tile. 
 the hint row is off or has nothing to show, and the highlighted row slides sideways to show a name that is too long
 for it.
 
+On a small screen in the Panels look, a question whose text doesn't fit above its choices (Factory reset, Start new
+for another firmware's codeplug, deleting a zone, unsaved changes, a zone offer, sending a crash report) first shows
+its whole text on a page of its own. Press **OK** to turn to the next page, and on the last page **OK** shows the
+choices, so a warning such as "This can't be undone" is always read first. Each page adds one press. **Up** and
+**Down** scroll the text, and **Back** leaves without choosing. While a message banner covers the text, **OK** waits
+until the banner has gone.
+
 In long lists (Contacts, Channels, a zone's channels) the number keys filter the list by name, the way a phone
 keypad spells words. **2** is ABC, **3** is DEF, and so on to **9** (WXYZ). Each key narrows the list to names with a
 word that starts with those letters. **Back** deletes the last key typed, then leaves the list.

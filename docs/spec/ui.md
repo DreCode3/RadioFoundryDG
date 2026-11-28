@@ -1079,14 +1079,17 @@ and the GPS clock where the strip had no room), the channel pane and the soft ke
 
 Two lines under a rule at the foot of the pane keep their place, so nothing above moves when a call comes in: during a
 DMR call the caller (the talker alias with Show talker alias, else the contact's name or the ID, in the privacy blue)
-and the talkgroup or "Private call", or for a call it doesn't play the reason in amber ("Encrypted: not played"
-without the key or with a privacy header, "Other TG: not played", "No codec: voice off", `ui_dmr_call_why`) and the
-talkgroup; during a P25 or NXDN call the caller's ID and the destination ("TG 7", "Private to 5678"), or the reason it
+and the talkgroup or "Private call"; for a call it doesn't play, as the original look's call screen orders it, the
+caller with the talkgroup after it on the first line (in the small font, or the talkgroup without its name, where
+that fits; else the caller alone), then the reason in amber on the second ("Encrypted: not played" without the key or
+with a privacy header, "Other TG: not played", "No codec: voice off", `ui_dmr_call_why`; cut at its end where the
+compact line is too narrow), and the Home hint doesn't repeat "No codec: voice off" then; during a P25 or NXDN call the caller's ID and the destination ("TG 7", "Private to 5678"), or the reason it
 isn't played in amber ("Encrypted: not played", "Other TG: not played"; a reason in the small font or over both lines
 where the first is too narrow); while transmitting, the first line is SENDING (TX red) for data sent without PTT (a
 DMR data burst list, an APRS beacon), else the DMR state while it isn't on air (WAITING or WAKING RPT, ADMITTED,
 ENDING, in TX red), else the DTMF digits sent ("DTMF 5551234#"), else the talk target ("Private call" for a private
-call where the target line already names the contact, else "Private to" and the name where that fits), and the second
+call where the target line already names the contact, else "Private to" and the name, in the small font where that is
+too wide, then with the name cut at its end), and the second
 the time left; otherwise what needs attention (a refused PTT's reason, a pending hardware option, No TX frequency, DMR
 modem off, Commercial's No talk target). Large text draws the target larger and leaves out the details, and Amateur's
 main line takes the size Commercial's already uses; the zone and the foot's lines keep their size, so a Commercial
@@ -1137,11 +1140,17 @@ the hint row's room. The full layout's DMR call screen there keeps the reference
   at its end, leaving the label the first word of its shortest form (at most half the row), so the label is never
   covered (`panels_value_fit`).
 - **Confirmations** (`SF_CONFIRM` in `ui_nav.h`: factory reset, another firmware's codeplug, zone delete, unsaved
-  changes, a zone offer). With `UI_THEME_OPT_BODY_FIRST`, a confirmation whose text doesn't fit whole above its choices
-  (`ui_list_body_fits`, measured on entry) shows it first on a text page (`ui_draw_confirm_page`, as the message
-  screen's Full message page); Up and Down scroll, OK goes to the page's end and then to the choices, Back leaves as
-  on the choices, other keys do nothing yet. The page's bottom row is the confirmation's own hint once its last line
-  shows. The compact layout needs it; the full layout's confirmations fit.
+  changes, a zone offer; `SF_CONFIRM_ASK`: the crash report's question after a restart, not Crash log's list). With
+  `UI_THEME_OPT_BODY_FIRST`, a confirmation whose text doesn't fit whole above its choices (`ui_list_body_fits`,
+  measured on entry) shows it first on a text page (`ui_draw_confirm_page`, as the message screen's Full message page).
+  Up and Down scroll; OK turns to the next page, a page's worth of lines at a time, and from the last page shows the
+  choices; Back leaves as on the choices; another key shows "Not used here". OK turns nothing until the page it leaves
+  was drawn with no banner over it (a key queued before the page was painted, or pressed under a message banner), so
+  every line is shown before the choices. Each draw checks that the confirmation still stands: one gone (a zone offer
+  withdrawn) leaves the page for the screen's empty state ("No share waiting"), one whose text changed (a newer offer)
+  is read again from its start. The page's bottom row is the confirmation's own hint once its last line shows. The
+  compact layout needs it; the full layout's confirmations fit. Each page adds one press before the choices
+  ([task-flows.md](../ux/task-flows.md#confirmations-on-the-compact-panels-layout)).
 - **The focused row slides** in the compact layout: where its label, in its shortest form, doesn't fit beside the
   value (in its shortest form), it rests shortened for 1 s, slides left 2 px every 100 ms until its end shows, rests
   1 s and starts again. The other rows stay shortened. The `animate` op asks for each step's frame; only the changed
