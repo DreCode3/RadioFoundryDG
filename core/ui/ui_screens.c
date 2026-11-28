@@ -274,6 +274,9 @@ static void reference_layout(ui_layout_t *L)
 static void theme_layout(ui_layout_t *L)
 {
 	const ui_theme_ops_t *o = ui_theme_cur()->ops;
+#if CONFIG_UI_THEME_PANELS
+	L->free_y = 0;	// a theme that has such room says so
+#endif
 	if (o->layout != NULL)
 		o->layout(L);
 	else

@@ -2407,6 +2407,10 @@ static void panels_layout(ui_layout_t *L)
 	if (L->tiny->h < L->small->h)
 		L->tiny = L->small;
 	ui_layout_regions(L, panels_m()->band_h, panels_hint_top());
+	// With Hint row off a compact screen's rows may run to the bar, as its lists do (panels_list_end); the full
+	// layout keeps the row's room either way
+	if (panels_small())
+		L->free_y = panels_footer_top() - panels_m()->bar_gap;
 }
 
 // The ops left NULL are the reference theme's

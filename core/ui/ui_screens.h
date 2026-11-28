@@ -182,6 +182,10 @@ typedef struct {
 	int activity_y, activity_h;
 	int hint_y;
 	int row_h;		// list row height
+#if CONFIG_UI_THEME_PANELS
+	int free_y;		// with Hint row off, where a screen's rows may end: a theme whose bar stays and whose hint row's
+				// room is then free (the compact panels layout); 0: hint_y
+#endif
 } ui_layout_t;
 
 extern ui_layout_t ui_layout;

@@ -357,6 +357,55 @@ class PrototypeTest(unittest.TestCase):
                                      env=dict(os.environ, UI_LANG=lang))
                 self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def png_frame(self, geometry, script):
+        # The simulator's PNG at scale 1 as rows of RGB bytes, and its width (it writes unfiltered RGB)
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "frame.png"
+            subprocess.run([SIM, "--geom", geometry, "--scale", "1", "--out", image, "--script", script],
+                           check=True, capture_output=True, timeout=15)
+            png = image.read_bytes()
+        width = int.from_bytes(png[16:20], "big")
+        offset, compressed = 8, bytearray()
+        while offset < len(png):
+            size = int.from_bytes(png[offset:offset + 4], "big")
+            if png[offset + 4:offset + 8] == b"IDAT":
+                compressed.extend(png[offset + 8:offset + 8 + size])
+            offset += size + 12
+        pixels, stride = zlib.decompress(compressed), width * 3 + 1
+        return [pixels[start + 1:start + stride] for start in range(0, len(pixels), stride)], width
+
+    def test_compact_gps_pages_keep_the_position_and_the_bars(self):
+        # The compact layout's GPS pages (8x16 rows on 158 x 127 and 160 x 128): Status and Grid show Lat and Lon
+        # together (the pair ahead of Sats where all three don't fit), Hint row on or off, Hint row off using the hint
+        # row's room; Signal draws its bars, a row of satellite numbers giving way first
+        hint_off = "ok 8 1 row:Hint_row ok long:back "
+        for geometry in ("160x128iL2T1-panels", "160x128-panels"):
+            for hints in ("", hint_off):
+                with self.subTest(geometry=geometry, hints=not hints):
+                    self.run_script(hints + "gps:fix ok 6 1 expect:shows=42.360100_N expect:shows=71.058900_W "
+                                    "expect:layout=0", geometry)
+                    self.run_script(hints + "gps:fix ok 6 1 4 expect:shows=FN42li expect:shows=42_21 "
+                                    "expect:shows=71_03 expect:layout=0", geometry)
+                    if hints:
+                        # the hint row's room holds Sats too, in its place
+                        self.run_script(hints + "gps:fix ok 6 1 expect:shows=9_used expect:layout=0", geometry)
+                    frame, width = self.png_frame(geometry, hints + "gps:fix ok 6 1 3 expect:layout=0")
+                    # GPS satellites' blue (the light palette's), filled bars and their numbers
+                    blue = sum(1 for row in frame for x in range(width)
+                               if row[x * 3] < 40 and 60 < row[x * 3 + 1] < 120 and row[x * 3 + 2] > 150)
+                    self.assertGreater(blue, 150)
+        # Translations stay on the screen: the satellite count and the Signal page's heading (Spanish, French)
+        sim_fr = SIM.with_name("uiSimFr")
+        for sim, lang, hint_row in ((SIM, "es", "Ayuda_de_comandos"), (sim_fr, "fr", "Ligne_d'aide")):
+            if not sim.exists():
+                continue
+            for script in ("gps:fix ok 6 1", "gps:fix ok 6 1 3", "ok 8 1 row:" + hint_row + " ok long:back gps:fix ok 6 1"):
+                with self.subTest(lang=lang, script=script):
+                    run = subprocess.run([sim, "--geom", "160x128iL2T1-panels", "--script", script + " expect:layout=0"],
+                                         capture_output=True, text=True, errors="replace", timeout=15,
+                                         env=dict(os.environ, UI_LANG=lang))
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"
