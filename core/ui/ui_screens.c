@@ -2513,6 +2513,26 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 		break;
 	}
 	case RS_TX_DENIED:
+#if CONFIG_UI_THEME_PANELS
+		if (home_end_cut && two) {
+			// In the panels theme's frame both lines show whole, as its own refused PTT: in 8x16 where the
+			// layout's font runs past the edge, the reason then over a second line where there is room for one
+			const char *head = TR(ACTIVITY_STATE_CANT_TRANSMIT, "Can't transmit");
+			const char *why = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
+			const font_t *hf = gfx_text_width(big, head) > w ? &font_aa_8x16 : big;
+			const font_t *rf = gfx_text_width(sm, why) > w ? &font_aa_8x16 : sm;
+			gfx_text_fit(hf, head, w, fit, sizeof fit);
+			gfx_text(hf, 0, y, fit, ui_col.warn);
+			if (gfx_text_width(rf, why) > w && y2 + 2 * rf->h <= L->activity_y + L->activity_h) {
+				why = ui_wrap_line(rf, why, w, fit, sizeof fit);
+				gfx_text(rf, 0, y2, fit, ui_col.fg);
+				y2 += rf->h;
+			}
+			gfx_text_fit(rf, why, w, fit, sizeof fit);
+			gfx_text(rf, 0, y2, fit, ui_col.fg);
+			break;
+		}
+#endif
 		// One line only: the pill already says NO TX, so the line gives the reason
 		gfx_text_fit(sm, ui_deny_text(v, v->tx_deny, buf, sizeof buf), w, fit, sizeof fit);
 		if (two) {

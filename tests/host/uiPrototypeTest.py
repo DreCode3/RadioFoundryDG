@@ -541,8 +541,31 @@ class PrototypeTest(unittest.TestCase):
                             ("rxonly:on pttdown", "rxonly"), ("rxonly:on nocodec pttdown", "rxonly"),
                             ("rxonly:off nocodec pttdown", "nocodec"),
                             ("dlmode:fm pttdown", "none"), ("dlmode:fm nocodec pttdown", "none")):
-            with self.subTest(script=script):
-                self.run_script(script + " expect:txdeny=" + why, GEOMETRY)
+            # (the rxonly token is the profile geometry's)
+            others = () if "rxonly" in script else ("240x320i10x5", "160x128-panels", "220x176iR10-panels", "320x240",
+                                                    "160x128")
+            for geometry in (GEOMETRY, "320x240iR10-panels") + others:
+                with self.subTest(script=script, geometry=geometry):
+                    self.run_script(script + " expect:txdeny=" + why, geometry)
+
+    def test_sfr_repeater_refusal_is_whole_in_panels(self):
+        # A channel in its SFR repeater role keeps the reference Home in panels' frame: "Can't transmit" and the reason
+        # show whole there too, in 8x16 where the layout's font runs past the edge (Spanish, Italian and French on
+        # 220 x 310), never off the screen. Every panels class, every language; the compact layout's one line keeps
+        # its shortened reason ("Repeater ...: PTT off"), inside the screen
+        sims = (("en", SIM), ("es", SIM), ("it", SIM.with_name("uiSimIt")), ("fr", SIM.with_name("uiSimFr")),
+                ("zh", SIM_ZH))
+        heads = {"en": "Can't_transmit", "es": "No_se_puede_transmitir", "it": "Non_puoi_trasmettere"}
+        for lang, binary in sims:
+            for geometry in ("240x320i10x5", "320x240iR10-panels", "220x176iR10-panels", "160x128-panels",
+                             "160x128iL2T1-panels"):
+                with self.subTest(lang=lang, geometry=geometry):
+                    script = "sfrrpt pttdown expect:txdeny=sfrrpt expect:layout=0"
+                    if geometry in ("240x320i10x5", "320x240iR10-panels"):
+                        script += " expect:cuts=0"
+                        if lang in heads:
+                            script += " expect:shows=" + heads[lang]
+                    self.run_sim(binary, lang, geometry, script)
 
     @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
     def test_original_gps_text_is_not_cut(self):
