@@ -1581,7 +1581,7 @@ const char *ui_deny_text(const radio_view_t *v, uint8_t why, char *buf, size_t l
 	case TXDENY_AES_KEY: sb_str(&b, TR(WHY_AES_KEY, "AES key or TX disabled")); break;
 	case TXDENY_AES_WAIT: sb_str(&b, TR(WHY_AES_WAIT, "AES: saving, try again")); break;
 	case TXDENY_MODE: sb_str(&b, TR(WHY_MODE_NOT_IN_BUILD, "Mode: not in this build")); break;
-	case TXDENY_NO_CODEC: sb_str(&b, TR(WHY_NO_CODEC, TEXT_ALT_OPEN "No codec: voice off" TEXT_ALT_NEXT "No codec" TEXT_ALT_CLOSE)); break;
+	case TXDENY_NO_CODEC: sb_str(&b, TR(WHY_NO_CODEC, "No codec: voice off")); break;
 	case TXDENY_NO_DMR: sb_str(&b, TR(DENY_WHY_MODEM_NOT_RUNNING, "DMR modem not running")); break;
 	case TXDENY_BUSY: sb_str(&b, TR(DENY_WHY_CHANNEL_BUSY, "Channel busy")); break;
 	case TXDENY_NO_REPEATER: sb_str(&b, TR(DENY_WHY_NO_REPEATER, "No repeater answered")); break;
@@ -2201,16 +2201,13 @@ UI_THEME_SHARED const char *ui_dmr_tx_word(const radio_dmr_view_t *d)
 }
 
 // Why a DMR call heard isn't played: encrypted without the key (or with a privacy header), another talkgroup, no voice
-// codec on the radio, each with a short form ("Encrypted") for the panels theme's narrow call line. NULL while it is
-// played
+// codec on the radio. NULL while it is played
 UI_THEME_SHARED const char *ui_dmr_call_why(const radio_dmr_view_t *d)
 {
 	if (d->state == RDMR_RX_OTHER)
-		return d->call.encrypted ?
-			TR(CALL_WHY_ENCRYPTED, TEXT_ALT_OPEN "Encrypted: not played" TEXT_ALT_NEXT "Encrypted" TEXT_ALT_CLOSE) :
-			TR(CALL_WHY_OTHER_TG, TEXT_ALT_OPEN "Other TG: not played" TEXT_ALT_NEXT "Other TG" TEXT_ALT_CLOSE);
-	return !d->codec ? TR(WHY_NO_CODEC, TEXT_ALT_OPEN "No codec: voice off" TEXT_ALT_NEXT "No codec" TEXT_ALT_CLOSE) :
-		NULL;
+		return d->call.encrypted ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
+			TR(CALL_WHY_OTHER_TG, "Other TG: not played");
+	return !d->codec ? TR(WHY_NO_CODEC, "No codec: voice off") : NULL;
 }
 
 // Receiving and Transmitting: the call takes the screen below the status strip. compact: in the panels theme's compact
@@ -2333,9 +2330,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compa
 	// Then why it isn't heard, or where the call goes ("TG 91 World")
 	const char *why = ui_dmr_call_why(d);
 	if (why != NULL) {
-		bool more;
-		gfx_text_alt(why, 0, buf, sizeof buf, &more);	// its own wording: the long form, shortened as any line
-		y = call_line(L->small, y, buf, ui_col.warn);
+		y = call_line(L->small, y, why, ui_col.warn);
 	} else {
 		sb_init(&b, buf, sizeof buf);
 		sb_call_dst(&b, &d->call);
@@ -2399,8 +2394,7 @@ UI_THEME_SHARED const char *ui_air_call_why(const ui_air_call_t *c)
 {
 	if (c->played)
 		return NULL;
-	return c->enc ? TR(CALL_WHY_ENCRYPTED, TEXT_ALT_OPEN "Encrypted: not played" TEXT_ALT_NEXT "Encrypted" TEXT_ALT_CLOSE) :
-		TR(CALL_WHY_OTHER_TG, TEXT_ALT_OPEN "Other TG: not played" TEXT_ALT_NEXT "Other TG" TEXT_ALT_CLOSE);
+	return c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") : TR(CALL_WHY_OTHER_TG, "Other TG: not played");
 }
 
 // Where the call goes: "TG 1", "Private to 5678"
@@ -2421,9 +2415,7 @@ static void air_call_line(const ui_air_call_t *c, const font_t *f, int y)
 	sbuf_t b;
 
 	if (!c->played) {
-		bool more;
-		gfx_text_alt(ui_air_call_why(c), 0, buf, sizeof buf, &more);	// the long form, shortened as any line
-		gfx_text_fit(f, buf, gfx_width(), fit, sizeof fit);
+		gfx_text_fit(f, ui_air_call_why(c), gfx_width(), fit, sizeof fit);
 		gfx_text(f, 0, y, fit, ui_col.warn);
 		return;
 	}
@@ -2614,7 +2606,7 @@ UI_THEME_SHARED const char *ui_home_hint(const radio_view_t *v, const ui_state_t
 		// beside it; the reference theme's call screen has no hint row)
 		if (!v->dmr.codec && !(CONFIG_UI_THEME_PANELS && v->state == RS_RX && v->dmr.active &&
 				       v->dmr.state == RDMR_RX))
-			return TR(WHY_NO_CODEC, TEXT_ALT_OPEN "No codec: voice off" TEXT_ALT_NEXT "No codec" TEXT_ALT_CLOSE);
+			return TR(WHY_NO_CODEC, "No codec: voice off");
 		if (v->dmr.hear_all)
 			return TR(HOME_HINT_DMON, "Digital monitor  Back off");
 	}

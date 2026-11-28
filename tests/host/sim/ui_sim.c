@@ -1843,6 +1843,12 @@ static void ptt(bool down)
 			changed();
 			return;
 		}
+		if (view.ch.mode == RADIO_MODE_DMR && !view.dmr.codec) {
+			view.state = RS_TX_DENIED;	// as the radio core: DMR voice needs the codec
+			view.tx_deny = TXDENY_NO_CODEC;
+			changed();
+			return;
+		}
 		view.state = RS_TX;
 		view.tx_elapsed_ms = 0;
 		if (view.scan != 3)

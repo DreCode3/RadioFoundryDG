@@ -472,6 +472,45 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("gps:fix ok 8 1" + want + " expect:shows=Day/Night", geometry)
                 self.run_script("gps:fix 4 7 7 expect:screen=find" + want, geometry)
 
+    def test_reason_short_forms_are_panels_only(self):
+        # The short forms of why a call isn't played are panels' own texts, taken only on the 160 px classes (decided
+        # Nov 28): the full layouts keep the long reason in every language (over both lines where a P25 or NXDN one
+        # doesn't fit one, the long DMR one after the caller cut at its end as before), and PTT refused for the codec says
+        # so whole there. The original look keeps its words: its no-codec hint, idle, refused or on an SFR channel
+        # receiving, shows the long form (cut at its end where narrow), switched to as native
+        def run(binary, lang, geometry, script):
+            if not binary.exists():
+                self.skipTest(binary.name + " not built")
+            r = subprocess.run([binary, "--geom", geometry, "--script", script], capture_output=True, text=True,
+                               errors="replace", timeout=15, env=dict(os.environ, UI_LANG=lang))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        sim_it = SIM.with_name("uiSimIt")
+        portrait = "240x320i10x5"
+        for lang, binary, script, shown in (
+                ("it", sim_it, "rx:9991234,91,e", ["Q1ABC_Joe", "Cifrata:_non"]),
+                ("it", sim_it, "rx:9991234,91,o", ["Altro_TG:_non"]),
+                ("it", sim_it, "nocodec rx:9991234,91,g", ["Niente_codec:_voce"]),
+                ("es", SIM, "rx:9991234,91,e", ["Encriptada:_no"]),
+                ("es", SIM, "nocodec rx:9991234,91,g", ["dec:_voz"]),
+                ("es", SIM, "dlmode:p25 p25rx:3101234,7,e", ["Encriptada:_no_se_oye", "TG_7"]),
+                ("es", SIM, "dlmode:nxdn nxdnrx:1234,7,e", ["Encriptada:_no_se_oye", "TG_7"])):
+            with self.subTest(lang=lang, script=script):
+                run(binary, lang, portrait, script + "".join(" expect:shows=" + t for t in shown))
+        for geometry in (GEOMETRY, portrait):
+            with self.subTest(geometry=geometry, refused=True):
+                run(SIM, "en", geometry, "nocodec pttdown expect:shows=No_codec:_voice_off expect:cuts=0 expect:layout=0")
+        with self.subTest(lang="it", refused=True):
+            run(sim_it, "it", portrait, "nocodec pttdown expect:shows=Niente_codec:_voce expect:shows=off expect:cuts=0")
+        with self.subTest(lang="es", refused=True):
+            run(SIM, "es", portrait, "nocodec pttdown expect:shows=dec:_voz expect:shows=apagada expect:cuts=0")
+        original = "ok 8 1 row:Theme ok row:Original ok long:back "
+        for lang, binary, long_start in (("en", SIM, "No_codec:"), ("zh", SIM_ZH, "无编解码器：")):
+            for geometry, pick in (("160x128iL2T1-panels", original), ("160x128-panels", original), ("160x128", ""),
+                                   ("160x120i5", ""), ("128x64", ""), ("320x240", "")):
+                for state in ("nocodec", "nocodec pttdown", "sfrrpt nocodec rx:9991234,91,g"):
+                    with self.subTest(lang=lang, geometry=geometry, state=state):
+                        run(binary, lang, geometry, pick + state + " expect:shows=" + long_start)
+
     @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
     def test_original_gps_text_is_not_cut(self):
         # The compact panels layout cuts a GPS row's translation too wide for its 8x16 rows at its end; the original look

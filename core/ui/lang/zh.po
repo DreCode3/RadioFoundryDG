@@ -199,6 +199,21 @@ msgctxt "CALL_VALUE_PRIVATE_TO"
 msgid "Private to "
 msgstr "个呼至 "
 
+#: core/ui/themes/panels/panels.c
+msgctxt "WHY_NO_CODEC_SHORT"
+msgid "No codec"
+msgstr "无编解码器"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "CALL_WHY_ENCRYPTED_SHORT"
+msgid "Encrypted"
+msgstr "已加密"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "CALL_WHY_OTHER_TG_SHORT"
+msgid "Other TG"
+msgstr "其他通话组"
+
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
 msgid "No TX frequency"
@@ -5026,8 +5041,8 @@ msgstr "模式：本版本无"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_NO_CODEC"
-msgid "{No codec: voice off|No codec}"
-msgstr "{无编解码器：语音关闭|无编解码器}"
+msgid "No codec: voice off"
+msgstr "无编解码器：语音关闭"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_MODEM_NOT_RUNNING"
@@ -5401,13 +5416,13 @@ msgstr "结束中"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_ENCRYPTED"
-msgid "{Encrypted: not played|Encrypted}"
-msgstr "{已加密：不播放|已加密}"
+msgid "Encrypted: not played"
+msgstr "已加密：不播放"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_OTHER_TG"
-msgid "{Other TG: not played|Other TG}"
-msgstr "{其他通话组：不播放|其他通话组}"
+msgid "Other TG: not played"
+msgstr "其他通话组：不播放"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_BODY_PRIVATE_ID"

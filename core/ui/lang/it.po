@@ -197,6 +197,21 @@ msgctxt "CALL_VALUE_PRIVATE_TO"
 msgid "Private to "
 msgstr "Privata a "
 
+#: core/ui/themes/panels/panels.c
+msgctxt "WHY_NO_CODEC_SHORT"
+msgid "No codec"
+msgstr "Niente codec"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "CALL_WHY_ENCRYPTED_SHORT"
+msgid "Encrypted"
+msgstr "Cifrata"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "CALL_WHY_OTHER_TG_SHORT"
+msgid "Other TG"
+msgstr "Altro TG"
+
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
 msgid "No TX frequency"
@@ -5024,8 +5039,8 @@ msgstr "Modo: non in questa build"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_NO_CODEC"
-msgid "{No codec: voice off|No codec}"
-msgstr "{Niente codec: voce off|Niente codec}"
+msgid "No codec: voice off"
+msgstr "Niente codec: voce off"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_MODEM_NOT_RUNNING"
@@ -5399,13 +5414,13 @@ msgstr "FINE"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_ENCRYPTED"
-msgid "{Encrypted: not played|Encrypted}"
-msgstr "{Cifrata: non riprodotta|Cifrata}"
+msgid "Encrypted: not played"
+msgstr "Cifrata: non riprodotta"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_OTHER_TG"
-msgid "{Other TG: not played|Other TG}"
-msgstr "{Altro TG: non riprodotto|Altro TG}"
+msgid "Other TG: not played"
+msgstr "Altro TG: non riprodotto"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_BODY_PRIVATE_ID"

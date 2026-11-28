@@ -1363,46 +1363,38 @@ static int panels_home_lines_top(int bottom, const font_t *f)
 	return bottom - 1 - ui_layout.small->h - panels_pitch(f) - 2;
 }
 
-#if CONFIG_DMR
-// The longest of a reason's forms ("Encrypted: not played", "Encrypted") that fits the call line in font f, into out;
-// NULL where none does
-static const char *panels_why_fit(const font_t *f, const char *why, char *out, size_t cap)
+// The 160 px compact classes, where a reason a call isn't played too wide for the call line takes its short form
+// (panels' own keys: the original look's words stay as they are). The full layouts and 220 x 176 keep the long one
+static bool panels_why_short_ok(void)
 {
-	int room = gfx_width() - 2 * panels_m()->margin;
-	bool more = true;
-	for (int level = 0; more; level++) {
-		gfx_text_alt(why, level, out, cap, &more);
-		if (gfx_text_width(f, out) <= room)
-			return out;
-	}
-	return NULL;
+	return panels_small() && gfx_width() < PANELS_FULL_W;
 }
-#endif
 
-#if CONFIG_AIR
-// Why a call isn't played, on the call lines' first line (into line): its longest form that fits, in f where it does,
-// else in the smaller font, and over both lines where no form fits one (the long form's first part into line, the rest into
-// rest and returned; else NULL, the second line free)
-static const char *panels_why_line(const font_t *f, const font_t **f1, const char *why, char *line, size_t cap,
-	char *rest, size_t rest_cap)
+// A reason on the call lines' first line (*text: why a call isn't played, why PTT was refused): in the smaller font
+// where it is too wide for f; on the 160 px classes then its short form where it has one (why_short, in f where it
+// fits); and over both lines where none fits (its first part into line, which *text becomes, the rest returned; else
+// NULL, the second line free)
+static const char *panels_why_line(const font_t *f, const font_t **f1, const char **text, const char *why_short,
+	char *line, size_t cap)
 {
 	const font_t *small = ui_layout.small;
 	int room = gfx_width() - 2 * panels_m()->margin;
-	bool more = true;
-	for (int level = 0; more; level++) {
-		gfx_text_alt(why, level, line, cap, &more);
-		for (int k = 0; k < 2; k++) {
-			*f1 = k == 0 ? f : small;
-			if (gfx_text_width(*f1, line) <= room)
-				return NULL;	// the longest form that fits, in f before the smaller font
+	const char *why = *text;
+	if (gfx_text_width(f, why) > room)
+		*f1 = small;
+	if (gfx_text_width(small, why) <= room)
+		return NULL;
+	if (why_short != NULL && panels_why_short_ok()) {
+		*f1 = gfx_text_width(f, why_short) <= room ? f : small;
+		if (gfx_text_width(*f1, why_short) <= room) {
+			*text = why_short;
+			return NULL;
 		}
+		*f1 = small;
 	}
-	gfx_text_alt(why, 0, rest, rest_cap, &more);	// the long form, its first part into line
-	const char *after = ui_wrap_line(small, rest, room, line, cap);
-	memmove(rest, after, strlen(after) + 1);
-	return rest;
+	*text = line;
+	return ui_wrap_line(small, why, room, line, cap);
 }
-#endif
 
 #if CONFIG_DMR
 // Where a DMR call not played goes, to follow its caller on the call lines' first line: " · World · TG 91", else
@@ -1453,12 +1445,16 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 #endif
 #if CONFIG_DMR
 	const char *tail = NULL;	// where a DMR call not played goes, after its caller on the first line
-	char why_fit[48];		// ... and why, on the second
 #endif
 	sb_init(&b, buf, sizeof buf);
 	sb_init(&b2, buf2, sizeof buf2);
 	if (v->state == RS_TX_DENIED) {
+		// Why PTT was refused, whole on the full layouts: the smaller font, then both lines ("No codec: voice off")
 		text = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
+		if (!panels_small()) {
+			text2 = panels_why_line(f, &f1, &text, NULL, buf2, sizeof buf2);
+			c2 = c;
+		}
 	} else if (v->state == RS_TX) {
 		bool voice = !v->aprs_tx && !ui_sending_data(v);
 		bool private_call;
@@ -1548,12 +1544,15 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			// Where goes after the caller on the first line where both fit, and the reason takes the second
 			if (text2 != NULL)
 				tail = panels_call_tail(f, &f1, buf, call->group, call->dst, call->dst_name, buf2, sizeof buf2);
-			// Its longest form that fits ("Encrypted" on the compact layout), else the long one cut at its end
-			text2 = panels_why_fit(f2, why, why_fit, sizeof why_fit);
-			if (text2 == NULL) {
-				bool more;
-				gfx_text_alt(why, 0, why_fit, sizeof why_fit, &more);
-				text2 = why_fit;
+			// On the 160 px classes its short form ("Encrypted", the same reasons as ui_dmr_call_why) where the long
+			// one is too wide and the short one fits; else the long one, cut at its end
+			text2 = why;
+			if (panels_why_short_ok() && gfx_text_width(f2, why) > gfx_width() - 2 * panels_m()->margin) {
+				const char *why_short = v->dmr.state != RDMR_RX_OTHER ? TR(WHY_NO_CODEC_SHORT, "No codec") :
+					call->encrypted ? TR(CALL_WHY_ENCRYPTED_SHORT, "Encrypted") :
+					TR(CALL_WHY_OTHER_TG_SHORT, "Other TG");
+				if (gfx_text_width(f2, why_short) <= gfx_width() - 2 * panels_m()->margin)
+					text2 = why_short;
 			}
 			c2 = ui_col.warn;
 		}
@@ -1561,16 +1560,14 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 #if CONFIG_AIR
 	} else if (v->state == RS_RX && ui_air_call(v, &air)) {
 		// A P25 or NXDN call: who calls, or why it isn't played, then where it goes. A reason too wide for the line
-		// takes its short form, the smaller font, then both lines, before it is cut
-		const char *why = ui_air_call_why(&air), *rest = NULL;
+		// takes the smaller font, its short form on the 160 px classes, then both lines, before it is cut
+		text = ui_air_call_why(&air);
 		c = ui_col.warn;
-		if (why != NULL) {
-			text = buf;
-			rest = panels_why_line(f, &f1, why, buf, sizeof buf, buf2, sizeof buf2);
-		}
+		const char *rest = text != NULL ? panels_why_line(f, &f1, &text, air.enc ?
+			TR(CALL_WHY_ENCRYPTED_SHORT, "Encrypted") : TR(CALL_WHY_OTHER_TG_SHORT, "Other TG"), buf, sizeof buf) :
+			NULL;
 		if (rest != NULL) {
 			text2 = rest;
-			text = buf;
 			c2 = c;
 		} else {
 			if (text == NULL && air.src != 0) {
