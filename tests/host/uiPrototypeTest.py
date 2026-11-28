@@ -449,6 +449,20 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("gps:fix ok 8 1" + want + " expect:shows=Day/Night", geometry)
                 self.run_script("gps:fix 4 7 7 expect:screen=find" + want, geometry)
 
+    @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
+    def test_original_gps_text_is_not_cut(self):
+        # The compact panels layout cuts a GPS row's translation too wide for its 8x16 rows at its end; the original look
+        # draws it as it always did, also where the panels theme is built and switched away from (Chinese Status: the
+        # satellite count)
+        for geometry, pick in (("160x128iL2T1-panels", "ok 8 1 row:Theme ok row:Original ok long:back "),
+                               ("160x128-panels", "ok 8 1 row:Theme ok row:Original ok long:back "),
+                               ("160x128", ""), ("160x120i5", ""), ("128x64", "")):
+            with self.subTest(geometry=geometry):
+                run = subprocess.run([SIM_ZH, "--geom", geometry, "--script", pick + "gps:fix ok 6 1 expect:screen=gps "
+                                      "expect:cuts=0"], capture_output=True, text=True, errors="replace",
+                                     timeout=15, env=dict(os.environ, UI_LANG="zh"))
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_theme_switch_returns_to_the_theme_row(self):
         # Picking the other look changes the appearance rows above Theme in Settings > Display: the list comes back on
         # the Theme row itself, both ways, so the next OK opens Theme again and changes no other setting (Large text

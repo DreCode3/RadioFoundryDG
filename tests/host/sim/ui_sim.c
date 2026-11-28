@@ -3300,6 +3300,14 @@ static bool check(const char *kv, char *err, size_t len)
 			}
 		}
 	}
+	else if (strcmp(key, "cuts") == 0) {	// the drawn texts shortened with an ellipsis at their end
+		int n = 0;
+		for (int i = 0; i < live_n; i++) {
+			size_t l = strlen(live[i].s), e = strlen(GLYPH_ELLIPSIS);
+			n += l >= e && strcmp(live[i].s + l - e, GLYPH_ELLIPSIS) == 0;
+		}
+		snprintf(got, sizeof got, "%d", n);
+	}
 	else if (strcmp(key, "posreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_position_reads);
 	else if (strcmp(key, "resetnamefirst") == 0) snprintf(got, sizeof got, "%d", sim_reset_name_first);	// -1: no reset
 	else if (strcmp(key, "setwrites") == 0) snprintf(got, sizeof got, "%u", sim_setting_writes);

@@ -171,6 +171,13 @@ static int rows_end(void)
 }
 
 #if CONFIG_UI_THEME_PANELS
+// The compact panels layout is in use (the theme that frees the hint row's room, ui_layout_t.free_y): its 8x16 rows
+// cut a translation too wide at its end. Elsewhere text is drawn as it always was
+static bool cut_to_fit(void)
+{
+	return ui_layout.free_y > 0;
+}
+
 // From one row to the next (row)
 static int row_pitch(void)
 {
@@ -190,8 +197,10 @@ static bool row(int *y, const char *label, const char *value, color_t vc)
 	int gap = x + f->w + gfx_text_width(f, value) <= gfx_width() ? f->w : f->w / 2 + 1;
 #if CONFIG_UI_THEME_PANELS
 	char fit[32];
-	ui_fit_end(f, value, gfx_width() - x - gap, fit, sizeof fit);
-	value = fit;
+	if (cut_to_fit()) {
+		ui_fit_end(f, value, gfx_width() - x - gap, fit, sizeof fit);
+		value = fit;
+	}
 #endif
 	gfx_text(f, x + gap, *y, value, vc);
 	*y += f->h + (ui_layout.row_h > f->h ? 1 : 0);
@@ -471,8 +480,12 @@ static void draw_signal(const ui_position_t *p, int y)
 	sb_str(&b, TR(GPS_BODY_IN_THE_FIX, " in the fix"));
 #if CONFIG_UI_THEME_PANELS
 	char fit[40];
-	ui_fit_end(ui_layout.small, buf, w, fit, sizeof fit);	// a translation too wide for the compact layout's 8x16
-	gfx_text(ui_layout.small, 0, y, fit, ui_col.fg);
+	const char *line = buf;
+	if (cut_to_fit()) {
+		ui_fit_end(ui_layout.small, buf, w, fit, sizeof fit);	// a translation too wide for the compact 8x16
+		line = fit;
+	}
+	gfx_text(ui_layout.small, 0, y, line, ui_col.fg);
 #else
 	gfx_text(ui_layout.small, 0, y, buf, ui_col.fg);
 #endif
