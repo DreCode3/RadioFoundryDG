@@ -406,6 +406,16 @@ class PrototypeTest(unittest.TestCase):
                                          env=dict(os.environ, UI_LANG=lang))
                     self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def test_gps_clock_row_only_where_the_layout_draws_the_clock(self):
+        # The compact layout never draws the GPS clock (no room in its strip), so Settings > Display and Find leave out
+        # its row there (decided Nov 28, an exception to "no menu item is hidden by theme"); the full layouts keep it
+        for geometry, shown in (("160x128-panels", False), ("160x128iL2T1-panels", False),
+                                ("220x176iR10-panels", False), (GEOMETRY, True), ("240x320i10x5", True)):
+            want = " expect:shows=GPS_clock" if shown else " expect:hides=GPS_clock"
+            with self.subTest(geometry=geometry):
+                self.run_script("gps:fix ok 8 1" + want + " expect:shows=Day/Night", geometry)
+                self.run_script("gps:fix 4 7 7 expect:screen=find" + want, geometry)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"

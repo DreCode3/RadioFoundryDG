@@ -2413,6 +2413,13 @@ static void panels_layout(ui_layout_t *L)
 		L->free_y = panels_footer_top() - panels_m()->bar_gap;
 }
 
+// The compact layout's strip has no room for the GPS clock (panels_clock): it never draws it, so Settings > Display
+// leaves out its row there
+static bool panels_shows(uint8_t opt)
+{
+	return opt != UI_THEME_OPT_GPS_CLOCK || !panels_small();
+}
+
 // The ops left NULL are the reference theme's
 static const ui_theme_ops_t panels_ops = {
 	.layout = panels_layout,
@@ -2442,5 +2449,6 @@ const ui_theme_t ui_theme_panels = {
 		UI_THEME_OPT_SOFT_KEYS,
 	.ops = &panels_ops,
 	.fits = panels_fits,
+	.shows = panels_shows,
 };
 #endif

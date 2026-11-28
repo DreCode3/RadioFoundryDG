@@ -133,6 +133,12 @@ typedef struct ui_theme {
 	const ui_theme_ops_t *ops;
 	// Whether the theme can draw on this display (after gfx_init). NULL: on every display
 	bool (*fits)(void);
+#if UI_THEME_SELECT
+	// Whether its layout for this display shows what appearance option opt sets (after gfx_init): Settings > Display
+	// leaves out the row of one it never draws (the compact panels layout's GPS clock); the setting keeps its value.
+	// NULL: each of its options
+	bool (*shows)(uint8_t opt);
+#endif
 } ui_theme_t;
 
 // Today's look (ui_screens.c)
@@ -249,6 +255,8 @@ bool ui_theme_starts_name_first(void);
 // options is, so code that tests one is built only with UI_THEME_SELECT
 #define ui_theme_has(opt)	((ui_theme_cur()->options & (opt)) != 0)
 #define ui_theme_soft_keys()	ui_theme_has(UI_THEME_OPT_SOFT_KEYS)
+// ... and its layout for this display shows what opt sets (ui_theme_t.shows)
+#define ui_theme_shows(opt)	(ui_theme_has(opt) && (ui_theme_cur()->shows == NULL || ui_theme_cur()->shows(opt)))
 #else
 #define ui_theme_cur()	(&ui_theme_reference)
 #define ui_theme_starts_name_first()	false

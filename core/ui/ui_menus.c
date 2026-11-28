@@ -7485,9 +7485,10 @@ static bool set_hidden(const set_item_t *s)
 			fit += ui_theme_fits((uint8_t)s->values[k]);
 		return fit < 2;
 	}
-	// Settings > Display has the rows of the theme in use's appearance options only
+	// Settings > Display has the rows of the theme in use's appearance options only, those its layout for this display
+	// shows
 	uint8_t opt = s->type != ST_ACTION ? appearance_option(s->id) : 0;
-	if (opt != 0 && !ui_theme_has(opt))
+	if (opt != 0 && !ui_theme_shows(opt))
 		return true;
 #endif
 #if CONFIG_UI_THEME_PANELS
