@@ -260,8 +260,9 @@ bool ui_theme_starts_name_first(void);
 // options is, so code that tests one is built only with UI_THEME_SELECT
 #define ui_theme_has(opt)	((ui_theme_cur()->options & (opt)) != 0)
 #define ui_theme_soft_keys()	ui_theme_has(UI_THEME_OPT_SOFT_KEYS)
-// ... and its layout for this display shows what opt sets (ui_theme_t.shows)
-#define ui_theme_shows(opt)	(ui_theme_has(opt) && (ui_theme_cur()->shows == NULL || ui_theme_cur()->shows(opt)))
+// ... and its layout for this display shows what opt sets (ui_theme_t.shows). A function, not a macro: the stack check
+// follows its call through the descriptor's field
+bool ui_theme_shows(uint16_t opt);
 #else
 #define ui_theme_cur()	(&ui_theme_reference)
 #define ui_theme_starts_name_first()	false

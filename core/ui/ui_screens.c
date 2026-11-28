@@ -4807,6 +4807,12 @@ bool ui_theme_fits(uint8_t id)
 	return theme_fitting(id) != NULL;
 }
 
+bool ui_theme_shows(uint16_t opt)
+{
+	const ui_theme_t *t = ui_theme_cur();
+	return (t->options & opt) != 0 && (t->shows == NULL || t->shows(opt));
+}
+
 bool ui_theme_starts_name_first(void)
 {
 	return (ui_theme_pick(UI_THEME_ID_DEFAULT)->options & UI_THEME_OPT_NAME_FIRST) != 0;
