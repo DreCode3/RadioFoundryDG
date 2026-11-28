@@ -502,6 +502,27 @@ resources spent on diminishing returns):
      alternate, 136 px in 8x16), which the compact panels line picks where the long form doesn't fit; the heard pane's
      line only where neither fits. es, it, fr, zh short forms for native review.
 
+9. External review (Nov 28): Codex ran a read-only adversarial review at `59f54ac8`
+   ([findings](reports/codex-review/findings.md)): 39 findings. Three independent checks reproduced all 39
+   ([visual](reports/codex-review/verify-visual.md), [build](reports/codex-review/verify-build.md),
+   [docs](reports/codex-review/verify-docs.md)); they disagree with Codex only on severity and cause (the DM-32 inset and
+   MD-380 below-minimum cases, the "costs nothing" wording, the PR-plan gap and others lower; the P25/NXDN call screen
+   higher; the French age order and the CJK auditor width pre-existing upstream).
+   - Decided Nov 28 (user):
+     - **Compact confirmations show their whole text first, then the choices** (like the message screen's "Full
+       message" step), so a consequence such as "This can't be undone" is never cut. No new words.
+     - **The press budgets hold:** Language moves above the Theme row in Settings > Display, and a test build with panels
+       checks the budgets.
+     - **"Right soft key opens Quick" gets its own PR,** before the PRs that use it.
+     - **"3x3 Menu" is reworded:** the menu order is shared and numbered 1-9; panels draws it as a 3x3 grid, the
+       original look as a list. Panels' behavior doesn't change.
+     - **The emergency instructions get readable contrast** (about 1.5:1 now): the frozen GD-88 emergency frame changes.
+     - **Panels Home's call lines show what the original look shows:** the P25/NXDN caller and "Encrypted: not
+       played", the DMR transmit states, FM DTMF digits sent, the private-call type; the trim editor's typed digits get
+       readable color. Existing shared formatters and words; the changed frames go to the owner after.
+     - **The GPS clock row is hidden on the compact layout,** where the clock is never drawn: an exception to "no menu
+       item is hidden by theme".
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
