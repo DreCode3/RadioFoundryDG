@@ -2604,24 +2604,19 @@ __attribute__((noinline)) static void knob_tick(const radio_view_t *v)
 }
 #endif
 
-#if CONFIG_UI_THEME_PANELS
-// The GPS fix and the time for a theme that shows them (UI_THEME_OPT_GPS_CLOCK): a change draws the screen again
-static void gps_clock_tick(void)
+#if CONFIG_UI_THEME_PANELS && CONFIG_GPS
+// The GPS fix and the time for a theme that shows them (UI_THEME_OPT_GPS_CLOCK), from the GPS check's read once a
+// second (the clock shows minutes): a change draws the screen again
+static void gps_clock_update(bool fix, const ui_position_t *pos)
 {
-	if (!ui_theme_has(UI_THEME_OPT_GPS_CLOCK))
-		return;
-#if CONFIG_GPS
-	ui_position_t pos = { 0 };
-	bool fix = ui_svc_position(&pos) && pos.fix;
-	uint32_t date = fix ? pos.utc_ymd : 0;
-	uint32_t hms = date != 0 ? pos.utc_clock_hms : 0;
+	uint32_t date = fix ? pos->utc_ymd : 0;
+	uint32_t hms = date != 0 ? pos->utc_clock_hms : 0;
 	if (ui_st.gps_fix != fix ||
 	    (ui_st.gps_clock && (ui_st.gps_utc_ymd != date || ui_st.gps_utc_hms / 100u != hms / 100u)))
 		dirty = true;
 	ui_st.gps_fix = fix;
 	ui_st.gps_utc_ymd = date;
 	ui_st.gps_utc_hms = hms;
-#endif
 }
 #endif
 
@@ -2640,9 +2635,6 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 	const ui_theme_ops_t *o = ui_theme_cur()->ops;
 	if (o->animate != NULL && o->animate(v, &ui_st, now_ms))
 		dirty = true;
-#endif
-#if CONFIG_UI_THEME_PANELS
-	gps_clock_tick();
 #endif
 	ui_st.now_ms = now_ms;
 #if CONFIG_VOLUME_BAR
@@ -2803,17 +2795,35 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 #if CONFIG_GPS
 	// The GPS icon, once a second: fitted (a module is detected after start-up), off or on as the position service
 	// was last told (the menu, the debug link), then a fix or not (a fix counts for a minute: position.md)
+	// One position read serves the icon and, in a theme that shows them, the fix mark and the clock. It comes at once
+	// when such a theme starts or the GPS is turned on or off, so the mark goes with the switch
 	static uint32_t gps_checked;
+	uint8_t pw = ui_svc_gps_power();
+	bool clock = false;
+#if CONFIG_UI_THEME_PANELS
+	static uint8_t clock_power = 0xFF;	// the GPS power the fix mark and clock were last read with (0xFF: not read)
+	clock = ui_theme_has(UI_THEME_OPT_GPS_CLOCK);
+	if (!clock)
+		clock_power = 0xFF;
+	else if (pw != clock_power)
+		gps_checked = now - 1000u;
+#endif
 	if (now - gps_checked >= 1000u) {
 		gps_checked = now;
-		ui_position_t p;
-		uint8_t pw = ui_svc_gps_power();
+		ui_position_t p = { 0 };
+		bool fix = (pw == UI_GPS_POWER_ON || clock) && ui_svc_position(&p) && p.fix;
 		uint8_t gps = pw == UI_GPS_POWER_NONE ? UI_GPS_NONE : pw == UI_GPS_POWER_OFF ? UI_GPS_OFF :
-			      ui_svc_position(&p) && p.fix ? UI_GPS_FIX : UI_GPS_SEARCH;
+			      fix ? UI_GPS_FIX : UI_GPS_SEARCH;
 		if (gps != ui_st.gps) {
 			ui_st.gps = gps;
 			dirty = true;
 		}
+#if CONFIG_UI_THEME_PANELS
+		if (clock) {
+			clock_power = pw;
+			gps_clock_update(fix, &p);
+		}
+#endif
 	}
 #endif
 	bool scanning = v->scan != 0 && v->scan != 3;	// 3: dual watch, which Home shows on its own (ui_dual.c)

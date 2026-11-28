@@ -903,6 +903,10 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiSimNoSettings --script "ok 8 row:VFO ok expect:screen=home expect:vfo=1" --out /dev/null
 	./uiSimNoSettings --script "ok 8 row:Diagnostics ok expect:screen=diag back expect:screen=settings" --out /dev/null
 	./uiSimNoSettings --script "ok 7 5 expect:screen=connections expect:toast=Set_them_with_qdmr" --out /dev/null
+	# One position read a second on Home, panels or not, with the GPS clock off or on (a theme drawing a strip reads no more)
+	./uiSim --geom 320x240iR10-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "gps:fix ok 8 1 row:GPS_clock ok long:back wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
+	./uiSim --geom 160x128-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
 	python3 uiPrototypeTest.py
 	python3 uiLiveTest.py
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
