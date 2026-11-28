@@ -2415,7 +2415,7 @@ static void panels_layout(ui_layout_t *L)
 
 // The compact layout's strip has no room for the GPS clock (panels_clock): it never draws it, so Settings > Display
 // leaves out its row there
-static bool panels_shows(uint8_t opt)
+static bool panels_shows(uint16_t opt)
 {
 	return opt != UI_THEME_OPT_GPS_CLOCK || !panels_small();
 }
@@ -2445,8 +2445,9 @@ const ui_theme_t ui_theme_panels = {
 	.id = UI_THEME_ID_PANELS,
 	// Its talk line leads with a talkgroup's name ("USA · TG 3100"), so a radio that starts in it starts so
 	// Its bottom row names the soft keys, so it stays with Hint row off (only the hint line goes)
+	// A confirmation too long for its screen shows its whole text first: no text smaller than 8x16 here
 	.options = UI_THEME_OPT_DAY_NIGHT | UI_THEME_OPT_LAYOUT | UI_THEME_OPT_GPS_CLOCK | UI_THEME_OPT_NAME_FIRST |
-		UI_THEME_OPT_SOFT_KEYS,
+		UI_THEME_OPT_SOFT_KEYS | UI_THEME_OPT_BODY_FIRST,
 	.ops = &panels_ops,
 	.fits = panels_fits,
 	.shows = panels_shows,

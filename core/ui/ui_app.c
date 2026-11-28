@@ -176,6 +176,10 @@ static void left(uint8_t from)
 #define ON_BL_TEST()	false
 #endif
 
+#if CONFIG_UI_THEME_PANELS
+static void confirm_enter(const ui_scr_def_t *d);
+#endif
+
 void ui_push(uint8_t scr, uint16_t arg)
 {
 	if (sp + 1 >= UI_STACK_MAX) {
@@ -187,6 +191,9 @@ void ui_push(uint8_t scr, uint16_t arg)
 	stack[sp].arg = arg;
 	stack[sp].focus = 0;
 	stack[sp].top = 0;
+#if CONFIG_UI_THEME_PANELS
+	stack[sp].reading = false;
+#endif
 	ui_st.toast = NULL;
 	if (ui_scr[scr]->flags & SF_FILTER) {
 		ui_filter_reset();
@@ -215,6 +222,9 @@ void ui_push(uint8_t scr, uint16_t arg)
 			stack[sp].focus = dim < n ? dim : 0;
 	}
 	update_focus_target();
+#if CONFIG_UI_THEME_PANELS
+	confirm_enter(d);
+#endif
 	dirty = true;
 }
 
@@ -1994,6 +2004,71 @@ static void list_draw(const ui_scr_def_t *d)
 	ui_draw_list(view, &ui_st, &l);
 }
 
+#if CONFIG_UI_THEME_PANELS
+// A confirmation's body on a page of its own before its rows (SF_CONFIRM, UI_THEME_OPT_BODY_FIRST): the decided
+// presentation where the body doesn't fit whole above the rows, so its consequence is read before the choice
+static uint16_t confirm_first, confirm_max;	// the page's first line, its largest first line (from the last draw)
+
+static const char *confirm_hint(const ui_scr_def_t *d)
+{
+	return (d->flags & SF_HINT_FN) ? d->hint_fn(NULL) : tr(d->hint);
+}
+
+// On entry: the body on its page first where it doesn't fit above the rows (measured as ui_draw_list draws them)
+static void confirm_enter(const ui_scr_def_t *d)
+{
+	if (!(d->flags & SF_CONFIRM) || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST))
+		return;
+	ui_list_t l;
+	memset(&l, 0, sizeof l);
+	l.prefix = tr(d->prefix);
+	l.name = list_title_name(d);
+	l.body = d->body();
+	l.count = d->count();
+	l.hint = confirm_hint(d);
+	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
+	l.ok_acts = (d->flags & SF_OK_ACTS) != 0;
+	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
+	if (l.body != NULL && !ui_list_body_fits(&ui_st, &l)) {
+		stack[sp].reading = true;
+		confirm_first = confirm_max = 0;
+	}
+}
+
+static void confirm_draw(const ui_scr_def_t *d)
+{
+	const char *name = list_title_name(d);
+	confirm_max = (uint16_t)ui_draw_confirm_page(view, &ui_st, name != NULL ? name : tr(d->prefix), d->body(),
+		&confirm_first, confirm_hint(d));
+}
+
+// Up / Down (the knob) scroll the page; OK shows its end, then the rows; Back is the confirmation's (it leaves). The
+// other keys do nothing yet: a digit would pick a row unseen
+static bool confirm_key(const input_event_t *ev)
+{
+	if (ev->action == ACT_BACK)
+		return false;
+	int dir = ev->action == ACT_NAV_UP ? -1 : ev->action == ACT_NAV_DOWN ? 1 :
+		ev->action == ACT_ENC_STEP ? (ev->value > 0 ? 1 : -1) : 0;
+	bool press = ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_REPEAT;
+	if (dir != 0 && (press || ev->action == ACT_ENC_STEP)) {
+		int n = ev->action == ACT_ENC_STEP ? (ev->value < 0 ? -ev->value : ev->value) : 1;
+		int f = confirm_first + dir * n;
+		confirm_first = (uint16_t)(f < 0 ? 0 : f > confirm_max ? confirm_max : f);
+		dirty = true;
+	} else if (ev->action == ACT_SELECT && ev->gesture == GESTURE_PRESS) {
+		if (confirm_first < confirm_max)
+			confirm_first = confirm_max;
+		else
+			stack[sp].reading = false;
+		dirty = true;
+	} else if (ev->gesture == GESTURE_PRESS) {
+		ui_toast(TR(HOME_TOAST_KEY_NOT_USED, "Not used here"));
+	}
+	return true;
+}
+#endif
+
 // --- the app ---
 
 #if CONFIG_DMR_ROAMING
@@ -2471,6 +2546,10 @@ void ui_app_key(const input_event_t *ev)
 		ui_push(SCR_QUICK, 0);
 		return;
 	}
+#if CONFIG_UI_THEME_PANELS
+	if (stack[sp].reading && confirm_key(ev))
+		return;
+#endif
 	if (d->key != NULL && d->key(ev))
 		return;
 	if (d->flags & SF_LIST) {
@@ -2930,6 +3009,11 @@ static void draw_screen(void)
 	}
 #endif
 	const ui_scr_def_t *d = ui_scr[stack[sp].scr];
+#if CONFIG_UI_THEME_PANELS
+	if (stack[sp].reading)
+		confirm_draw(d);
+	else
+#endif
 	if (d->draw != NULL)
 		d->draw();
 	else
@@ -2954,6 +3038,13 @@ const char *ui_app_focus_label(void)
 {
 	return focus_label();
 }
+
+#if CONFIG_UI_THEME_PANELS
+bool ui_app_confirm_page(void)
+{
+	return stack[sp].reading;
+}
+#endif
 
 void ui_app_status(ui_app_status_t *s)
 {

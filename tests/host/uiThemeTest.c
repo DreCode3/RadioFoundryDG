@@ -898,9 +898,11 @@ static void test_pick(void)
 	// Its palettes are Day and Night, with nothing past them: a palette out of range is Day
 	CHECK(ui_theme_panels.palette_count == 2 && ui_theme_panels.id == UI_THEME_ID_PANELS);
 	// Its appearance options: Day/Night, the Home layout and the GPS clock, none of the reference theme's; and the
-	// talkgroup's name first for a radio that starts in it; a bottom row of soft keys, kept with Hint row off
+	// talkgroup's name first for a radio that starts in it; a bottom row of soft keys, kept with Hint row off; a
+	// confirmation's whole text first where it doesn't fit above the choices
 	CHECK(ui_theme_panels.options == (UI_THEME_OPT_DAY_NIGHT | UI_THEME_OPT_LAYOUT | UI_THEME_OPT_GPS_CLOCK |
-					  UI_THEME_OPT_NAME_FIRST | UI_THEME_OPT_SOFT_KEYS));
+					  UI_THEME_OPT_NAME_FIRST | UI_THEME_OPT_SOFT_KEYS | UI_THEME_OPT_BODY_FIRST));
+	CHECK(!(ui_theme_reference.options & UI_THEME_OPT_BODY_FIRST));
 	CHECK(!(ui_theme_reference.options & UI_THEME_OPT_SOFT_KEYS));
 	CHECK(!(ui_theme_reference.options & UI_THEME_OPT_NAME_FIRST));
 	// So a radio starts with it on where its display picks panels for the build's default, off where it picks the

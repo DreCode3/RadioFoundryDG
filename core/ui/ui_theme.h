@@ -122,6 +122,9 @@ typedef struct ui_theme_ops {
 // Not a row: the theme's bottom row names the soft keys, so it stays with Hint row off (ui_draw_bottom_key and
 // ui_draw_list call the bottom op then too, with UI_BAR_NO_HINTS); only the hints go
 #define UI_THEME_OPT_SOFT_KEYS	0x80u
+// Not a row: a confirmation (SF_CONFIRM, ui_nav.h) whose text doesn't fit whole above its choices shows it on a page
+// of its own first, then the choices (a theme that never draws text smaller to fit it: the compact panels layout)
+#define UI_THEME_OPT_BODY_FIRST	0x100u
 // The palettes of a theme with UI_THEME_OPT_DAY_NIGHT
 enum { UI_PALETTE_DAY, UI_PALETTE_NIGHT };
 
@@ -129,7 +132,7 @@ typedef struct ui_theme {
 	const ui_colors_t *palettes;	// by palette (ui_theme_set), before ops->colors
 	uint8_t palette_count;		// at least 1: a palette number out of range is the first
 	uint8_t id;			// UI_THEME_ID_*
-	uint8_t options;		// UI_THEME_OPT_*
+	uint16_t options;		// UI_THEME_OPT_*
 	const ui_theme_ops_t *ops;
 	// Whether the theme can draw on this display (after gfx_init). NULL: on every display
 	bool (*fits)(void);
@@ -137,7 +140,7 @@ typedef struct ui_theme {
 	// Whether its layout for this display shows what appearance option opt sets (after gfx_init): Settings > Display
 	// leaves out the row of one it never draws (the compact panels layout's GPS clock); the setting keeps its value.
 	// NULL: each of its options
-	bool (*shows)(uint8_t opt);
+	bool (*shows)(uint16_t opt);
 #endif
 } ui_theme_t;
 

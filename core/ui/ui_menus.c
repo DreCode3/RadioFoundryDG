@@ -2070,7 +2070,7 @@ static const char *offer_title(void)
 }
 
 static const ui_scr_def_t offer_screen = {
-	.name = "zone_offer", .flags = SF_LIST | SF_NUMBERED, .hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"),
+	.name = "zone_offer", .flags = SF_LIST | SF_NUMBERED | SF_CONFIRM, .hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"),
 	.empty = TRN(SHARE_EMPTY_NO_SHARE_WAITING, "No share waiting"),
 	.count = offer_count, .item = offer_item, .select = offer_select, .body = offer_body, .enter = offer_enter,
 	.title = offer_title,
@@ -3993,7 +3993,7 @@ static const char *discard_title(void)
 }
 
 static const ui_scr_def_t discard_screen = {
-	.name = "discard", .flags = SF_LIST | SF_BACK_ACTS, .prefix = TR_NONE, .title = discard_title,
+	.name = "discard", .flags = SF_LIST | SF_BACK_ACTS | SF_CONFIRM, .prefix = TR_NONE, .title = discard_title,
 	.hint = TRN(DISCARD_HINT, TEXT_ALT_OPEN "OK choose  Back keep editing"
 		TEXT_ALT_NEXT "OK choose  Back" TEXT_ALT_CLOSE),
 	.count = discard_count, .item = discard_item, .select = discard_select, .body = discard_body,
@@ -4641,7 +4641,7 @@ static const char *zdel_body(void)
 }
 
 static const ui_scr_def_t zdel_screen = {
-	.name = "zonedel", .flags = SF_LIST, .prefix = TRN(ZONE_TITLE_DELETE, "Delete zone"),
+	.name = "zonedel", .flags = SF_LIST | SF_CONFIRM, .prefix = TRN(ZONE_TITLE_DELETE, "Delete zone"),
 	.hint = TRN(HINT_OK_CHOOSE_BACK_CANCELS, "OK choose  Back cancel"),
 	.count = zdel_count, .item = zdel_item, .select = zdel_select, .body = zdel_body,
 };
@@ -7459,7 +7459,7 @@ static uint16_t hwopt_visible(void)
 // shown disabled
 #if UI_THEME_SELECT
 // The appearance option (UI_THEME_OPT_*) a Display setting is, 0 for any other setting
-static uint8_t appearance_option(uint8_t id)
+static uint16_t appearance_option(uint8_t id)
 {
 	switch (id) {
 	case UI_SET_THEME: return UI_THEME_OPT_PALETTE;
@@ -7487,7 +7487,7 @@ static bool set_hidden(const set_item_t *s)
 	}
 	// Settings > Display has the rows of the theme in use's appearance options only, those its layout for this display
 	// shows
-	uint8_t opt = s->type != ST_ACTION ? appearance_option(s->id) : 0;
+	uint16_t opt = s->type != ST_ACTION ? appearance_option(s->id) : 0;
 	if (opt != 0 && !ui_theme_shows(opt))
 		return true;
 #endif
@@ -8539,7 +8539,7 @@ static const char *confirm_body(void)
 }
 
 static const ui_scr_def_t confirm_screen = {
-	.name = "confirm", .flags = SF_LIST, .prefix = TRN(SET_ROW_FACTORY_RESET, "Factory reset"),
+	.name = "confirm", .flags = SF_LIST | SF_CONFIRM, .prefix = TRN(SET_ROW_FACTORY_RESET, "Factory reset"),
 	.hint = TRN(HINT_OK_CHOOSE_BACK_CANCELS, "OK choose  Back cancel"),
 	.count = confirm_count, .item = confirm_item, .select = confirm_select, .body = confirm_body,
 };
@@ -8899,7 +8899,7 @@ static const char *cpf_body(void)
 }
 
 static const ui_scr_def_t cpf_screen = {
-	.name = "codeplug-foreign", .flags = SF_LIST, .prefix = TRN(CPLUG_TITLE_OLD, "Old codeplug"),
+	.name = "codeplug-foreign", .flags = SF_LIST | SF_CONFIRM, .prefix = TRN(CPLUG_TITLE_OLD, "Old codeplug"),
 	.hint = TRN(HINT_OK_CHOOSE_BACK_CANCELS, "OK choose  Back cancel"),
 	.count = cpf_count, .item = cpf_item, .select = cpf_select, .body = cpf_body,
 };

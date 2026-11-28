@@ -3429,6 +3429,9 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "radio_tot") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_rec.tot_s);
 	else if (strcmp(key, "radio_backlight") == 0) snprintf(got, sizeof got, "%ld", (long)sim_rec.backlight_s);
 	else if (strcmp(key, "count") == 0) snprintf(got, sizeof got, "%u", s.count);
+#if CONFIG_UI_THEME_PANELS
+	else if (strcmp(key, "confirmpage") == 0) snprintf(got, sizeof got, "%u", ui_app_confirm_page());
+#endif
 	else if (strcmp(key, "depth") == 0) snprintf(got, sizeof got, "%u", s.depth);
 	else if (strcmp(key, "hotspot") == 0) snprintf(got, sizeof got, "%u", hotspot_on);
 	else if (strcmp(key, "usbnet") == 0) snprintf(got, sizeof got, "%u", usb_net);
@@ -3566,6 +3569,16 @@ static bool run_token(char *t, char *err, size_t len)
 #endif
 	if (strcmp(t, "long") == 0)
 		return press(arg, true, err, len);
+#if CONFIG_UI_THEME_PANELS
+	if (strcmp(t, "rows") == 0) {
+		// OK past a confirmation's body page to its rows, where the display shows the body first (nothing elsewhere):
+		// a script that picks a row the same way on every display
+		for (int i = 0; i < 4 && ui_app_confirm_page(); i++)
+			if (!press("ok", false, err, len))
+				return false;
+		return true;
+	}
+#endif
 	if (strcmp(t, "row") == 0 && arg != NULL) {
 		// row:Label: Down (each a counted press, as typed) until the focused row's label is Label ('_' for a space),
 		// so a flow names the row it means and survives rows that a build adds or leaves out before it

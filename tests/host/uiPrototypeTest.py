@@ -416,6 +416,33 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("gps:fix ok 8 1" + want + " expect:shows=Day/Night", geometry)
                 self.run_script("gps:fix 4 7 7 expect:screen=find" + want, geometry)
 
+    def test_compact_confirmations_show_their_whole_text_first(self):
+        # A confirmation whose text doesn't fit whole above its choices (the compact layout's 8x16 rows) shows it on a
+        # page of its own first; OK shows its end, then the choices (decided Nov 28), so "This can't be undone" and
+        # "Back up first" are read before the choice. Back leaves; a digit picks nothing yet. The full layout's
+        # confirmations hold their text above the choices: no page
+        reset = "ok 8 9 row:Factory_reset ok "
+        foreign = "foreign quick 2 long:ok "
+        for geometry in ("160x128iL2T1-panels", "160x128-panels"):
+            with self.subTest(geometry=geometry):
+                # Down to the page's end (the knob or Down; OK goes there too), then OK to the choices
+                self.run_script(reset + "expect:screen=confirm expect:confirmpage=1 expect:layout=0 down down down "
+                                "expect:shows=undone expect:confirmpage=1 ok expect:confirmpage=0 "
+                                "expect:focus=No,_keep_settings", geometry)
+                self.run_script(reset + "back expect:screen=group", geometry)
+                self.run_script(foreign + "expect:screen=codeplug-foreign expect:confirmpage=1 down down down "
+                                "expect:shows=first. expect:confirmpage=1 ok expect:confirmpage=0 "
+                                "expect:focus=Cancel", geometry)
+                self.run_script("ok 4 ctx up up up up ok 4 expect:screen=zonedel expect:confirmpage=1 rows "
+                                "expect:confirmpage=0 expect:focus=No,_keep_it", geometry)
+                self.run_script("zoneoffer:9991234 ctx expect:confirmpage=1 expect:depth=1 2 expect:depth=1 "
+                                "expect:confirmpage=1 rows 2 expect:depth=2", geometry)
+        for geometry in (GEOMETRY, "240x320i10x5"):
+            with self.subTest(geometry=geometry):
+                self.run_script(reset + "expect:confirmpage=0 expect:shows=undone expect:focus=No,_keep_settings",
+                                geometry)
+                self.run_script(foreign + "expect:confirmpage=0 expect:shows=first. expect:focus=Cancel", geometry)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"
