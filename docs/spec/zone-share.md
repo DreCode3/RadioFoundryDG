@@ -160,11 +160,16 @@ how many are not in this radio's bands, with three choices:
 - **Preview** lists the channels: name, frequency, mode, and "Not in band" for those that can't be received.
 - **Reject** drops it.
 
-Import and Reject act on the offer whose text the screen drew, by its serial: where a newer offer is waiting by then,
-the key does nothing and the screen shows the newer one. Add to zone takes only the offer whose Import opened it, and
-goes back to the offer screen for a newer one.
+Import and Reject act on the offer the screen last read, by its serial: where a newer offer is waiting by then, the
+key does nothing and the screen shows the newer one. The choices take a key only once the screen was drawn with no
+banner over it (ui.md 2), so the offer acted on is one whose text was shown. Add to zone takes only the offer whose
+Import opened it, and goes back to the offer screen for a newer one.
 
-A one-channel offer asks which zone to add the channel to.
+A one-channel offer asks which zone to add the channel to. That list takes OK only once it was drawn, as the offer's
+choices: a second OK queued behind Import adds the channel to no zone.
+
+The text is never shortened in memory: its longest form (two 16-character names, an 8-digit ID, both counts) is 137
+bytes in English and 146 in the longest translation, in a 192-byte buffer.
 
 ### 5.3 Import
 

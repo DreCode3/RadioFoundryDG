@@ -122,6 +122,11 @@ link's `ui.screen`), flags, and callbacks for list rows, SELECT, CONTEXT, the ta
 a body, raw keys, drawing and entry. List screens need only `count` and `item`; the generic list code does focus,
 scrolling, numbered shortcuts (`SF_NUMBERED`: 1-9, then 0 for the 10th row; later rows have none), T9 filtering (`SF_FILTER`), and the long-press target.
 
+A screen that decides takes a key only once it was drawn with no banner over it since it came on top (by a push, or
+by the screen above it leaving): a confirmation (`SF_CONFIRM`, and `SF_CONFIRM_ASK` where it asks), in every theme,
+and a pick list whose OK writes at once (`SF_DRAWN_FIRST`: Add to zone). A key queued while the screen opened picks
+nothing the user hasn't seen; the screen is drawn and the next key acts. BACK still leaves.
+
 A filtered list's rows are raw rows (`raw_count`, `raw_label`) that have a label and, with keys typed, match them.
 With keys typed the list is the first `UI_FILTER_MAX` (128) matches. With none it is every row: the first 126 are kept
 in an index, and in a longer list its last two slots are a cursor (its row and raw row) stepped over the raw rows, so a list of 1024 contacts
@@ -1122,8 +1127,10 @@ its longest form that fits ("A and B receiving" on 160 px), else the heard pane'
 repeater and unbuilt-kind channels keep the reference theme's Home body and call screen (`ui_reference_home_body`,
 `ui_reference_call_body`), drawn in this theme's regions under its strip and Home's bar (`panels_home_footer`: Menu,
 and the unlock sentence while the keys are locked), with a long zone name cut at its end; the compact layout gives them
-the hint row's room. The full layout's DMR call screen there keeps the reference hints ("Release PTT to stop",
-`ui_reference_home`).
+the hint row's room. A refused PTT there ("Can't transmit" and the reason: a repeater channel's "Repeater channel: PTT
+off") shows whole on the full layouts, each line in 8x16 where the layout's font runs past the edge, the reason over
+a second line where it still doesn't fit. The full layout's DMR call screen there keeps the reference hints ("Release
+PTT to stop", `ui_reference_home`).
 
 ### 9.12 Panels lists and grids
 
@@ -1148,7 +1155,9 @@ the hint row's room. The full layout's DMR call screen there keeps the reference
 - **Confirmations** (`SF_CONFIRM` in `ui_nav.h`: factory reset, another firmware's codeplug, zone delete, unsaved
   changes, a zone offer; `SF_CONFIRM_ASK`: the crash report's question after a restart, not Crash log's list). With
   `UI_THEME_OPT_BODY_FIRST`, a confirmation whose text doesn't fit whole above its choices (`ui_list_body_fits`,
-  measured on entry) shows it first on a text page (`ui_draw_confirm_page`, as the message screen's Full message page).
+  measured on entry and again at every draw, from the theme and layout then in use: a theme picked on a screen opened
+  over the confirmation is followed, so a cut text never sits over choices that take a key) shows it first on a text
+  page (`ui_draw_confirm_page`, as the message screen's Full message page).
   Up and Down scroll; OK turns to the next page, a page's worth of lines at a time, and from the last page shows the
   choices; Back leaves as on the choices; another key shows "Not used here". OK turns nothing until the page it leaves
   was drawn with no banner over it (a key queued before the page was painted, or pressed under a message banner), so

@@ -439,8 +439,8 @@ before the choice. That is an exception to the budgets above: such a flow takes 
 The full layouts and the original look show the text above the choices, and their budgets hold as they are.
 
 `uiFlowTestPanels` checks each flow below on each compact class: the text is on a page before each of these presses,
-the choices show after the last one, the press count is exact, and the outcome (a write, a send, an import, a reset)
-happens. The pages in English:
+the choices show after the last one (every choice shown and focused in its turn as Down reaches it, in a run of its
+own), the press count is exact, and the outcome (a write, a send, an import, a reset) happens. The pages in English:
 
 | Flow | Budget | 220 x 176 | 160 x 128 | 158 x 127 |
 |---|---|---|---|---|
