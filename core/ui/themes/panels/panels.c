@@ -1457,6 +1457,13 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			ft2 = &font_aa_8x16;
 			text2 = panels_why_line(f, &f1, &text, NULL, ft2, buf2, sizeof buf2);
 			c2 = c;
+		} else {
+			// The compact layout's one line: the reason's short form where the long one doesn't fit and it has
+			// one ("Hotspot: PTT off"), else cut at its end
+			int room = gfx_width() - 2 * panels_m()->margin;
+			const char *brief = ui_deny_short(v->tx_deny);
+			if (brief != NULL && gfx_text_width(f, text) > room && gfx_text_width(f, brief) <= room)
+				text = brief;
 		}
 	} else if (v->state == RS_TX) {
 		bool voice = !v->aprs_tx && !ui_sending_data(v);

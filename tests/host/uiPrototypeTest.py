@@ -757,6 +757,41 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("zoneoffer:9991234 ctx zsreads:0 down down up expect:zs_extra=0 rows zsreads:0 down "
                                 "up queued:down,up expect:zs_extra=0", geometry)
 
+    def test_refused_ptt_short_forms_only_where_the_long_one_does_not_fit(self):
+        # "Repeater channel: PTT off" and "Hotspot mode: PTT off" don't fit the 160 px classes' one line: panels shows
+        # its own short forms there ("Repeater: PTT off", "Hotspot: PTT off"; decided Nov 28), whole and inside the
+        # screen, never a text cut in its middle. The wider classes and the original look keep the long words (Chinese
+        # fits the long ones everywhere). pttrefuse:11 is the view of a radio that refused for hotspot mode
+        texts = {"en": (("Repeater_channel:_PTT_off", "Repeater:_PTT_off"), ("Hotspot_mode:_PTT_off", "Hotspot:_PTT_off")),
+                 "es": (("Canal_repetidor:_sin_PTT", "Repetidor:_sin_PTT"), ("Modo_hotspot:_sin_PTT", "Hotspot:_sin_PTT")),
+                 "it": (("Canale_ripetitore:_PTT_off", "Ripetitore:_PTT_off"), ("Modo_hotspot:_PTT_off", "Hotspot:_PTT_off")),
+                 "fr": (("t.:_PTT_off", "teur:_PTT_off"), ("Mode_Hotspot:_PTT_off", "Hotspot:_PTT_off")),
+                 "zh": (("中继信道：PTT_关闭", "中继：PTT_关闭"), ("热点模式：PTT_关闭", "热点：PTT_关闭"))}
+        sims = {"en": SIM, "es": SIM, "it": SIM.with_name("uiSimIt"), "fr": SIM.with_name("uiSimFr"), "zh": SIM_ZH}
+        scripts = ("sfrrpt pttdown expect:txdeny=sfrrpt", "pttrefuse:11 pttdown expect:txdeny=11")
+        for lang, forms in texts.items():
+            for script, (long_form, short_form) in zip(scripts, forms):
+                for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+                    with self.subTest(lang=lang, geometry=geometry, script=script):
+                        shown, other = (long_form, short_form) if lang == "zh" else (short_form, long_form)
+                        hide = "" if other.endswith(shown) or shown.endswith(other) else " expect:hides=" + other
+                        self.run_sim(sims[lang], lang, geometry, script + " expect:layout=0 expect:shows=" + shown +
+                                     hide)
+                # The long form: the 210 px compact class, the full layouts, the original look
+                originals = ("320x240", "160x128") if lang in ("en", "it", "zh") else ("320x240",)
+                for geometry in ("220x176iR10-panels", "320x240iR10-panels", "240x320i10x5") + originals:
+                    with self.subTest(lang=lang, geometry=geometry, script=script, long=True):
+                        self.run_sim(sims[lang], lang, geometry, script + " expect:layout=0 expect:shows=" + long_form)
+
+        # A reason with no short form that is too wide there (pttrefuse:26, "Try again on a DMR channel") is cut at
+        # its end in panels' frame, as its own lines are, not in its middle
+        for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+            with self.subTest(geometry=geometry, end_cut=True):
+                self.run_script("sfrrpt pttrefuse:26 pttdown expect:txdeny=26 expect:layout=0 "
+                                "expect:shows=Try_again_on_a expect:hides=channel", geometry)
+                self.run_script("pttrefuse:26 pttdown expect:txdeny=26 expect:layout=0 "
+                                "expect:shows=Try_again_on_a expect:hides=channel", geometry)
+
     def test_confirmation_follows_a_theme_changed_under_it(self):
         # Page or choices is decided as the confirmation is drawn, from the theme in use then (decided Nov 28): Quick
         # opens over any screen and its 0 opens Settings, so Theme can change with a confirmation still open under it.

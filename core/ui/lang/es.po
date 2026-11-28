@@ -4998,6 +4998,16 @@ msgid "Settings>Programming>Hardware"
 msgstr "Ajustes>Programación>Hardware"
 
 #: core/ui/ui_screens.c
+msgctxt "DENY_WHY_REPEATER_SHORT"
+msgid "Repeater: PTT off"
+msgstr "Repetidor: sin PTT"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_WHY_HOTSPOT_SHORT"
+msgid "Hotspot: PTT off"
+msgstr "Hotspot: sin PTT"
+
+#: core/ui/ui_screens.c
 msgctxt "DENY_WHY_RX_ONLY"
 msgid "This channel is RX only"
 msgstr "Este canal es solo RX"

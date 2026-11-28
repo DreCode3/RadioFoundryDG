@@ -1562,6 +1562,16 @@ static uint8_t trunk_why(const radio_view_t *v)
 }
 #endif
 
+#if CONFIG_UI_THEME_PANELS
+// The panels theme's short form of why PTT was refused, where the reason has one, for a line the long form doesn't
+// fit (the 160 px classes): its own texts, so the original look keeps its words. NULL: none
+UI_THEME_SHARED const char *ui_deny_short(uint8_t why)
+{
+	return why == TXDENY_SFR_RPT ? TR(DENY_WHY_REPEATER_SHORT, "Repeater: PTT off") :
+		why == TXDENY_HOTSPOT ? TR(DENY_WHY_HOTSPOT_SHORT, "Hotspot: PTT off") : NULL;
+}
+#endif
+
 const char *ui_deny_text(const radio_view_t *v, uint8_t why, char *buf, size_t len)
 {
 	sbuf_t b;
@@ -2521,10 +2531,20 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			const char *why = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
 			const font_t *hf = gfx_text_width(big, head) > w ? &font_aa_8x16 : big;
 			const font_t *rf = gfx_text_width(sm, why) > w ? &font_aa_8x16 : sm;
-			gfx_text_fit(hf, head, w, fit, sizeof fit);
+			ui_fit_end(hf, head, w, fit, sizeof fit);
 			gfx_text(hf, 0, y, fit, ui_col.warn);
-			gfx_text_fit(rf, why, w, fit, sizeof fit);
+			ui_fit_end(rf, why, w, fit, sizeof fit);
 			gfx_text(rf, 0, y2, fit, ui_col.fg);
+			break;
+		}
+		if (home_end_cut) {
+			// One line in the panels theme's frame (its compact layout): the reason's short form where the long
+			// one doesn't fit and it has one, else cut at its end, never in its middle
+			const char *why = ui_deny_text(v, v->tx_deny, buf, sizeof buf), *brief = ui_deny_short(v->tx_deny);
+			if (brief != NULL && gfx_text_width(sm, why) > w && gfx_text_width(sm, brief) <= w)
+				why = brief;
+			ui_fit_end(sm, why, w, fit, sizeof fit);
+			gfx_text(sm, 0, y, fit, ui_col.warn);
 			break;
 		}
 #endif

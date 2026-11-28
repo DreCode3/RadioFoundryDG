@@ -62,6 +62,8 @@
 //   hotspot:on|off      the host link enters / leaves hotspot mode
 //   sfrrpt              the DMR channel on view runs its SFR repeater role (until the channel changes)
 //   pttrefuse           the next PTT is refused by the radio itself (TXDENY_REFUSED: the transmitter wouldn't key);
+//                       pttrefuse:<n> for tx_deny_t reason n, as the view of a radio that refused for it (11 hotspot
+//                       mode), whatever the simulated channel would say
 //                       expect:txdeny= names why PTT was refused (none, rxonly, nocodec, sfrrpt, refused, or a number)
 //   txstate:wait|permit|ending  while PTT is held on DMR (pttdown): waiting for the channel or grant, admitted, ending
 //   gps:fix|searching|off    simulated board GPS state
@@ -1844,7 +1846,7 @@ void radio_req_tone(uint8_t which, subtone_t tone)
 }
 void radio_req_reply_cancel(void) { view.dmr.reply_active = false; reply_until = 0; default_target(); changed(); }
 
-static bool ptt_refuse;		// pttrefuse: the next PTT the transmitter won't key
+static uint8_t ptt_refuse;	// pttrefuse: the next PTT is refused, for this reason (0: not)
 
 static void ptt(bool down)
 {
@@ -1861,7 +1863,9 @@ static void ptt(bool down)
 			deny = TXDENY_NO_CODEC;
 		else if (ptt_refuse)
 			deny = TXDENY_REFUSED;
-		ptt_refuse = false;
+		if (ptt_refuse != 0 && ptt_refuse != TXDENY_REFUSED)
+			deny = ptt_refuse;	// pttrefuse:<n>: that reason itself
+		ptt_refuse = 0;
 		if (deny != TXDENY_NONE) {
 			view.state = RS_TX_DENIED;
 			view.tx_deny = deny;
@@ -4014,7 +4018,7 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 	if (strcmp(t, "pttrefuse") == 0) {
-		ptt_refuse = true;
+		ptt_refuse = arg != NULL ? (uint8_t)atoi(arg) : TXDENY_REFUSED;
 		return true;
 	}
 	if (strcmp(t, "sfrrpt") == 0 && view.ch.mode == RADIO_MODE_DMR) {

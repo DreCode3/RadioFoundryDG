@@ -198,6 +198,7 @@ bool ui_home_ok_menu(const ui_state_t *s);		// OK opens the menu on Home (ui_hom
 void ui_draw_bottom_key(const ui_state_t *s, const char *hint, const char *soft_key);
 // Text shortened at its end to max_w
 void ui_fit_end(const font_t *f, const char *s, int max_w, char *out, size_t len);
+const char *ui_deny_short(uint8_t why);	// the panels theme's short form of a refused PTT's reason, NULL where none
 // One line of word-wrapped text into line; returns where the next line starts
 const char *ui_wrap_line(const font_t *f, const char *t, int max_w, char *line, size_t cap);
 // An overlay's top edge moved up from y to a gap between lines of the screen under it (columns x0 to the right inset)

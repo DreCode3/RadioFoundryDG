@@ -5000,6 +5000,16 @@ msgid "Settings>Programming>Hardware"
 msgstr "设置>写频>Hardware"
 
 #: core/ui/ui_screens.c
+msgctxt "DENY_WHY_REPEATER_SHORT"
+msgid "Repeater: PTT off"
+msgstr "中继：PTT 关闭"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_WHY_HOTSPOT_SHORT"
+msgid "Hotspot: PTT off"
+msgstr "热点：PTT 关闭"
+
+#: core/ui/ui_screens.c
 msgctxt "DENY_WHY_RX_ONLY"
 msgid "This channel is RX only"
 msgstr "本信道仅接收"
