@@ -1,3 +1,6 @@
+<!-- Fork-only record. The screenshots and logs these reports cite (renders/, logs/, verify-renders/,
+     verify-logs/) stay outside the repository, in rf-port-out/codex-review/ beside the checkout. -->
+
 # Verification of Codex findings: build, cost, performance and framework set
 
 Pinned at `59f54ac8`, worktree `rf-work.noindex/vfy-build` (removed afterwards). Toolchains: native C-SKY and Arm, `gmake`,

@@ -1,3 +1,6 @@
+<!-- Fork-only record. The screenshots and logs these reports cite (renders/, logs/, verify-renders/,
+     verify-logs/) stay outside the repository, in rf-port-out/codex-review/ beside the checkout. -->
+
 # Verification of the visual findings (Codex review, 59f54ac8)
 
 I reproduced each finding myself and judged it on its merits. The work was read-only: nothing changed in the repository.

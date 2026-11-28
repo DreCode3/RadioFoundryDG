@@ -1,3 +1,6 @@
+<!-- Fork-only record. The screenshots and logs these reports cite (renders/, logs/, verify-renders/,
+     verify-logs/) stay outside the repository, in rf-port-out/codex-review/ beside the checkout. -->
+
 # Verification of Codex findings: docs, submission, translations, tests
 
 Checked at `59f54ac8` (branch `feat/gd88-gui`) against upstream `main` `7c79187f` and the bring-up base `c13059ce`.
