@@ -160,6 +160,10 @@ how many are not in this radio's bands, with three choices:
 - **Preview** lists the channels: name, frequency, mode, and "Not in band" for those that can't be received.
 - **Reject** drops it.
 
+Import and Reject act on the offer whose text the screen drew, by its serial: where a newer offer is waiting by then,
+the key does nothing and the screen shows the newer one. Add to zone takes only the offer whose Import opened it, and
+goes back to the offer screen for a newer one.
+
 A one-channel offer asks which zone to add the channel to.
 
 ### 5.3 Import

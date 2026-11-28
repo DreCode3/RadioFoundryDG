@@ -1152,9 +1152,13 @@ the hint row's room. The full layout's DMR call screen there keeps the reference
   Up and Down scroll; OK turns to the next page, a page's worth of lines at a time, and from the last page shows the
   choices; Back leaves as on the choices; another key shows "Not used here". OK turns nothing until the page it leaves
   was drawn with no banner over it (a key queued before the page was painted, or pressed under a message banner), so
-  every line is shown before the choices. Each draw checks that the confirmation still stands: one gone (a zone offer
-  withdrawn) leaves the page for the screen's empty state ("No share waiting"), one whose text changed (a newer offer)
-  is read again from its start. The page's bottom row is the confirmation's own hint once its last line shows. The
+  every line is shown before the choices. The choices take a key only once they were drawn with no banner over them,
+  also where the text fits above them from the start, so a key queued while the screen opened picks nothing; Back
+  leaves at once. Each draw reads what the confirmation decides on once and draws the page or the choices from that
+  read: one gone (a zone offer withdrawn) leaves the page for the screen's empty state ("No share waiting"), one whose
+  text or serial changed (a newer offer) is read again from its start. A key looks only at the offer's serial. The page
+  and its choices are their screen's: back on a confirmation after another one was opened above it, its text is read
+  again from its start. The page's bottom row is the confirmation's own hint once its last line shows. The
   compact layout needs it; the full layout's confirmations fit. Each page adds one press before the choices
   ([task-flows.md](../ux/task-flows.md#confirmations-on-the-compact-panels-layout)).
 - **The focused row slides** in the compact layout: where its label, in its shortest form, doesn't fit beside the
