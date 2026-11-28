@@ -520,6 +520,11 @@ class PrototypeTest(unittest.TestCase):
                                 "expect:confirmpage=0 expect:shows=No_share_waiting", geometry)
                 self.run_script("zoneoffer:9991234 ctx ok expect:confirmpage=1 zoneexpire wait:1500 "
                                 "expect:shows=No_share_waiting", geometry)
+                # The choices after the last page: drawn before they take a key, so a second OK queued behind the
+                # last page's sends or imports nothing; Back still leaves
+                self.run_script("crash:ask wait:2500 queued:ok,ok expect:confirmpage=0 expect:crash_sends=0 "
+                                "expect:focus=Send_report ok expect:crash_sends=1", geometry)
+                self.run_script("crash:ask wait:2500 queued:ok,back expect:screen=home expect:crash_sends=0", geometry)
         # OK turns one page at a time: on 158 x 127 during a call (the strip takes a line) Spanish's Start new text has
         # seven lines, three a page, so its fourth ("contactos,": what it erases) shows on the second page, before
         # the choices
@@ -531,6 +536,42 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script(reset + "expect:confirmpage=0 expect:shows=undone expect:focus=No,_keep_settings",
                                 geometry)
                 self.run_script(foreign + "expect:confirmpage=0 expect:shows=first. expect:focus=Cancel", geometry)
+        # The page and the choices are the offer's that was read (its text and its serial): another offer, after the
+        # choices, after the empty state, with the same text, or just before a key, is read from its first page, and
+        # nothing imports it unread; a withdrawn one shows the empty state (decided Nov 28)
+        z = "zoneoffer:9991234 ctx "
+        for geometry in ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels"):
+            with self.subTest(geometry=geometry):
+                # Replaced at the choices, or after the empty state: the page again; 1 picks nothing
+                self.run_script(z + "rows zoneoffer:9995678 back expect:confirmpage=1 expect:shows=Zone_Club_net 1 "
+                                "expect:depth=1 expect:zs_imports=0", geometry)
+                self.run_script(z + "zoneexpire wait:1500 expect:shows=No_share_waiting zoneoffer:9995678 back "
+                                "expect:confirmpage=1 1 expect:depth=1 expect:zs_imports=0", geometry)
+                # The same text with a new serial is another offer too
+                self.run_script(z + "rows zoneoffer:9991234 back expect:confirmpage=1 1 expect:zs_imports=0",
+                                geometry)
+                # Replaced between a drawn frame and the next key: that OK turns nothing, at the choices or on the page
+                self.run_script(z + "rows zoneswap:9995678 queued:ok expect:confirmpage=1 expect:zs_imports=0",
+                                geometry)
+                self.run_script(z + "zoneswap:9991234 queued:ok expect:confirmpage=1", geometry)
+                # Only the offer's text changing (its serial the same): read again too
+                self.run_script(z + "rows zoneswap:9995678,same wait:1500 expect:confirmpage=1", geometry)
+                # Add to zone, opened by Import, takes only the offer that was read: a newer one goes back to its page
+                self.run_script("zoneoffer:9991234,c ctx rows 1 zoneoffer:9991234,c back ok expect:depth=1 "
+                                "expect:zs_imports=0", geometry)
+                self.run_script("zoneoffer:9991234,c ctx rows 1 ok expect:zs_imports=1", geometry)
+                # The offer read through imports
+                self.run_script(z + "rows 1 expect:zs_imports=1", geometry)
+        for geometry in ("160x128iL2T1-panels", "160x128-panels"):
+            with self.subTest(geometry=geometry):
+                # A newer offer starts at its first page, also with the same text
+                for src in ("9991234", "9995678"):
+                    self.run_script(z + "ok expect:confirmpage=1 expect:hides=Zone_Club_net zoneoffer:" + src +
+                                    " back expect:confirmpage=1 expect:shows=Zone_Club_net", geometry)
+                self.run_script(z + "ok zoneswap:9995678,same wait:1500 expect:confirmpage=1 "
+                                "expect:shows=Zone_Club_net", geometry)
+                # Two OKs queued at the last page: the choices, nothing imported
+                self.run_script(z + "ok queued:ok,ok expect:confirmpage=0 expect:zs_imports=0", geometry)
 
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"

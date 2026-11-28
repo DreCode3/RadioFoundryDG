@@ -93,7 +93,7 @@ typedef enum {
 typedef struct {
 	uint8_t scr;
 #if CONFIG_UI_THEME_PANELS
-	bool reading;		// a confirmation's body on its page before the rows (SF_CONFIRM)
+	uint8_t confirm;	// a confirmation's body on its page before the rows, or its rows (SF_CONFIRM; ui_app.c)
 #endif
 	uint16_t focus, top;
 	uint16_t arg;		// zone index, settings group, message index, info page
@@ -224,6 +224,14 @@ const char *ui_filter_text(void);
 void ui_filter_reset(void);
 void ui_filter_rebuild(void);
 void ui_menus_save_failed(void);	// a codeplug write failed: what waited for it is dropped (ui_menus.c)
+#if CONFIG_UI_THEME_PANELS
+// The serial of what confirmation scr decides on where its text alone doesn't say it (a zone offer's), else 0
+#if CONFIG_ZONE_SHARE
+uint32_t ui_menus_confirm_serial(uint8_t scr);
+#else
+#define ui_menus_confirm_serial(scr)	((void)(scr), 0u)
+#endif
+#endif
 #if CONFIG_ZONE_EDIT
 // A list shows again, or the codeplug changed under it (ui_menus.c): the zone editor's focus follows its change
 void ui_menus_resume(void);

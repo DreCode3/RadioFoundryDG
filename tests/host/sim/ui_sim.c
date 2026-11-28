@@ -46,6 +46,8 @@
 //                       (each also <src>,<name>: the station's name, _ = space, for one not in the contacts)
 //   zoneoffer:<src>[,c] another radio offers its zone "Club net" (,c: one channel); the import and sends always work
 //   zoneexpire          the offer is gone (not opened in time)
+//   zoneswap:<src>[,same]  the offer waiting is replaced by a newer one from src with no tick, so nothing is drawn
+//                       before the next key; ,same keeps its serial, only its text changes
 //   dlmode:fm|dmr|p25   the debug link sets the mode: the channel's for now, the VFO's own in the VFO
 //   dlvfo:<hz>          the debug link tunes the VFO to hz (it opens, as Find's Tune VFO)
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
@@ -3482,6 +3484,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "zs_one") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_one);
 	else if (strcmp(key, "zs_zone") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_zone);
 	else if (strcmp(key, "zs_pos") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_pos);
+	else if (strcmp(key, "zs_imports") == 0) snprintf(got, sizeof got, "%u", zs_sim.imports);
 	else if (strcmp(key, "crash_sends") == 0) snprintf(got, sizeof got, "%u", crash_sim.sends);
 	else if (strcmp(key, "crash_seen") == 0) snprintf(got, sizeof got, "%u", crash_sim.seen);
 	else if (strcmp(key, "crash_have") == 0) snprintf(got, sizeof got, "%u", crash_sim.have);
@@ -4222,6 +4225,13 @@ static bool run_token(char *t, char *err, size_t len)
 		strcpy(ev.text, zs_sim.channel ? "Channel Club rpt" : "Zone Club net, 6 channels");
 		ui_notify(&ev);
 		advance(200);
+		return true;
+	}
+	if (strcmp(t, "zoneswap") == 0 && arg != NULL) {
+		zs_sim.pending = true;
+		zs_sim.src = (uint32_t)atoi(arg);
+		if (strstr(arg, ",same") == NULL)
+			zs_sim.serial++;
 		return true;
 	}
 	if (strcmp(t, "zoneexpire") == 0) {

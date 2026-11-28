@@ -1958,6 +1958,7 @@ static const ui_scr_def_t share_to_screen = {
 
 // --- An offer from another radio ---
 static ui_zone_offer_t offer;	// read on each pass: it may go (imported, rejected, expired)
+static uint32_t offer_chosen;	// the offer whose Import opened Add to zone: a newer one is read before it is taken
 
 static bool offer_get(void)
 {
@@ -2009,8 +2010,10 @@ static void offer_select(uint16_t i, bool hold)
 	case OF_IMPORT:
 		if (offer.in_band == 0)
 			ui_toast(TR(SHARE_ERR_NO_CHANNEL_IN_BANDS, "No channel in this radio's bands"));
-		else if (offer.channel)
+		else if (offer.channel) {
+			offer_chosen = offer.serial;
 			ui_push(SCR_OFFER_ZONE, 0);	// which zone it joins
+		}
 		else
 			offer_import(0);
 		break;
@@ -2141,8 +2144,13 @@ static void offer_zone_item(uint16_t i, ui_item_t *it)
 static void offer_zone_select(uint16_t i, bool hold)
 {
 	(void)hold;
-	if (offer_get())
-		offer_import(i);
+	if (!offer_get())
+		return;
+	if (offer.serial != offer_chosen) {
+		ui_pop();	// another offer came since Import: back to it, read before it is imported
+		return;
+	}
+	offer_import(i);
 }
 
 static const ui_scr_def_t offer_zone_screen = {
@@ -2151,6 +2159,15 @@ static const ui_scr_def_t offer_zone_screen = {
 	.empty = TRN(ZONE_EMPTY_NO_ZONES, "No zones"),
 	.count = offer_zone_count, .item = offer_zone_item, .select = offer_zone_select,
 };
+
+#if CONFIG_UI_THEME_PANELS
+// The serial of what a confirmation decides on, where its text alone doesn't say it: a newer zone offer can read the
+// same as the one before (ui_app.c reads it from its first page). 0: its text says
+uint32_t ui_menus_confirm_serial(uint8_t scr)
+{
+	return scr == SCR_OFFER && offer_get() ? offer.serial : 0;
+}
+#endif
 
 // Messages: the offer waiting, while it lasts (the banner may have gone unseen)
 static bool offer_waiting(void)

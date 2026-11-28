@@ -2005,11 +2005,18 @@ static void list_draw(const ui_scr_def_t *d)
 // A confirmation's body on a page of its own before its rows (SF_CONFIRM, UI_THEME_OPT_BODY_FIRST): the decided
 // presentation where the body doesn't fit whole above the rows, so its consequence is read before the choice. OK turns
 // one page at a time, and the rows come only after the last page was drawn uncovered: a key queued before a page was
-// painted, or pressed while a banner lies over it, turns nothing
+// painted, or pressed while a banner lies over it, turns nothing. The rows then take a key only once they were drawn
+// uncovered too, so a second OK queued behind the last page's picks nothing unseen (Back still leaves).
+// The page and its rows belong to what the confirmation decides on: its body and, where the text alone doesn't say it
+// (a newer zone offer can read the same), its serial (ui_menus_confirm_serial). Both are checked again before each key
+// and each draw: one gone shows the screen's empty state, another (a newer offer) is read from its first page
+enum { CF_NONE, CF_ROWS, CF_READING };		// ui_frame_t.confirm
 static uint16_t confirm_first, confirm_max;	// the page's first line, its largest first line (from the last draw)
 static uint8_t confirm_rows;			// the lines a page shows (from the last draw)
-static bool confirm_seen;			// the page at confirm_first was drawn with no banner over it
-static uint32_t confirm_sum;			// the body being read: another (a newer offer) is read from its start
+static bool confirm_seen;			// the page at confirm_first (or the rows) drawn with no banner over it
+static bool confirm_known;			// confirm_sum and confirm_serial are a body's (not gone, not entered yet)
+static uint32_t confirm_sum;			// the body being decided on
+static uint32_t confirm_serial;			// and its serial
 
 static const char *confirm_hint(const ui_scr_def_t *d)
 {
@@ -2024,50 +2031,71 @@ static uint32_t confirm_hash(const char *t)
 	return h;
 }
 
-// On entry: the body on its page first where it doesn't fit above the rows (measured as ui_draw_list draws them). The
-// crash report's question is a confirmation when it asks (opened with arg 1), not as Crash log's list
-static void confirm_enter(const ui_scr_def_t *d)
+// Whether the body fits whole above the rows, measured as ui_draw_list draws them (its list apart, off the callers'
+// frames: a key's and a draw's path reach it too)
+static __attribute__((noinline)) bool confirm_fits(const ui_scr_def_t *d, const char *body)
 {
-	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
-	stack[sp].reading = false;
-	if (!confirm || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST))
-		return;
 	ui_list_t l;
 	memset(&l, 0, sizeof l);
 	l.prefix = tr(d->prefix);
 	l.name = list_title_name(d);
-	l.body = d->body();
+	l.body = body;
 	l.count = d->count();
 	l.hint = confirm_hint(d);
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
 	l.ok_acts = (d->flags & SF_OK_ACTS) != 0;
 	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
-	if (l.body != NULL && l.count != 0 && !ui_list_body_fits(&ui_st, &l)) {
-		stack[sp].reading = true;
-		confirm_first = confirm_max = 0;
-		confirm_rows = 0;
-		confirm_seen = false;
-		confirm_sum = confirm_hash(l.body);
-	}
+	return ui_list_body_fits(&ui_st, &l);
 }
 
-// The page, while the confirmation still stands: one gone (an offer withdrawn, expired or taken) leaves the page for
-// the screen as it is now, its empty state; one replaced (a newer offer) is read again from its start. (Not measured
-// again: confirm_enter stays in ui_push, the UI task's deepest path, as its one caller)
-static void confirm_draw(const ui_scr_def_t *d)
+// What the confirmation decides on, now: gone (an offer withdrawn, expired or taken) leaves the rows, the screen's empty
+// state; another body or serial than the one read (a newer offer) is read again from its first page where it doesn't
+// fit above the rows, and its rows wait to be drawn where it does. fresh: just opened, its rows as any list's
+static void confirm_check(const ui_scr_def_t *d, bool fresh)
 {
 	const char *body = d->body();
 	if (body == NULL || d->count() == 0) {
-		stack[sp].reading = false;
-		list_draw(d);
+		stack[sp].confirm = CF_ROWS;
+		confirm_known = false;
 		return;
 	}
-	uint32_t sum = confirm_hash(body);
-	if (sum != confirm_sum) {
-		confirm_sum = sum;
-		confirm_first = 0;
+	uint32_t sum = confirm_hash(body), serial = ui_menus_confirm_serial(stack[sp].scr);
+	if (!fresh && confirm_known && sum == confirm_sum && serial == confirm_serial)
+		return;
+	confirm_known = true;
+	confirm_sum = sum;
+	confirm_serial = serial;
+	confirm_first = confirm_max = 0;
+	confirm_rows = 0;
+	confirm_seen = fresh;
+	stack[sp].confirm = confirm_fits(d, body) ? CF_ROWS : CF_READING;
+	if (stack[sp].confirm == CF_READING)
 		confirm_seen = false;
+	dirty = true;
+}
+
+// On entry: the body on its page first where it doesn't fit above the rows. The crash report's question is a
+// confirmation when it asks (opened with arg 1), not as Crash log's list
+static void confirm_enter(const ui_scr_def_t *d)
+{
+	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
+	stack[sp].confirm = CF_NONE;
+	if (!confirm || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST))
+		return;
+	confirm_check(d, true);
+}
+
+// The page, or the rows, of what the confirmation decides on now
+static void confirm_draw(const ui_scr_def_t *d)
+{
+	confirm_check(d, false);
+	if (stack[sp].confirm == CF_ROWS) {
+		list_draw(d);
+		if (ui_st.banner.kind == UI_BANNER_NONE)
+			confirm_seen = true;
+		return;
 	}
+	const char *body = d->body();
 	const char *name = list_title_name(d);
 	uint8_t rows = 0;
 	confirm_max = (uint16_t)ui_draw_confirm_page(view, &ui_st, name != NULL ? name : tr(d->prefix), body,
@@ -2076,12 +2104,20 @@ static void confirm_draw(const ui_scr_def_t *d)
 	confirm_seen = ui_st.banner.kind == UI_BANNER_NONE;
 }
 
-// Up / Down (the knob) scroll the page; OK turns to the next page, then from the last one shows the rows; Back is the
-// confirmation's (it leaves). The other keys do nothing yet: a digit would pick a row unseen
-static bool confirm_key(const input_event_t *ev)
+// On the page: Up / Down (the knob) scroll it; OK turns to the next page, then from the last one shows the rows; Back
+// is the confirmation's (it leaves). The other keys do nothing yet: a digit would pick a row unseen. On the rows not yet
+// drawn uncovered only Back. True: the key is used
+static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 {
+	confirm_check(d, false);
 	if (ev->action == ACT_BACK)
 		return false;
+	if (stack[sp].confirm == CF_ROWS) {
+		if (confirm_seen)
+			return false;
+		dirty = true;	// not drawn yet: nothing seen to pick from
+		return true;
+	}
 	int dir = ev->action == ACT_NAV_UP ? -1 : ev->action == ACT_NAV_DOWN ? 1 :
 		ev->action == ACT_ENC_STEP ? (ev->value > 0 ? 1 : -1) : 0;
 	bool press = ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_REPEAT;
@@ -2102,7 +2138,8 @@ static bool confirm_key(const input_event_t *ev)
 			confirm_first = (uint16_t)(f > confirm_max ? confirm_max : f);
 			confirm_seen = false;
 		} else {
-			stack[sp].reading = false;
+			stack[sp].confirm = CF_ROWS;
+			confirm_seen = false;	// the rows are drawn before they take a key
 		}
 		dirty = true;
 	} else if (ev->gesture == GESTURE_PRESS) {
@@ -2590,7 +2627,7 @@ void ui_app_key(const input_event_t *ev)
 		return;
 	}
 #if CONFIG_UI_THEME_PANELS
-	if (stack[sp].reading && confirm_key(ev))
+	if (stack[sp].confirm != CF_NONE && confirm_key(d, ev))
 		return;
 #endif
 	if (d->key != NULL && d->key(ev))
@@ -3064,7 +3101,7 @@ static void draw_screen(void)
 #endif
 	const ui_scr_def_t *d = ui_scr[stack[sp].scr];
 #if CONFIG_UI_THEME_PANELS
-	if (stack[sp].reading)
+	if (stack[sp].confirm != CF_NONE)
 		confirm_draw(d);
 	else
 #endif
@@ -3096,7 +3133,7 @@ const char *ui_app_focus_label(void)
 #if CONFIG_UI_THEME_PANELS
 bool ui_app_confirm_page(void)
 {
-	return stack[sp].reading;
+	return stack[sp].confirm == CF_READING;
 }
 #endif
 
