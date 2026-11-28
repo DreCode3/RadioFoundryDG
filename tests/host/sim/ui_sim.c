@@ -53,6 +53,8 @@
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
 //   hotspot:on|off      the host link enters / leaves hotspot mode
 //   sfrrpt              the DMR channel on view runs its SFR repeater role (until the channel changes)
+//   pttrefuse           the next PTT is refused by the radio itself (TXDENY_REFUSED: the transmitter wouldn't key);
+//                       expect:txdeny= names why PTT was refused (none, rxonly, nocodec, sfrrpt, refused, or a number)
 //   txstate:wait|permit|ending  while PTT is held on DMR (pttdown): waiting for the channel or grant, admitted, ending
 //   gps:fix|searching|off    simulated board GPS state
 //   posreads:<n>        the count of position reads (ui_svc_position) starts at n; expect:posreads= checks it
@@ -1834,19 +1836,27 @@ void radio_req_tone(uint8_t which, subtone_t tone)
 }
 void radio_req_reply_cancel(void) { view.dmr.reply_active = false; reply_until = 0; default_target(); changed(); }
 
+static bool ptt_refuse;		// pttrefuse: the next PTT the transmitter won't key
+
 static void ptt(bool down)
 {
 	if (down) {
 		to_selected();	// the radio core transmits on the selected channel
-		if (view.ch.rx_only) {
+		// Refused in the radio core's order (radio_sm.c ptt_down): the SFR repeater role first, then the
+		// channel's own limits (RX only), then the voice codec, which DMR and NXDN voice need (both the DMR vocoder)
+		uint8_t deny = TXDENY_NONE;
+		if (view.ch.mode == RADIO_MODE_DMR && view.dmr.sfr_rpt)
+			deny = TXDENY_SFR_RPT;
+		else if (view.ch.rx_only)
+			deny = TXDENY_RX_ONLY;
+		else if ((view.ch.mode == RADIO_MODE_DMR || view.ch.mode == RADIO_MODE_NXDN) && !view.dmr.codec)
+			deny = TXDENY_NO_CODEC;
+		else if (ptt_refuse)
+			deny = TXDENY_REFUSED;
+		ptt_refuse = false;
+		if (deny != TXDENY_NONE) {
 			view.state = RS_TX_DENIED;
-			view.tx_deny = TXDENY_RX_ONLY;
-			changed();
-			return;
-		}
-		if (view.ch.mode == RADIO_MODE_DMR && !view.dmr.codec) {
-			view.state = RS_TX_DENIED;	// as the radio core: DMR voice needs the codec
-			view.tx_deny = TXDENY_NO_CODEC;
+			view.tx_deny = deny;
 			changed();
 			return;
 		}
@@ -3499,6 +3509,14 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "zs_zone") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_zone);
 	else if (strcmp(key, "zs_pos") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_pos);
 	else if (strcmp(key, "zs_imports") == 0) snprintf(got, sizeof got, "%u", zs_sim.imports);
+	else if (strcmp(key, "txdeny") == 0) {
+		uint8_t d = view.state == RS_TX_DENIED ? view.tx_deny : TXDENY_NONE;
+		snprintf(got, sizeof got, "%s", d == TXDENY_NONE ? "none" : d == TXDENY_RX_ONLY ? "rxonly" :
+			 d == TXDENY_NO_CODEC ? "nocodec" : d == TXDENY_SFR_RPT ? "sfrrpt" : d == TXDENY_REFUSED ? "refused" :
+			 "?");
+		if (strcmp(got, "?") == 0)
+			snprintf(got, sizeof got, "%u", d);
+	}
 	else if (strcmp(key, "crash_sends") == 0) snprintf(got, sizeof got, "%u", crash_sim.sends);
 	else if (strcmp(key, "crash_seen") == 0) snprintf(got, sizeof got, "%u", crash_sim.seen);
 	else if (strcmp(key, "crash_have") == 0) snprintf(got, sizeof got, "%u", crash_sim.have);
@@ -3907,6 +3925,10 @@ static bool run_token(char *t, char *err, size_t len)
 			strcmp(arg, "ending") == 0 ? RDMR_TX_ENDING : RDMR_TX;
 		serial++;
 		advance(100);
+		return true;
+	}
+	if (strcmp(t, "pttrefuse") == 0) {
+		ptt_refuse = true;
 		return true;
 	}
 	if (strcmp(t, "sfrrpt") == 0 && view.ch.mode == RADIO_MODE_DMR) {

@@ -511,6 +511,19 @@ class PrototypeTest(unittest.TestCase):
                     with self.subTest(lang=lang, geometry=geometry, state=state):
                         run(binary, lang, geometry, pick + state + " expect:shows=" + long_start)
 
+    def test_ptt_refusals_follow_the_radio_core(self):
+        # The simulator refuses PTT in the radio core's order and modes (radio_sm.c): an SFR repeater channel for its
+        # role first, then an RX-only channel, then DMR or NXDN voice without the codec; FM needs no codec. Each with
+        # its control: the same channel transmits where the reason is absent
+        for script, why in (("pttdown", "none"), ("nocodec pttdown", "nocodec"),
+                            ("dlmode:nxdn pttdown", "none"), ("dlmode:nxdn nocodec pttdown", "nocodec"),
+                            ("sfrrpt pttdown", "sfrrpt"), ("sfrrpt nocodec pttdown", "sfrrpt"),
+                            ("rxonly:on pttdown", "rxonly"), ("rxonly:on nocodec pttdown", "rxonly"),
+                            ("rxonly:off nocodec pttdown", "nocodec"),
+                            ("dlmode:fm pttdown", "none"), ("dlmode:fm nocodec pttdown", "none")):
+            with self.subTest(script=script):
+                self.run_script(script + " expect:txdeny=" + why, GEOMETRY)
+
     @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
     def test_original_gps_text_is_not_cut(self):
         # The compact panels layout cuts a GPS row's translation too wide for its 8x16 rows at its end; the original look
