@@ -80,8 +80,8 @@ void item_num_set(ui_item_t *it, uint16_t n)
 }
 
 // ======================= Menu (the hub) =======================
-// A 3x3 grid that matches the keypad (information-architecture.md 4): each entry keeps its
-// digit on every radio and build. 9 is left for a favorite the user picks later, so the list ends at 8
+// Numbered 1 to 9 in the keypad's order (information-architecture.md 4), drawn as a list by the reference theme and as a
+// 3x3 grid by panels: each entry keeps its digit on every radio and build. 9 is left for a favorite the user picks later, so the list ends at 8
 
 enum { HUB_LAST_CALLER, HUB_CONTACTS, HUB_MESSAGES, HUB_CALL_LOG, HUB_ZONES, HUB_SCAN, HUB_LOCATION, HUB_CONNECTIONS,
        HUB_SETTINGS };
