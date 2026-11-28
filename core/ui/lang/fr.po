@@ -182,15 +182,15 @@ msgctxt "VALUE_ALL_CALL"
 msgid "All call"
 msgstr "Appel général"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
-msgctxt "STATE_SENDING"
-msgid "SENDING"
-msgstr "ÉMISSION"
-
 #: core/ui/themes/panels/panels.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ACT_ROW_PRIVATE_CALL"
 msgid "Private call"
 msgstr "Appel privé"
+
+#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+msgctxt "STATE_SENDING"
+msgid "SENDING"
+msgstr "ÉMISSION"
 
 #: core/ui/themes/panels/panels.c core/ui/ui_screens.c
 msgctxt "CALL_VALUE_PRIVATE_TO"
