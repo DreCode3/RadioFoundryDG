@@ -588,6 +588,15 @@ resources spent on diminishing returns):
      their one side effect on the original look: in Chinese, its idle hint on narrow screens shows the whole short form
      instead of the long one cut at its end. An approved exception to "the original look doesn't change".
 
+   - Codex final check at `d4fd26f3` ([report](reports/codex-review/r3-findings.md)): 14 of 23 items fixed; 10 new findings
+     (R3-01 blocker: a replacement zone offer can be imported unread; R3-02, R3-03, R3-04 major; six minor).
+   - Decided Nov 28 (user):
+     - **Caller alone is acceptable** when the caller and the talkgroup don't fit one line together (the caller comes
+       first); the manual, the spec and the Discussion state the condition.
+     - **The reason short forms are panels-only texts,** so the original look is byte-identical again. This replaces
+       the earlier Chinese idle-hint exception, which is withdrawn.
+     - **One more narrow Codex check** follows this fix round, pinned to its commit, before the full CI.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
