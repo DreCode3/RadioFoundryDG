@@ -664,7 +664,28 @@ resources spent on diminishing returns):
      guard +44 B text in `ui_task`, `ui_push`, `ui_pop` and `offer_zone_select` with their LTO neighbors, the offer
      text +64 B and `top_drawn` 1 B of BSS; no panels symbol). i18n, doc links, generic check, reuse lint clean.
      Logged: on the 158 px class the repeater refusal's one line stays shortened in its middle ("Repeater ...: PTT
-     off"), inside the screen, as before.
+     off"), inside the screen, as before. (Decided next.)
+   - Decided Nov 28 (user): panels-only short forms "Repeater: PTT off" and "Hotspot: PTT off", on panels' own keys,
+     used only where the long form doesn't fit; the original look and the full layouts keep the long text. Any other
+     refusal reason that would need a short form is new English and comes back to the owner first.
+   - Done in `065f05b4`: `DENY_WHY_REPEATER_SHORT` and `DENY_WHY_HOTSPOT_SHORT` (`ui_deny_short`), on the compact
+     layout's one line where the long form doesn't fit (both 160 px classes; 210 x 176 fits the long ones); a reason
+     without a short form is cut at its end in panels' frame, never in its middle. es, it, fr short forms (Repetidor:
+     sin PTT, Hotspot: sin PTT; Ripetitore: PTT off; Répéteur: PTT off; Hotspot: PTT off) and zh (中继：PTT 关闭,
+     热点：PTT 关闭, unused: its long forms fit) go to the native-speaker list. Test:
+     `test_refused_ptt_short_forms_only_where_the_long_one_does_not_fit` (five languages; it fails with no short
+     forms, with them everywhere, and with the middle cut), with the simulator's `pttrefuse:<n>`. Host suite exit 0,
+     `uiSim --layout` 0 problems (English; the other languages' 239 unchanged), `cc.sh` against `rf-base-step8` 162
+     differ and 0 of 2,939 differ from `8ede9523` (no gallery frame shows these states on a 160 px class). GD-88
+     804,020 B (+292), ui 1,664 deepest, 204 free; MD-380 623,004 B, ui 1,548, 308 free; 59 unresolved on both;
+     DM-1701 711,192 B (+16, the two keys' catalog entries; not broken down by symbol).
+     For the owner: no other reason is cut in its middle on the compact classes, but 19 of the English reasons don't
+     fit panels' 148 px line and are cut at their end there, as before this round ("This channel is...", "TX
+     time-out...", "No codec: voice...", "Radio refused to...", "Modem refused to...", "No DMR ID in...", "DMR modem
+     not...", "No repeater...", "No TX frequency...", "Mode: not in this...", "Air band: receive...",
+     "Broadcast:...", "This mode:...", "AES key or TX...", "AES: saving, try...", "Try again on a...",
+     "Encrypted...", the band list, and a trunked channel's "This channel is..."). Short forms for them would be new
+     English.
 
 ## Planned, not now
 
