@@ -1563,13 +1563,18 @@ static unsigned panels_home_bar(const ui_state_t *s, const char *hint)
 		(s->hints && !panels_small() ? 0u : UI_BAR_NO_HINTS);
 }
 
-// Where Home's channel pane ends: above the hint row where the bar has one, or the knob's volume bar while it shows
-// (ui_draw_volume_bar, in the rows from the hint row's top)
+// Home's hint row is in use: the bar has a hint row, or the knob's volume bar shows (ui_draw_volume_bar, in the rows
+// from the hint row's top)
+static bool panels_home_row(const ui_state_t *s, const char *hint)
+{
+	return s->volbar >= 0 || (s->toast == NULL && s->hints && !s->locked && hint != NULL &&
+		panels_hint_has_row(hint, panels_home_bar(s, hint)));
+}
+
+// Where Home's channel pane ends: above the hint row while it is in use
 static int panels_home_bottom(const ui_state_t *s, const char *hint)
 {
-	bool row = s->volbar >= 0 || (s->toast == NULL && s->hints && !s->locked && hint != NULL &&
-		panels_hint_has_row(hint, panels_home_bar(s, hint)));
-	return row ? panels_hint_top() - 2 : panels_footer_top() - panels_m()->home_gap;
+	return panels_home_row(s, hint) ? panels_hint_top() - 2 : panels_footer_top() - panels_m()->home_gap;
 }
 
 static void panels_home_footer(const ui_state_t *s, const char *hint, int bottom)
@@ -1723,15 +1728,16 @@ static int panels_row_h(void)
 
 // --- The theme ---
 
-// The compact layout's Home for a channel whose Home body is the reference theme's: this theme's strip and soft key
-// bar, no hint line (as its own Home), the body's regions down to the bar, a zone name cut at its end. A DMR call there
-// is the reference theme's call screen (its transmit states: waiting for the grant, admitted) in the same frame.
+// Home for a channel whose Home body is the reference theme's: this theme's strip and Home's soft key bar (Menu, the
+// unlock sentence while the keys are locked, as its own Home), the body's regions down to the hint row where it is in
+// use, else to the bar (the compact layout has no hint line there), a zone name cut at its end. A DMR call there is the
+// reference theme's call screen (its transmit states: waiting for the grant, admitted) in the same frame.
 // noinline: its caller's frame stays small
 static void __attribute__((noinline)) panels_home_operational(const radio_view_t *v, const ui_state_t *s)
 {
 	const char *hint = ui_home_hint(v, s);
 	int bottom = panels_home_bottom(s, hint);
-	ui_layout_regions(&ui_layout, ui_layout.strip_h, s->volbar >= 0 ? panels_hint_top() : panels_footer_top());
+	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_home_row(s, hint) ? panels_hint_top() : panels_footer_top());
 #if CONFIG_DMR
 	if (ui_dmr_call_screen(v)) {
 		ui_reference_call_body(v, s);
@@ -1747,14 +1753,16 @@ static void __attribute__((noinline)) panels_home_operational(const radio_view_t
 }
 
 // Home. A trunked or single-frequency repeater channel, or one of a kind this build lacks, keeps the reference theme's
-// Home body and call screen, drawn in this theme's strip, regions and footer (its top and bottom ops). In the compact
-// layout they take the hint row's room, under this theme's Home bar
+// Home body and call screen, drawn in this theme's strip, regions and Home's bar. The full layout's call screen keeps
+// the reference theme's hints ("Release PTT to stop") in this theme's bottom row
 static void panels_home(const radio_view_t *v, const ui_state_t *s)
 {
 	if (!panels_operational_home(v))
 		panels_draw_home(v, s);
-	else if (!panels_small())
+#if CONFIG_DMR
+	else if (!panels_small() && ui_dmr_call_screen(v))
 		ui_reference_home(v, s);
+#endif
 	else
 		panels_home_operational(v, s);
 }

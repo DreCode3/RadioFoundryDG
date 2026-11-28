@@ -305,6 +305,20 @@ class PrototypeTest(unittest.TestCase):
                     self.run_script(palette + "emergency:9991234 expect:shows=OK_acknowledge "
                                     "expect:contrast=OK_acknowledge>=" + ratio + " expect:layout=0", geometry)
 
+    def test_operational_home_has_home_bar(self):
+        # A single-frequency repeater or trunked channel's Home (the original look's body) has panels Home's bar: Menu
+        # with Hint row on or off, and while the keys are locked the unlock sentence on the bar in place of the labels
+        # (decided Nov 26), not in the hint row above an empty bar
+        hint_off = "ok 8 1 row:Hint_row ok long:back "
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+            for channel in ("sfrrpt", "t3 dlpos:3 wait:3000"):
+                for hints in ("", hint_off):
+                    with self.subTest(geometry=geometry, channel=channel, hints=not hints):
+                        self.run_script(hints + channel + " expect:shows=Menu expect:layout=0", geometry)
+                        self.run_script(hints + channel + " long:quick wait:5000 expect:locked=1 "
+                                        "expect:shows=to_unlock expect:hides=Keys_locked expect:hides=Menu "
+                                        "expect:layout=0", geometry)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"
