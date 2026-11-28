@@ -1128,9 +1128,9 @@ repeater and unbuilt-kind channels keep the reference theme's Home body and call
 `ui_reference_call_body`), drawn in this theme's regions under its strip and Home's bar (`panels_home_footer`: Menu,
 and the unlock sentence while the keys are locked), with a long zone name cut at its end; the compact layout gives them
 the hint row's room. A refused PTT there ("Can't transmit" and the reason: a repeater channel's "Repeater channel: PTT
-off") shows whole on the full layouts, each line in 8x16 where the layout's font runs past the edge, the reason over
-a second line where it still doesn't fit. The full layout's DMR call screen there keeps the reference hints ("Release
-PTT to stop", `ui_reference_home`).
+off") stays inside the screen on the full layouts: each line in 8x16 where the layout's font is too wide for it
+(the repeater channel's reason fits that in every catalog), then cut at its end. The full layout's DMR call screen there keeps
+the reference hints ("Release PTT to stop", `ui_reference_home`).
 
 ### 9.12 Panels lists and grids
 

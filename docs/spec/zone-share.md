@@ -168,8 +168,8 @@ Import opened it, and goes back to the offer screen for a newer one.
 A one-channel offer asks which zone to add the channel to. That list takes OK only once it was drawn, as the offer's
 choices: a second OK queued behind Import adds the channel to no zone.
 
-The text is never shortened in memory: its longest form (two 16-character names, an 8-digit ID, both counts) is 137
-bytes in English and 146 in the longest translation, in a 192-byte buffer.
+The text is never shortened in memory: its longest form (two 16-character names, an 8-digit ID, both counts) is 134
+bytes in English and 143 in the longest translation, in a 192-byte buffer.
 
 ### 5.3 Import
 

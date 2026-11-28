@@ -2042,7 +2042,7 @@ static void offer_select(uint16_t i, bool hold)
 
 // "Zone Club, 24 channels, from Joe 9991234" and how many can't be received here. The one read of the offer a draw
 // makes: its rows (offer_count, offer_item) and its serial are this read's. Room for the longest text whole: two
-// 16-character names, an 8-digit ID and both counts make 137 bytes in English and 146 in the longest catalog (Spanish)
+// 16-character names, an 8-digit ID and both counts make 134 bytes in English and 143 in the longest catalog (Spanish)
 static const char *offer_body(void)
 {
 	static char body[192];

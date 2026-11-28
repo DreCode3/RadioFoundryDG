@@ -841,7 +841,7 @@ class PrototypeTest(unittest.TestCase):
 
     def test_longest_offer_text_is_whole(self):
         # An offer's text with the longest names and counts (two 16-character names, an 8-digit ID, 80 channels, both
-        # counts) is 137 bytes in English and 146 in Spanish: all of it reaches the screen, to its last word, on the
+        # counts) is 134 bytes in English and 143 in Spanish: all of it reaches the screen, to its last word, on the
         # pages the panels theme reads it on in every class (the full layouts page it too: it doesn't fit above the
         # choices)
         ends = (("en", SIM, "set_up"), ("es", SIM, "configurar"), ("it", SIM.with_name("uiSimIt"), "configurato"),
