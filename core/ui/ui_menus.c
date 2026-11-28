@@ -7130,17 +7130,15 @@ static const char *const set_units[SU_COUNT] = { NULL, "%", " s", " ms" };
 #define LIST(nm, syn_, sid, v, nms) { nm, ST_LIST, sid, sizeof v / sizeof v[0], syn_, { .values = v, .names = nms } }
 #define ACTION(nm, syn_, a) { nm, ST_ACTION, a, 0, syn_, { { 0, 0, 0, SU_NONE } } }
 
-// Settings > Display: the theme where there is a choice, the appearance rows of the theme in use (its options,
-// ui_theme.h), then the rest. Language comes above the Theme row where the screen shows one (set_hidden shows one of
-// its two places): the theme's rows would otherwise push it past the press budget of the task flows that reach it
-// (docs/ux/task-flows.md). Its search words are "language" in other languages, for a user who can't read the English
+// Settings > Display: the appearance rows of the theme in use (its options, ui_theme.h), Brightness and Backlight, then
+// Language and the Theme row where there is a choice, then the rest. Every row a task flow reaches is within its
+// press budget in both looks (docs/ux/task-flows.md, uiFlowTest and uiFlowTestPanels): the original look's Colors
+// first, Backlight fifth. Language comes above the Theme row where the screen shows one (set_hidden shows one of its
+// two places), else after Talkgroup name first as in a build with one theme. Its search words are "language" in
+// other languages, for a user who can't read the English
 #define DISPLAY_LANGUAGE \
 	ACTION(TRN(SET_LABEL_LANGUAGE, "Language"), "idioma langue sprache lingua taal jezyk", SA_LANGUAGE),
 static const set_item_t s_display[] = {
-#if UI_THEME_SELECT
-	DISPLAY_LANGUAGE
-	LIST(TRN(SET_LABEL_THEME, "Theme"), "look style appearance", UI_SET_GUI_THEME, v_gui_theme, n_gui_theme),
-#endif
 #if CONFIG_UI_THEME_PANELS
 	LIST(TRN(SET_LABEL_GUI_PROFILE, TEXT_ALT_OPEN "Display profile" TEXT_ALT_NEXT "Profile" TEXT_ALT_CLOSE),	// a narrow row
 		"home layout gui profile commercial amateur",
@@ -7156,6 +7154,10 @@ static const set_item_t s_display[] = {
 #endif
 	NUMBER(TRN(SET_LABEL_BRIGHTNESS, "Brightness"), "backlight", UI_SET_BRIGHTNESS, 10, 100, 10, SU_PCT),
 	LIST(TRN(SET_LABEL_BACKLIGHT, "Backlight"), "timeout dim off", UI_SET_BACKLIGHT_S, v_backlight, n_backlight),
+#if UI_THEME_SELECT
+	DISPLAY_LANGUAGE
+	LIST(TRN(SET_LABEL_THEME, "Theme"), "look style appearance", UI_SET_GUI_THEME, v_gui_theme, n_gui_theme),
+#endif
 	TOGGLE(TRN(SET_LABEL_LARGE_TEXT, "Large text"), "accessibility", UI_SET_LARGE_TEXT),
 	TOGGLE(TRN(SET_LABEL_HINT_ROW, "Hint row"), "help", UI_SET_HINTS),
 #if CONFIG_DMR
@@ -7498,7 +7500,8 @@ static bool set_hidden(const set_item_t *s)
 		return !theme_choice();
 	// Language above the Theme row where it shows, else in its place lower down
 	if (s->type == ST_ACTION && s->id == SA_LANGUAGE)
-		return (s == &s_display[0]) != theme_choice();
+		return (s + 1 < s_display + sizeof s_display / sizeof s_display[0] && s[1].type == ST_LIST &&
+			s[1].id == UI_SET_GUI_THEME) != theme_choice();
 	// Settings > Display has the rows of the theme in use's appearance options only, those its layout for this display
 	// shows
 	uint16_t opt = s->type != ST_ACTION ? appearance_option(s->id) : 0;

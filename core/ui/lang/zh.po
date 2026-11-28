@@ -4000,11 +4000,6 @@ msgid "Language"
 msgstr "语言"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_THEME"
-msgid "Theme"
-msgstr "主题"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_GUI_PROFILE"
 msgid "{Display profile|Profile}"
 msgstr "{显示配置|显示配置}"
@@ -4038,6 +4033,11 @@ msgstr "状态栏填充"
 msgctxt "SET_LABEL_BACKLIGHT"
 msgid "Backlight"
 msgstr "背光"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_THEME"
+msgid "Theme"
+msgstr "主题"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LARGE_TEXT"

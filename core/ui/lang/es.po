@@ -3998,11 +3998,6 @@ msgid "Language"
 msgstr "Idioma/Language"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_THEME"
-msgid "Theme"
-msgstr "Tema"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_GUI_PROFILE"
 msgid "{Display profile|Profile}"
 msgstr "{Perfil de pantalla|Perfil}"
@@ -4036,6 +4031,11 @@ msgstr "Barra de estado llena"
 msgctxt "SET_LABEL_BACKLIGHT"
 msgid "Backlight"
 msgstr "Retroiluminación"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_THEME"
+msgid "Theme"
+msgstr "Tema"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LARGE_TEXT"
