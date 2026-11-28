@@ -2052,17 +2052,21 @@ static void confirm_enter(const ui_scr_def_t *d)
 }
 
 // The page, while the confirmation still stands: one gone (an offer withdrawn, expired or taken) leaves the page for
-// the screen as it is now, its empty state; one replaced (a newer offer) is read again from its start
+// the screen as it is now, its empty state; one replaced (a newer offer) is read again from its start. (Not measured
+// again: confirm_enter stays in ui_push, the UI task's deepest path, as its one caller)
 static void confirm_draw(const ui_scr_def_t *d)
 {
 	const char *body = d->body();
-	if (body == NULL || d->count() == 0 || confirm_hash(body) != confirm_sum) {
-		confirm_enter(d);
-		if (!stack[sp].reading) {
-			list_draw(d);
-			return;
-		}
-		body = d->body();
+	if (body == NULL || d->count() == 0) {
+		stack[sp].reading = false;
+		list_draw(d);
+		return;
+	}
+	uint32_t sum = confirm_hash(body);
+	if (sum != confirm_sum) {
+		confirm_sum = sum;
+		confirm_first = 0;
+		confirm_seen = false;
 	}
 	const char *name = list_title_name(d);
 	uint8_t rows = 0;
