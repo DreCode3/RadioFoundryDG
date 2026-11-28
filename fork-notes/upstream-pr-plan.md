@@ -46,6 +46,9 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 - **PR 4 (descriptor):** cherry-pick step 1's commits onto `main` (`61a4d75e`, `48e1e944`, `7013200b`, `26fe0875`,
   `4db45f54`, `3a70ab87`, `3b2fd11c`, `2e46cb85`, `d9dfd89b`), dropping every hunk that belongs to the prototype
   (`CONFIG_UI_PROFILES`, `gui_profiles`). Proof: `make -C tests/host ui-gallery` leaves `docs/ux/screens` unchanged.
+- **PR 4b (Quick on a Home key):** cherry-pick `7fa07ae1` onto `main`. It sits in the first-prototype range but is not
+  prototype code: drop only its `uiPrototypeTest.py` hunk (PR 7) and, while `feature/gd88_bringup` is not in `main`, its
+  `boards/gd88/board.c` and GD-88 `23-radios.md` hunks (PR 9d).
 - **PR 5 (menu tree):** cherry-pick step 3's commits (listed below) on top; strip what is under
   `CONFIG_UI_THEME_PANELS` with `unifdef -UCONFIG_UI_THEME_PANELS` on the hunks that carry it (`/usr/bin/unifdef` is on
   macOS), and keep the rest.
@@ -64,15 +67,19 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 | 2 | `tools/i18n-stride-16` | `i18n: an offset every 16 strings in the language tables` | — |
 | 3 | `refactor/ui-settings-row-20b` | `UI: a Settings row descriptor takes 20 bytes` | — |
 | 4 | `refactor/ui-theme-descriptor` | `UI: the reference look behind a theme descriptor` | — |
-| 5 | `feat/ui-menu-tree` | `UI: a 3x3 Menu and Settings grouped by topic` | 3, 4 |
+| 4b | `feat/ui-home-key-quick` | `UI: a Home key can open Quick settings` | — |
+| 5 | `feat/ui-menu-tree` | `UI: a keypad-numbered Menu and Settings grouped by topic` | 3, 4, 4b |
 | 6 | `feat/ui-narrow-text` | `UI: short forms and whole words for narrow screens` | 5 |
-| 7 | `feat/ui-theme-panels` | `UI: the panels theme` | 4, 5, 6 |
+| 7 | `feat/ui-theme-panels` | `UI: the panels theme` | 4, 4b, 5, 6 |
 | 8 | `feat/ui-panels-compact` | `UI: the panels theme's compact layout for small screens` | 7 |
 | 9a | `feat/md380-panels-theme` | `MD-380: the panels theme in Settings > Display > Theme` | 8 |
 | 9b | `feat/db25d-panels-theme` | `DB25-D PRO: the panels theme in Settings > Display > Theme` | 8 |
 | 9c | `feat/mduv380-panels-off` | `MD-UV380: the panels theme stays out of the default image` | 8 |
-| 9d | `feat/gd88-panels-theme` | `GD-88: the panels theme by default` | 8, `feature/gd88_bringup` |
+| 9d | `feat/gd88-panels-theme` | `GD-88: the panels theme by default` | 4b, 8, `feature/gd88_bringup` |
 | 10 | `tools/ui-live-sim` (optional) | `Tools: the UI simulator in a browser` | 7 |
+
+PR 4b needs none of 1 to 4. It is numbered 4b so that the later numbers stay the ones the external review
+(`reports/codex-review/`) uses.
 
 The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` class shows the theme its radio starts in.
 
@@ -116,7 +123,40 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
 - **Gallery:** none may change: say so, with `git status docs/ux/screens` clean after `ui-gallery`.
 - **Translations:** none.
 
-### 5. UI: a 3x3 Menu and Settings grouped by topic
+### 4b. UI: a Home key can open Quick settings
+
+"Right soft key opens Quick" (`7fa07ae1`, Nov 24). The shared code at `59f54ac8` uses its symbols outside any panels
+guard (`ui_menus.c` `v_keyfn_press` and `ui_svc_storage.c` `ui_svc_key_offered`, under `CONFIG_KEY_ASSIGN`), and upstream
+`main`'s `keyassign.h` has neither, so PRs 5 and 7 don't build without it.
+
+- **Scope:** `core/input/keyassign.h`/`.c` (`KEYFN_QUICK`, value 22, appended; `keyassign_side_allowed`: Quick on a
+  Home key's press only, never on a side key), `core/ui/ui_menus.c` (Quick in the press values; a Home key whose own
+  action is Back is named "Right soft key", and its Default reads "Back"), `core/ui/ui_svc_storage.c` (a slot holding a
+  function its key can't use reads as Default), `core/debuglink/debuglink_view_radio.c` (the `key.home_back.*` view
+  keys), the `ui_app.c` comment, the catalogs (`SET_LABEL_RIGHT_SOFT_KEY`; `QUICK_TITLE` now also read in
+  `ui_menus.c`), `docs/spec/ui.md` (the key function table's Quick (22) row, the Home keys paragraph),
+  `docs/user/17-settings.md` (Keys).
+- **The GD-88 wiring:** `boards/gd88/board.c` (`home_keys = { KEY_SOFT_RIGHT }`) and the GD-88's key row in
+  `23-radios.md` are part of `7fa07ae1`, but the board exists only on `feature/gd88_bringup`. They go here if that
+  branch is in `main` when this PR opens, otherwise in 9d.
+- **What `main` gets without it:** the boards that list Home keys (read from `boards/`; at `7c79187f` one, whose Home
+  keys are arrows) offer Quick in those keys' press rows. None has a Home key that acts as Back, so the "Right soft key"
+  name first shows with the GD-88 wiring.
+- **Tests:** `keyassignTest` (the value, allowed on a Home key's press, refused on a side key), `radioCoreTest`
+  (offered and saved on a Home key, not on a side key), HIL `test_home_back_key_can_open_quick` (skips `no_hw` where no
+  Home key acts as Back). The simulator part (`tests/host/sim/ui_sim.c`: key slots, `ui_svc_key_offered`, a Home key on
+  the Back control; `keyassign.c` in the Makefile's `UIAPP`) comes with it. At `7fa07ae1` that Home key exists only on
+  the prototype geometry (`gui_profiles`, later `sim_geom_t.home_back`), and the flow that checks it,
+  `uiPrototypeTest.py`'s `test_right_soft_key_opens_quick_only_on_home`, runs on `320x240iR10` (PR 7). So the re-cut
+  gives a reference class the Back Home key, or adds a `uiFlowTest` flow on its own map: assign Quick, open it from
+  Home only, keep it across a reboot.
+- **Gallery:** none expected; `git status docs/ux/screens` after `ui-gallery`.
+- **Translations:** `SET_LABEL_RIGHT_SOFT_KEY` in every catalog since `7fa07ae1`; native review as in PR 6.
+
+### 5. UI: a keypad-numbered Menu and Settings grouped by topic
+
+The Menu's order is shared and numbered 1 to 9 (9 free), as on the keypad. Panels (PR 7) draws it as a 3x3 grid, the
+original look as a numbered list.
 
 - **Scope:** step 3: `7f1299eb` and `2d77b694` (simulator fixes it needs), `c1709842`, `2c8d800c`, `e1bf45bb`, `bfd0f1a6`,
   `f552d775`, `8e391d3b`, `2bdf37a6`, `c50d304a`, `61c21695`, `54699fd5`, `86698792`, `bd8dbab5`, `5d407e31`,
@@ -126,6 +166,8 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
   label), `tests/host/uiFlowTest.c`, `tests/hil/test_ui.py` and the HIL tests that walk menus, `docs/ux/`
   (information architecture, task flows, usability tests), `docs/user/` (every page with a menu path),
   `docs/i18n/zh/user/`, the catalogs.
+- **On top of 4b:** `c1709842` (the Keys rows), `2c8d800c` (the HIL test's menu path), `bfd0f1a6` and `9243663e`
+  (docs) carry the Quick key's rows and its "Right soft key" name.
 - **Not in it:** the Theme row and Talkgroup name first's theme default (`9229c79f`, `9c23b09d`, `55c0de35`,
   `4e9cc7e6`, `c327d532`, `ca0b8bc0`, `e94841a2`): PR 7.
 - **Issue first?** The Discussion stands for it: it changes every radio's numbered key paths.
@@ -189,7 +231,9 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
   about 690 B of it); every other board 0 B of panels code.
 - **Tests:** `uiThemeTestPanels`, `uiThemeTestPanelsOriginal`, `uiPrototypeTest.py` (with `uiSimZh`), the `uiSimFr` checks in `run-ui`,
   `uiThemeTest`, `settingsTest` (offsets 406, 407), `radioCoreTest` (talkgroup order default), `uiFlowTest`, the
-  layout check over `240x320i10x5` and `320x240iR10-panels`. `uiThemeTestPanels`' dual watch cases (rows per display,
+  layout check over `240x320i10x5` and `320x240iR10-panels`. `uiPrototypeTest.py`'s right soft key cases need 4b.
+  The suite's cases that list the compact classes (dual watch rows and short hints, `uiPrototypeTest.py` at
+  `59f54ac8` :616-617 and :757-758) go in PR 8, which adds those classes. `uiThemeTestPanels`' dual watch cases (rows per display,
   the 310 x 240 offsets, Commercial's caller). Stack check on the DM-32UV.
 - **Gallery:** the `240x320i10x5` class (189 PNGs, the DM-32UV's look changes), the new `320x240iR10-panels` class
   (189 PNGs, the GD-88 look) and the four 310 x 240 profile samples. Attach Home, a call, dual watch with its calls
@@ -213,7 +257,7 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
 - **Cost:** the GD-88's panels cost (both layouts, 24,124 B) less the DM-32UV's (full layout, 19,596 B) is 4,528 B
   (rebuilt at `bdb27553`). That compares two boards, so it bounds the compact layout's share rather than measuring it alone. A
   compact-only board pays about 17.4 KB for the theme.
-- **Tests:** `uiThemeTestPanels`' compact cases (rows with and without the hint row, Home, a call, the reference Home
+- **Tests:** `uiPrototypeTest.py`'s compact-class cases (from PR 7's file), `uiThemeTestPanels`' compact cases (rows with and without the hint row, Home, a call, the reference Home
   body, the grids, the sliding row, the list flags of a measured list), `uiThemeTestPanelsOriginal`, the layout check
   over the three new classes.
 - **Gallery:** the three new classes (about 567 PNGs and 3 contact sheets). Attach Home, a call, Menu, Quick,
@@ -228,7 +272,7 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
 | 9a MD-380 | `boards/md380/config.mk`: panels on, original look by default (`CONFIG_UI_THEME_DEFAULT ?= 1`), `FONT_AA` with it and `FONT_AA_THEME_ONLY`, UI stack 548 words; `docs/user/23-radios.md`; part of `aeb73816` | MD-380 default and `no-UI_THEME_PANELS` builds, `make stack-check` (about 200 B free) | none (the class exists from PR 8) |
 | 9b DB25-D PRO | `boards/db25d/config.mk` as the MD-380's, `7e6aa89e`; `23-radios.md` | DB25-D builds (C-SKY), stack check | none |
 | 9c MD-UV380 | `boards/mduv380/config.mk`: panels off by default, `UI_THEME_PANELS` and `FONT_AA` in `MAXIMAL_SKIP` (`e5104c5e`/`cee9bbcd`: its default image draws no anti-aliased font; 6,080 B, without which the maximal build was 272 B short after PRs 1 to 3), the UI stack for a custom build that turns panels on; `23-radios.md`. The PR says the maximal build stops covering `FONT_AA` on this board (the MD-380, DB25-D, DM-32UV and GD-88 builds still do). If the maximal build overflows earlier in the series, this skip moves to the PR that overflows it, with that reason | MD-UV380 default and maximal | none |
-| 9d GD-88 | `boards/gd88/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(CONFIG_UI_COLOR)`), `23-radios.md`. Its look's gallery class (`320x240iR10-panels`) comes with PR 7; the plain `320x240` class stays its Original look | GD-88 default, maximal and switch-off builds, stack check | none |
+| 9d GD-88 | `boards/gd88/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(CONFIG_UI_COLOR)`), `23-radios.md`; `boards/gd88/board.c`'s right soft key as a Home key (`home_keys`, from `7fa07ae1`) and its key row, unless 4b carried them. Its look's gallery class (`320x240iR10-panels`) comes with PR 7; the plain `320x240` class stays its Original look | GD-88 default, maximal and switch-off builds, stack check | none |
 
 Translations: none in 9a to 9c; 9d none.
 
