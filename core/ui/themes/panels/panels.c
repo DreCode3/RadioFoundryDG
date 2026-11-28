@@ -807,13 +807,17 @@ static bool panels_draw_status(const radio_view_t *v, radio_state_t st, const ui
 	int room = w - 2 * m->strip_x;
 	if (!panels_clock(s, t.clock, sizeof t.clock))
 		t.clock[0] = 0;
-	// The words in the large font where every item, the clock included, fits beside them
-	t.word_font = panels_small() ? &font_aa_8x16 : &font_aa_12x24;
-	int need = 0;
-	for (int i = 0; i < PANELS_SI_COUNT; i++)
-		need += panels_strip_w(i, v, s, &t);
-	if (need > room)
-		t.word_font = &font_aa_8x16;
+	// The words in the large font where every item, the clock included, fits beside them; the compact layout's are
+	// always the small one, with nothing to measure
+	t.word_font = &font_aa_8x16;
+	if (!panels_small()) {
+		t.word_font = &font_aa_12x24;
+		int need = 0;
+		for (int i = 0; i < PANELS_SI_COUNT; i++)
+			need += panels_strip_w(i, v, s, &t);
+		if (need > room)
+			t.word_font = &font_aa_8x16;
+	}
 	uint32_t shown = panels_strip_fit(v, s, &t, room);
 	int cy = m->pane_y + (h - m->pane_y) / 2;	// the pane's center: every mark inside it, clear above and below
 	int left = m->strip_x, right = w - m->strip_x;
