@@ -43,17 +43,16 @@ Connections > PC and network** (below).
 
 ### Display (key 1)
 
-On a radio that offers more than one look for its display, **Language** comes first and **Theme** second: **Original**,
-the standard look, and **Panels**. Picking one switches the look at once and keeps it. The rows after it depend on the
-look in use. The Original look has **Colors**, **Highlight color** and **Filled status bar**, and the Panels look has
-**Display profile**, **Day/Night** and, on a radio with GPS and a screen with room for the clock, **GPS clock**.
-[Home in the Panels look](06-home-screen.md#home-in-the-panels-look) shows what they change on Home. On a radio with
-one look, Language comes after **Talkgroup name first**.
+The first rows belong to the look in use. The Original look has **Colors**, **Highlight color** and **Filled status
+bar**, and the Panels look has **Display profile**, **Day/Night** and, on a radio with GPS and a screen with room for
+the clock, **GPS clock**. [Home in the Panels look](06-home-screen.md#home-in-the-panels-look) shows what they change
+on Home. **Brightness** and **Backlight** come next. On a radio that offers more than one look for its display,
+**Language** and **Theme** follow them. Theme offers **Original**, the standard look, and **Panels**: picking one
+switches the look at once and keeps it, and the first rows change with it. On a radio with one look, Language comes
+after **Talkgroup name first**.
 
 | Setting | Values | Default | What it does | Status |
 |---|---|---|---|---|
-| Language | English, Español, Italiano, Français, 中文 | English, or the Radio language picked in the web installer | The language of the menus and messages. A factory reset goes back to that default. The list shows every language RadioFoundry has; one that isn't in your firmware is dimmed. Pick it when you install with the web flasher to get it ([Installing](02-installing.md)). Chinese is off by default and needs a 16 px line ([Radio Reference](23-radios.md)). Names, callsigns and the standard radio abbreviations (TG, CC, VFO) stay as they are. The first row where the radio offers more than one look | Works |
-| Theme | Original, Panels | The look the radio starts in, which depends on the radio ([Radio Reference](23-radios.md)) | The look of every screen. Shown only on a radio that offers both looks for its display | Works |
 | Display profile | Commercial, Amateur | Commercial | Home's layout in the Panels look. Both show the zone and the channel name, with a call's caller and talkgroup below. Commercial uses a larger channel name and shows the talk target only when **PTT** would go somewhere other than the channel's own talkgroup. Amateur always shows the talk target, with the frequency, timeslot and color code. On a narrow screen the row reads **Profile** | Works |
 | Day/Night | Day, Night | Day | The Panels look's colors. Day uses dark text on a light background, for daylight. Night uses light text on a dark background, for dark surroundings | Works |
 | GPS clock | Off, On | Off | Shows the date and UTC time in the status bar of every screen, where it has room, while the GPS has a fix that supplies both. Small screens (under 220 pixels wide or under 200 pixels high) have no room for it, so the row isn't shown there; the setting keeps its value | Works |
@@ -62,6 +61,8 @@ one look, Language comes after **Talkgroup name first**.
 | Filled status bar | On, Off | On | Fills the top status line with the highlight color (light gray with Default, white in the high-contrast theme, bright red in Night) and draws its text black. Not on radios with a monochrome screen | Works |
 | Brightness | 10 to 100 %, steps of 10 | 100 % | Backlight brightness. Also in quick settings, tile 9 | Works |
 | Backlight | 5s/20s, 10s/40s, 30s/2m, 1m/4m, 2m/8m, 10s/dim, 30s/dim, 1m/dim, 2m/dim, Never | 30s/2m | Without a key press, the backlight dims to a fifth after the first time and goes off after the second. The "dim" choices dim and never go off | Works |
+| Language | English, Español, Italiano, Français, 中文 | English, or the Radio language picked in the web installer | The language of the menus and messages. A factory reset goes back to that default. The list shows every language RadioFoundry has; one that isn't in your firmware is dimmed. Pick it when you install with the web flasher to get it ([Installing](02-installing.md)). Chinese is off by default and needs a 16 px line ([Radio Reference](23-radios.md)). Names, callsigns and the standard radio abbreviations (TG, CC, VFO) stay as they are. Above Theme on a radio that offers more than one look | Works |
+| Theme | Original, Panels | The look the radio starts in, which depends on the radio ([Radio Reference](23-radios.md)) | The look of every screen. Shown only on a radio that offers both looks for its display | Works |
 | Large text | On, Off | Off | In the Original look, Home shows just the status line, the channel and the talk target in large text. In the Panels look, Home shows the talk target larger and leaves out the details line, and Amateur's channel name grows to the size Commercial uses ([Home in the Panels look](06-home-screen.md#home-in-the-panels-look)) | Works |
 | Hint row | On, Off | On | Shows the line of key hints at the bottom of the screen. In the Panels look the bar with the labels of the two soft keys always stays, and this setting shows or hides the line above it, which lists the other keys | Works |
 | Talkgroup name first | On, Off | On when the radio starts in the Panels look (a new radio or after a factory reset), else Off | Home's talk line leads with the talkgroup's name ("World TG 91") instead of its number ("TG 91 World"): on a small screen the name is what fits. In every look. A side key set to **TG name / number** switches it too. On radios with DMR | Works |
