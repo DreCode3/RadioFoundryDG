@@ -617,6 +617,35 @@ def not_written_problems(bid, b):
     return out
 
 
+PANELS_FIT_VARS = ("CONFIG_UI_THEME_PANELS", "PANEL_W", "PANEL_H", "PANELS_MIN", "CONFIG_DISPLAY_INSET_LEFT",
+                   "CONFIG_DISPLAY_INSET_RIGHT", "CONFIG_DISPLAY_INSET_TOP", "CONFIG_DISPLAY_INSET_BOTTOM")
+
+
+def panels_fit_problems(root, bid):
+    """A board that builds the panels theme by default builds it only where it fits (the Makefile's PANELS_FIT): with
+    insets that leave exactly the fit's minimum drawable area it still does, and one pixel narrower or shorter it
+    doesn't, so an image never carries a theme Settings can't offer."""
+    v = make_vars(root, bid, PANELS_FIT_VARS)
+    if v.get("CONFIG_UI_THEME_PANELS") != "y":
+        return []
+    try:
+        min_w, min_h = (int(x) for x in v["PANELS_MIN"].split())
+        w, h = int(v["PANEL_W"]), int(v["PANEL_H"])
+        right, bottom = int(v["CONFIG_DISPLAY_INSET_RIGHT"]), int(v["CONFIG_DISPLAY_INSET_BOTTOM"])
+    except (KeyError, ValueError):
+        return ["boards/%s: the panels fit's make variables: %r" % (bid, v)]
+    out = []
+    for name, inset in (("LEFT", w - min_w - right), ("TOP", h - min_h - bottom)):
+        for extra, want in ((0, "y"), (1, "n")):
+            arg = "CONFIG_DISPLAY_INSET_%s=%d" % (name, inset + extra)
+            got = make_vars(root, bid, ["CONFIG_UI_THEME_PANELS"], [arg]).get("CONFIG_UI_THEME_PANELS")
+            if got != want:
+                out.append("boards/%s: with %s (the drawable area %s the panels theme's %d x %d) CONFIG_UI_THEME_PANELS "
+                           "is %s: turn it on from PANELS_FIT, CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),...)"
+                           % (bid, arg, "at" if extra == 0 else "one pixel under", min_w, min_h, got))
+    return out
+
+
 def listed_off_problems(bid, listed, built):
     """A switch in BOARD_UNSUPPORTED or BOARD_NOT_WRITTEN (listed) that the default build still builds (built: switch ->
     "y"/"n"): the list alone doesn't turn it off, and the site then shows the feature as there."""
@@ -1245,6 +1274,10 @@ def check(root=ROOT):
                 problems.append("boards/%s/config.mk: BOARD_UNSUPPORTED %s has no reason: one switch a line, "
                                 "BOARD_UNSUPPORTED += %s  # <reason>" % (bid, s, s))
         problems += not_written_problems(bid, b)
+        try:
+            problems += panels_fit_problems(root, bid)
+        except RegistryError as e:
+            problems.append(str(e))
         # not written yet counts as left off on purpose, as unsupported does
         listed = {**b.unsupported, **b.not_written}
         names = sorted(set(listed) | set(b.default_off) | set(hw))

@@ -37,7 +37,7 @@ static const struct {
 	{ TRN(TITLE_CONTACTS, "Contacts"), NULL, SCR_CONTACTS }, { TRN(TITLE_MESSAGES, "Messages"), NULL,
 		SCR_MESSAGES },
 	{ TRN(TITLE_CALL_LOG, "Call log"), "recent heard missed calls", SCR_RECENT },
-	{ TRN(TITLE_CHANNELS, "Channels"), NULL, SCR_ZONES },
+	{ TRN(TITLE_ZONES, "Zones"), "channels", SCR_ZONES },	// Menu 4; its old name a synonym
 	{ TRN(WORD_SCAN, "Scan"), NULL, SCR_SCAN_MENU },
 	{ TRN(TITLE_LOCATION, "Location"), "position GPS", SCR_LOCATION },
 	{ TRN(TITLE_CONNECTIONS, TEXT_ALT_OPEN "Connections" TEXT_ALT_NEXT "Links" TEXT_ALT_CLOSE),

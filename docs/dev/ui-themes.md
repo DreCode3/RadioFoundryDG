@@ -109,9 +109,12 @@ Rules every op follows:
    `CONFIG_UI_THEME_PANELS` today: the `UI_THEME_SHARED` helpers, `ui_list_t.kind`, `numbered`, `ok_acts`,
    `back_acts`, `ui_list_bar` and the `UI_BAR_*` list flags, `ui_item_t.icon` and the `UI_MENU_ICON_*` names,
    `gfx_coverage_pixel`, `gfx_reserve_colors` and `gfx_text_title`. Change each guard to a condition that covers both
-   switches, at the definition and at every caller.
-7. If the theme can't draw on some panels, add a size rule to `config/features.mk` beside the panels one, so the
-   board's `hardware.gallery` class and insets make the switch `BOARD_UNSUPPORTED` where it can't fit (below).
+   switches, at the definition and at every caller. The Theme choice itself (`UI_SET_GUI_THEME`, byte 407) is read and
+   saved under `UI_THEME_SELECT` (`ui_svc_storage.c`), so it needs no change; `radioCoreTestThemeSelect` checks it with
+   the panels theme off.
+7. If the theme can't draw on some panels, add a size rule beside the panels one (`PANELS_FIT` in the `Makefile`, and
+   its `BOARD_UNSUPPORTED` line in `config/features.mk`), so the board's `hardware.gallery` class and insets make the
+   switch `BOARD_UNSUPPORTED` where it can't fit (below), and turn it on in a board's `config.mk` only where it fits.
 8. Docs: a row in [build-config.md](../build-config.md) and in the User interface table of
    [feature-matrix.md](../feature-matrix.md), a `[feature.ui_theme_<name>]` entry in `tests/hil/features.toml`, the
    theme in [ui.md](../spec/ui.md) section 9, and its name in the Theme row of the user manual's settings reference.
@@ -153,8 +156,8 @@ which class is in [feature-matrix.md](../feature-matrix.md) and each board's `ha
 5. **Fit text by words, not by font size.** Give a long label a shorter form in the shared string (`{Connections|Links}`),
    pick it by measuring, and shorten at the end only as the last step. Keep a minimum text size (8x16 in panels). A
    translation keeps the English's number of `{...}` groups (`tools/i18n.py` checks it); its forms may differ.
-6. **Mark where it can't draw.** The `config/features.mk` size rule (step 7 above) keeps the maximal build and the
-   feature matrix honest for boards whose panel the theme can't fit.
+6. **Mark where it can't draw.** The size rule (step 7 above) keeps the maximal build, the feature matrix and a board's
+   default image honest for boards whose panel the theme can't fit.
 7. **Check every class you claim.** `tests/host/uiSim --geom <class> --script "<keys>" --out f.png` renders one screen;
    `uiSim --layout <class>` runs the layout check on every gallery screen of that class; `uiSim --ellipsis <class>`
    lists every text still shortened in the middle.
@@ -171,9 +174,15 @@ To change or add one:
 1. Write or edit its drawing function (the `Canvas` primitives: `line`, `arc`, `ring`, `disk`, `poly`, `rrect`).
 2. For a new Menu entry or Settings group, add its `UI_MENU_ICON_*` name to `ui_menu_icon_t` (`core/ui/ui_screens.h`),
    to the `ICONS` list in the same order, and set it on the entry (`hub_item`, the `GROUP()` table in `ui_menus.c`).
-3. Run `python3 tools/profile_icons.py` (it needs Pillow 13.0, which the script declares) and commit the header. The
+3. If only one feature draws the icon, add it to `GUARDS` with that feature's switch, the same condition as the code
+   that draws it (the Settings groups' icons are under `CONFIG_UI_SETTINGS`, the roaming ring, dot and halo under
+   `CONFIG_DMR_ROAMING`). The generator puts its mask and descriptor in an `#if` block and computes every later offset
+   with `PANELS_ICON_IF`, so a build without the feature carries none of its bytes and the other masks don't move. An
+   icon left out keeps its ID with an empty descriptor. Add it to the matching list in `tests/host/panelsIconsTest.c`,
+   which checks each switch-off build's tables against the full one.
+4. Run `python3 tools/profile_icons.py` (it needs Pillow 13.0, which the script declares) and commit the header. The
    same Pillow version gives the same bytes.
-4. Re-render the gallery and look at the icon at 1x, Day and Night.
+5. Re-render the gallery and look at the icon at 1x, Day and Night.
 
 A theme of your own can generate its icons the same way into its own header (`profile_icons.py <OUT>` writes
 elsewhere), or keep data in any form its ops draw.

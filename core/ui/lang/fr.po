@@ -1463,9 +1463,9 @@ msgid "Call log"
 msgstr "Appels"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_CHANNELS"
-msgid "Channels"
-msgstr "Canaux"
+msgctxt "TITLE_ZONES"
+msgid "Zones"
+msgstr "Zones"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "WORD_SCAN"
@@ -1691,11 +1691,6 @@ msgstr "Haut/Bas page  Retour"
 msgctxt "HUB_ROW_LAST_CALLER"
 msgid "Last caller"
 msgstr "Dernier appelant"
-
-#: core/ui/ui_menus.c
-msgctxt "TITLE_ZONES"
-msgid "Zones"
-msgstr "Zones"
 
 #: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
@@ -2341,6 +2336,11 @@ msgstr "Ajouter à une zone"
 msgctxt "TOAST_NO_FREE_CHANNEL"
 msgid "No free channel"
 msgstr "Aucun canal libre"
+
+#: core/ui/ui_menus.c
+msgctxt "TITLE_CHANNELS"
+msgid "Channels"
+msgstr "Canaux"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_HINT_LIST"

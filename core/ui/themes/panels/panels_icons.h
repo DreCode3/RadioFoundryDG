@@ -10,7 +10,11 @@ enum { PANELS_ICON_MONITOR = UI_MENU_ICON_COUNT, PANELS_ICON_RING, PANELS_ICON_D
 
 typedef struct { uint8_t w, h, dx, dy; uint16_t at; } panels_icon_t;
 
+// A mask under a switch is built only with it: an offset counts its bytes only then
+#define PANELS_ICON_IF(on, bytes)	((on) ? (bytes) : 0)
+
 static const uint8_t panels_icon_bits[] = {
+#if CONFIG_UI_SETTINGS
 	// UI_MENU_ICON_AUDIO (headphones), 18 x 17
 	0x00, 0xE4, 0xBF, 0x01, 0x00,
 	0x40, 0xFF, 0xFF, 0x1F, 0x00,
@@ -67,6 +71,7 @@ static const uint8_t panels_icon_bits[] = {
 	0x00, 0x40, 0xFF, 0xFF, 0x02,
 	0x00, 0x00, 0xF8, 0xFF, 0x01,
 	0x00, 0x00, 0x90, 0x7E, 0x00,
+#endif
 	// UI_MENU_ICON_PRIVACY (key), 20 x 10
 	0x40, 0x2A, 0x00, 0x00, 0x00,
 	0xE0, 0xFF, 0x01, 0x00, 0x00,
@@ -118,6 +123,7 @@ static const uint8_t panels_icon_bits[] = {
 	0xD0, 0x0B, 0x00, 0x00, 0x00,
 	0x40, 0x2F, 0x00, 0x00, 0x00,
 	0x00, 0x19, 0x00, 0x00, 0x00,
+#if CONFIG_UI_SETTINGS
 	// UI_MENU_ICON_KEYS (keypad), 18 x 16
 	0xFD, 0xC2, 0x7F, 0xF4, 0x0B,
 	0xFE, 0xD3, 0x7F, 0xF8, 0x0F,
@@ -135,6 +141,7 @@ static const uint8_t panels_icon_bits[] = {
 	0xFE, 0xD3, 0x7F, 0xF8, 0x0F,
 	0xFE, 0xD3, 0x7F, 0xF8, 0x0F,
 	0xFE, 0xC2, 0x7F, 0xF8, 0x0B,
+#endif
 	// UI_MENU_ICON_LOCK (padlock), 16 x 18
 	0x00, 0x90, 0x06, 0x00,
 	0x00, 0xFD, 0x7F, 0x00,
@@ -154,6 +161,7 @@ static const uint8_t panels_icon_bits[] = {
 	0xFE, 0xBF, 0xFE, 0xBF,
 	0xFD, 0xFF, 0xFF, 0xBF,
 	0xF8, 0xFF, 0xFF, 0x3F,
+#if CONFIG_UI_SETTINGS
 	// UI_MENU_ICON_RADIO (info), 20 x 20
 	0x00, 0x00, 0x69, 0x01, 0x00,
 	0x00, 0xE4, 0xFF, 0x1F, 0x00,
@@ -217,6 +225,7 @@ static const uint8_t panels_icon_bits[] = {
 	0xA8, 0xAA, 0xAA, 0x8B, 0x2B,
 	0x00, 0x00, 0x00, 0xFE, 0x02,
 	0x00, 0x00, 0x00, 0x64, 0x00,
+#endif
 	// UI_MENU_ICON_CALLER (caller), 19 x 19
 	0x00, 0x00, 0x00, 0x00, 0x04,
 	0x00, 0x05, 0x00, 0x00, 0x2F,
@@ -309,6 +318,7 @@ static const uint8_t panels_icon_bits[] = {
 	0x2D, 0x00, 0x00, 0x00, 0xB8,
 	0xFC, 0xFF, 0xFF, 0xFF, 0x7F,
 	0xF4, 0xFF, 0xFF, 0xFF, 0x1F,
+#if CONFIG_UI_SETTINGS
 	// UI_MENU_ICON_RECEIVE (dial), 20 x 19
 	0x00, 0x00, 0x14, 0x00, 0x00,
 	0x00, 0x00, 0x3C, 0x00, 0x00,
@@ -329,6 +339,7 @@ static const uint8_t panels_icon_bits[] = {
 	0x00, 0xBD, 0x41, 0x7E, 0x00,
 	0x00, 0xF4, 0xFF, 0x1F, 0x00,
 	0x00, 0x40, 0xBE, 0x01, 0x00,
+#endif
 	// UI_MENU_ICON_SCAN (scan), 20 x 19
 	0xA4, 0xAA, 0xAA, 0x6A, 0x00,
 	0xFD, 0xFF, 0xFF, 0xFF, 0x02,
@@ -387,6 +398,7 @@ static const uint8_t panels_icon_bits[] = {
 	0x00, 0xC0, 0x0B, 0x00,
 	0x00, 0x00, 0x0A, 0x00,
 	0x00, 0x00, 0x04, 0x00,
+#if CONFIG_DMR_ROAMING
 	// PANELS_ICON_RING (ring), 18 x 18
 	0x00, 0x40, 0x1A, 0x00, 0x00,
 	0x00, 0xF9, 0xFF, 0x06, 0x00,
@@ -424,32 +436,43 @@ static const uint8_t panels_icon_bits[] = {
 	0xF4, 0xFF, 0x01,
 	0xD0, 0x7F, 0x00,
 	0x00, 0x05, 0x00,
+#endif
 };
 
 static const panels_icon_t panels_icons[PANELS_ICON_COUNT] = {
+#if CONFIG_UI_SETTINGS
 	[UI_MENU_ICON_AUDIO] = { 18, 17, 3, 4, 0 },
 	[UI_MENU_ICON_DISPLAY] = { 20, 18, 2, 3, 85 },
 	[UI_MENU_ICON_CALL] = { 18, 18, 3, 3, 175 },
-	[UI_MENU_ICON_PRIVACY] = { 20, 10, 2, 7, 265 },
-	[UI_MENU_ICON_LOCATION] = { 14, 20, 5, 2, 315 },
-	[UI_MENU_ICON_CONNECTIONS] = { 18, 18, 3, 3, 395 },
+#endif
+	[UI_MENU_ICON_PRIVACY] = { 20, 10, 2, 7, PANELS_ICON_IF(CONFIG_UI_SETTINGS, 265) },
+	[UI_MENU_ICON_LOCATION] = { 14, 20, 5, 2, 50 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 265) },
+	[UI_MENU_ICON_CONNECTIONS] = { 18, 18, 3, 3, 130 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 265) },
+#if CONFIG_UI_SETTINGS
 	[UI_MENU_ICON_KEYS] = { 18, 16, 3, 3, 485 },
-	[UI_MENU_ICON_LOCK] = { 16, 18, 4, 3, 565 },
+#endif
+	[UI_MENU_ICON_LOCK] = { 16, 18, 4, 3, 220 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 345) },
+#if CONFIG_UI_SETTINGS
 	[UI_MENU_ICON_RADIO] = { 20, 20, 2, 2, 637 },
 	[UI_MENU_ICON_TONES] = { 16, 20, 4, 2, 737 },
 	[UI_MENU_ICON_ADVANCED] = { 20, 20, 2, 2, 817 },
-	[UI_MENU_ICON_CALLER] = { 19, 19, 3, 2, 917 },
-	[UI_MENU_ICON_CONTACTS] = { 18, 18, 3, 3, 1012 },
-	[UI_MENU_ICON_MESSAGES] = { 20, 14, 2, 5, 1102 },
-	[UI_MENU_ICON_RECENT] = { 20, 20, 2, 2, 1172 },
-	[UI_MENU_ICON_ZONES] = { 20, 16, 2, 4, 1272 },
+#endif
+	[UI_MENU_ICON_CALLER] = { 19, 19, 3, 2, 292 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 625) },
+	[UI_MENU_ICON_CONTACTS] = { 18, 18, 3, 3, 387 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 625) },
+	[UI_MENU_ICON_MESSAGES] = { 20, 14, 2, 5, 477 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 625) },
+	[UI_MENU_ICON_RECENT] = { 20, 20, 2, 2, 547 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 625) },
+	[UI_MENU_ICON_ZONES] = { 20, 16, 2, 4, 647 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 625) },
+#if CONFIG_UI_SETTINGS
 	[UI_MENU_ICON_RECEIVE] = { 20, 19, 2, 2, 1352 },
-	[UI_MENU_ICON_SCAN] = { 20, 19, 2, 3, 1447 },
-	[UI_MENU_ICON_SETTINGS] = { 20, 20, 2, 2, 1542 },
-	[PANELS_ICON_MONITOR] = { 16, 16, 3, 4, 1642 },
-	[PANELS_ICON_RING] = { 18, 18, 3, 3, 1706 },
-	[PANELS_ICON_DOT] = { 6, 6, 9, 9, 1796 },
-	[PANELS_ICON_HALO] = { 10, 10, 7, 7, 1808 },
+#endif
+	[UI_MENU_ICON_SCAN] = { 20, 19, 2, 3, 727 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 720) },
+	[UI_MENU_ICON_SETTINGS] = { 20, 20, 2, 2, 822 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 720) },
+	[PANELS_ICON_MONITOR] = { 16, 16, 3, 4, 922 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 720) },
+#if CONFIG_DMR_ROAMING
+	[PANELS_ICON_RING] = { 18, 18, 3, 3, 986 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 720) },
+	[PANELS_ICON_DOT] = { 6, 6, 9, 9, 1076 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 720) },
+	[PANELS_ICON_HALO] = { 10, 10, 7, 7, 1088 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 720) },
+#endif
 };
 
 // The scan zigzag's pixels by step of its animation, two a byte, low nibble first (15: no ink)
@@ -493,6 +516,7 @@ static const int8_t panels_roam_dot[8][2] = {
 // area 2..18, the same tables and order
 #define PANELS_ICON_CANVAS_S 20
 static const uint8_t panels_icon_bits_s[] = {
+#if CONFIG_UI_SETTINGS
 	// UI_MENU_ICON_AUDIO (headphones), 16 x 15
 	0x00, 0x50, 0x05, 0x00,
 	0x00, 0xFE, 0xBF, 0x00,
@@ -540,6 +564,7 @@ static const uint8_t panels_icon_bits_s[] = {
 	0x00, 0xF4, 0xFF, 0x1F,
 	0x00, 0x80, 0xFF, 0x0F,
 	0x00, 0x00, 0xFD, 0x07,
+#endif
 	// UI_MENU_ICON_PRIVACY (key), 16 x 8
 	0x90, 0x0A, 0x00, 0x00,
 	0xF4, 0x7F, 0x00, 0x00,
@@ -581,6 +606,7 @@ static const uint8_t panels_icon_bits_s[] = {
 	0xB8, 0x00, 0x00, 0x00,
 	0xE0, 0x02, 0x00, 0x00,
 	0x80, 0x03, 0x00, 0x00,
+#if CONFIG_UI_SETTINGS
 	// UI_MENU_ICON_KEYS (keypad), 14 x 14
 	0x14, 0x50, 0x40, 0x05,
 	0xBF, 0xF8, 0xD2, 0x0F,
@@ -596,6 +622,7 @@ static const uint8_t panels_icon_bits_s[] = {
 	0xBF, 0xF8, 0xE3, 0x0F,
 	0xBF, 0xF8, 0xE3, 0x0F,
 	0x6A, 0xA4, 0x91, 0x0A,
+#endif
 	// UI_MENU_ICON_LOCK (padlock), 12 x 15
 	0x40, 0xBE, 0x01,
 	0xD0, 0xFF, 0x07,
@@ -612,6 +639,7 @@ static const uint8_t panels_icon_bits_s[] = {
 	0xFF, 0xFF, 0xFF,
 	0xFE, 0xFF, 0xFF,
 	0x54, 0x55, 0x15,
+#if CONFIG_UI_SETTINGS
 	// UI_MENU_ICON_RADIO (info), 16 x 16
 	0x00, 0x94, 0x16, 0x00,
 	0x40, 0xFE, 0xBF, 0x01,
@@ -663,6 +691,7 @@ static const uint8_t panels_icon_bits_s[] = {
 	0xFE, 0xFF, 0x2F, 0xAD,
 	0x00, 0x00, 0xB8, 0x0B,
 	0x00, 0x00, 0x90, 0x02,
+#endif
 	// UI_MENU_ICON_CALLER (caller), 16 x 15
 	0x00, 0x00, 0x00, 0x60,
 	0x40, 0x06, 0x14, 0xB8,
@@ -739,6 +768,7 @@ static const uint8_t panels_icon_bits_s[] = {
 	0x1E, 0x00, 0x00, 0xB4,
 	0xFC, 0xFF, 0xFF, 0x7F,
 	0x90, 0xAA, 0xAA, 0x06,
+#if CONFIG_UI_SETTINGS
 	// UI_MENU_ICON_RECEIVE (dial), 16 x 15
 	0x00, 0x40, 0x01, 0x00,
 	0x40, 0x80, 0x02, 0x01,
@@ -755,6 +785,7 @@ static const uint8_t panels_icon_bits_s[] = {
 	0x80, 0x07, 0xD0, 0x02,
 	0x00, 0xAE, 0xBA, 0x00,
 	0x00, 0xF8, 0x2F, 0x00,
+#endif
 	// UI_MENU_ICON_SCAN (scan), 16 x 15
 	0xFD, 0xFF, 0xFF, 0x02,
 	0xFD, 0xFF, 0xFF, 0x03,
@@ -801,6 +832,7 @@ static const uint8_t panels_icon_bits_s[] = {
 	0x00, 0xF8, 0xA2, 0x00,
 	0x00, 0xE0, 0x02, 0x00,
 	0x00, 0x40, 0x01, 0x00,
+#if CONFIG_DMR_ROAMING
 	// PANELS_ICON_RING (ring), 14 x 14
 	0x00, 0xF9, 0x06, 0x00,
 	0xD0, 0xAF, 0x7F, 0x00,
@@ -832,32 +864,43 @@ static const uint8_t panels_icon_bits_s[] = {
 	0xFC, 0x3F,
 	0xF4, 0x1F,
 	0x40, 0x01,
+#endif
 };
 
 static const panels_icon_t panels_icons_s[PANELS_ICON_COUNT] = {
+#if CONFIG_UI_SETTINGS
 	[UI_MENU_ICON_AUDIO] = { 16, 15, 2, 3, 0 },
 	[UI_MENU_ICON_DISPLAY] = { 16, 15, 2, 3, 60 },
 	[UI_MENU_ICON_CALL] = { 15, 14, 2, 3, 120 },
-	[UI_MENU_ICON_PRIVACY] = { 16, 8, 2, 6, 176 },
-	[UI_MENU_ICON_LOCATION] = { 12, 16, 4, 2, 208 },
-	[UI_MENU_ICON_CONNECTIONS] = { 14, 14, 3, 3, 256 },
+#endif
+	[UI_MENU_ICON_PRIVACY] = { 16, 8, 2, 6, PANELS_ICON_IF(CONFIG_UI_SETTINGS, 176) },
+	[UI_MENU_ICON_LOCATION] = { 12, 16, 4, 2, 32 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 176) },
+	[UI_MENU_ICON_CONNECTIONS] = { 14, 14, 3, 3, 80 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 176) },
+#if CONFIG_UI_SETTINGS
 	[UI_MENU_ICON_KEYS] = { 14, 14, 3, 2, 312 },
-	[UI_MENU_ICON_LOCK] = { 12, 15, 4, 3, 368 },
+#endif
+	[UI_MENU_ICON_LOCK] = { 12, 15, 4, 3, 136 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 232) },
+#if CONFIG_UI_SETTINGS
 	[UI_MENU_ICON_RADIO] = { 16, 16, 2, 2, 413 },
 	[UI_MENU_ICON_TONES] = { 14, 16, 3, 2, 477 },
 	[UI_MENU_ICON_ADVANCED] = { 16, 16, 2, 2, 541 },
-	[UI_MENU_ICON_CALLER] = { 16, 15, 2, 2, 605 },
-	[UI_MENU_ICON_CONTACTS] = { 14, 14, 3, 3, 665 },
-	[UI_MENU_ICON_MESSAGES] = { 16, 12, 2, 4, 721 },
-	[UI_MENU_ICON_RECENT] = { 16, 16, 2, 2, 769 },
-	[UI_MENU_ICON_ZONES] = { 16, 14, 2, 3, 833 },
+#endif
+	[UI_MENU_ICON_CALLER] = { 16, 15, 2, 2, 181 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 424) },
+	[UI_MENU_ICON_CONTACTS] = { 14, 14, 3, 3, 241 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 424) },
+	[UI_MENU_ICON_MESSAGES] = { 16, 12, 2, 4, 297 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 424) },
+	[UI_MENU_ICON_RECENT] = { 16, 16, 2, 2, 345 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 424) },
+	[UI_MENU_ICON_ZONES] = { 16, 14, 2, 3, 409 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 424) },
+#if CONFIG_UI_SETTINGS
 	[UI_MENU_ICON_RECEIVE] = { 16, 15, 2, 2, 889 },
-	[UI_MENU_ICON_SCAN] = { 16, 15, 2, 3, 949 },
-	[UI_MENU_ICON_SETTINGS] = { 16, 16, 2, 2, 1009 },
-	[PANELS_ICON_MONITOR] = { 14, 12, 2, 4, 1073 },
-	[PANELS_ICON_RING] = { 14, 14, 3, 3, 1121 },
-	[PANELS_ICON_DOT] = { 6, 6, 7, 7, 1177 },
-	[PANELS_ICON_HALO] = { 8, 8, 6, 6, 1189 },
+#endif
+	[UI_MENU_ICON_SCAN] = { 16, 15, 2, 3, 465 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 484) },
+	[UI_MENU_ICON_SETTINGS] = { 16, 16, 2, 2, 525 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 484) },
+	[PANELS_ICON_MONITOR] = { 14, 12, 2, 4, 589 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 484) },
+#if CONFIG_DMR_ROAMING
+	[PANELS_ICON_RING] = { 14, 14, 3, 3, 637 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 484) },
+	[PANELS_ICON_DOT] = { 6, 6, 7, 7, 693 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 484) },
+	[PANELS_ICON_HALO] = { 8, 8, 6, 6, 705 + PANELS_ICON_IF(CONFIG_UI_SETTINGS, 484) },
+#endif
 };
 
 static const uint8_t panels_scan_steps_s[] = {

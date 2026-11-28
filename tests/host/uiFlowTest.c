@@ -118,6 +118,11 @@ static const flow_t flows[] = {
 	  "screen=satellite-tle-text hides=A_", 19, false },
 #endif
 	{ "menu entry keeps an available first row", "", "ok", "screen=hub focus=Contacts", 1, false },
+	// The debug link's ui.focus_label (dlfocus) as a HIL test reads it: the words drawn, never a previous screen's label
+	// on a list with nothing to focus, never a label's text alternates markup
+	{ "debug link focus is empty on an empty list", "", "ok 3", "screen=recent count=0 dlfocus=", 2, false },
+	{ "debug link focus is a tile's longest words", "", "ok row:Connections",
+	  "focus=Connections dlfocus=Connections", 12, false },
 	// Menu: a 3x3 grid that matches the keypad (information-architecture.md 4); 9 is left empty for now, and each entry keeps
 	// its digit. It is titled Menu, and its entries show their values (unread messages, the zone, a scan)
 	{ "Menu is titled Menu and shows the zone", "", "ok", "screen=hub shows=Menu shows=Local_repeaters", 1, false },
@@ -145,6 +150,10 @@ static const flow_t flows[] = {
 	// Its values, read only: OK does nothing on a value without a page, so the hint offers only Back there
 	{ "Settings: Radio info is read only", "ok 8 up", "ok", "screen=group shows=Radio_info shows=Battery "
 	  "shows=84% shows=Radio_name shows=Q0TEST shows=About shows=GPS hides=OK_open hides=OK_change", 1, false },
+	// The battery's percentage, an empty one's 0% included (a reading, not a missing value)
+	{ "Settings: Radio info shows an empty battery's 0%", "battery:0 ok 8 up", "ok", "shows=Battery shows=0%", 1,
+	  false },
+	{ "Settings: Radio info shows the battery's percentage", "battery:1 ok 8 up", "ok", "shows=1%", 1, false },
 	{ "Settings: Radio info's About opens a page", "ok 8 up ok", "row:About", "focus=About shows=OK_open", 3, false },
 	{ "Settings: Radio info's About", "ok 8 up ok", "row:About ok", "screen=about", 4, false },
 	{ "Settings: Factory reset is Programming's last row", "ok 8 9", "up", "focus=Factory_reset", 1, false },
@@ -177,6 +186,9 @@ static const flow_t flows[] = {
 	{ "Find: Roaming", "", "7 6 2 6 row:Roaming ok", "screen=roaming", 5, false },
 	{ "Find: APRS", "", "2 7 7 7 ok", "screen=aprs", 5, false },
 	{ "Find: VFO", "", "8 3 6 ok", "screen=zones", 4, false },
+	// Menu 4 is Zones: Find names it so and opens it directly; its old name, Channels, still finds it
+	{ "Find: Zones opens the zones", "", "9 6 6 3 7 expect:focus=Zones ok", "screen=zones", 6, false },
+	{ "Find: channels finds Zones", "", "2 4 2 6 6 3 5 7 expect:focus=Zones ok", "screen=zones", 9, false },
 	{ "Find: About", "", "2 2 6 8 8 ok", "screen=group focus=About", 6, false },
 	{ "Find: Codeplug", "", "2 6 3 3 7 5 8 row:Codeplug ok", "screen=group focus=Codeplug", 9, false },
 	{ "Find: Diagnostics", "", "3 4 2 4 ok", "screen=group focus=Diagnostics", 5, false },

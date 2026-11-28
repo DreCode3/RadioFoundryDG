@@ -339,6 +339,14 @@ radioCoreTestNoVfoDmr: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)
                        $(CORE)/ui/ui_svc.h
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 -DCONFIG_VFO_DMR=0 -o $@ $(RCORE) -lm
 
+# The same with a theme picker but no panels theme (UI_THEME_SELECT alone: a build with another theme beside the
+# original look): the Theme choice is still saved
+TESTS   += radioCoreTestThemeSelect
+radioCoreTestThemeSelect: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
+                          $(CORE)/ui/ui_svc.h
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
+		-DUI_THEME_SELECT=1 -o $@ $(RCORE) -lm
+
 # The same with air band receive off (CONFIG_AM_RX=0)
 TESTS   += radioCoreTestNoAm
 radioCoreTestNoAm: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
@@ -529,12 +537,13 @@ boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
 
 run: run-core
-run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25T radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
+run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestThemeSelect radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25T radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
           rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest knobTest afskTonegenTest
 	./aprsRadioTest
 	./afskTonegenTest
 	./radioCoreTest
 	./radioCoreTestNoVfoDmr
+	./radioCoreTestThemeSelect
 	./radioCoreTestNoAm
 	./radioCoreTestP25
 	./radioCoreTestNxdn
@@ -756,6 +765,20 @@ uiThemeTestPanelsOriginal: uiThemeTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*
 	      -DCONFIG_UI_THEME_DEFAULT=1 -DFONT_AA_THEME_ONLY -DGFX_FIT_TRACE \
 	      -o $@ uiThemeTest.c $(UI)
 
+# The panels icon masks a switch leaves out (tools/profile_icons.py): the tables built with UI_SETTINGS, DMR_ROAMING or
+# both off carry no mask of an icon only that feature draws, and the other icons' pixels are the same
+TESTS   += panelsIconsTest
+PANELS_ICONS_OFF := no_settings,-DCONFIG_UI_SETTINGS=0 no_roaming,-DCONFIG_DMR_ROAMING=0 \
+                    neither,-DCONFIG_UI_SETTINGS=0,-DCONFIG_DMR_ROAMING=0
+PANELS_ICONS_NAME = $(firstword $(subst $(comma), ,$(1)))
+comma := ,
+panelsIconsTest: panelsIconsTest.c $(CORE)/ui/themes/panels/panels_icons.h $(LANG_H) $(wildcard $(CORE)/ui/*.h)
+	@mkdir -p out
+	$(foreach v,$(PANELS_ICONS_OFF),$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_DMR=1 -DVARIANT=$(call PANELS_ICONS_NAME,$(v)) \
+	      $(wordlist 2,9,$(subst $(comma), ,$(v))) -c -o out/panelsIcons-$(call PANELS_ICONS_NAME,$(v)).o panelsIconsTest.c &&) true
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_DMR=1 -DCONFIG_UI_SETTINGS=1 -DCONFIG_DMR_ROAMING=1 -o $@ panelsIconsTest.c \
+	      $(foreach v,$(PANELS_ICONS_OFF),out/panelsIcons-$(call PANELS_ICONS_NAME,$(v)).o)
+
 # The frame buffer's last bytes with a GFX_FB_BYTES that is not a multiple of 4 (the DM-32UV's, sized from its insets):
 # a safe area of exactly that size, drawn to its bottom right corner. Always under AddressSanitizer, which is what sees
 # a write past the buffer: without it the bytes land in the next variable and nothing fails
@@ -867,12 +890,13 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim uiSimNoSettings uiSimFr uiSimZh beepReel
+run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal panelsIconsTest gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim uiSimNoSettings uiSimFr uiSimZh beepReel
 	./gfxTest
 	./gfxTestZh
 	./uiThemeTest
 	./uiThemeTestPanels
 	./uiThemeTestPanelsOriginal
+	./panelsIconsTest
 	./gfxFbEdgeTest
 	./i18nTest
 	./i18nTestNoLang
@@ -883,11 +907,18 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiSim --layout
 	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok expect:screen=hub expect:shows=Arr expect:hides=sactiv back ok 8 1 expect:shows=sactiv" --out /dev/null
 	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok 8 9 ok ok up up up up ok expect:screen=chzones expect:hides=Back expect:hides=retirer__Retour expect:shows=OK_ajouter/retirer" --out /dev/null
+	# The gallery's scripts name rows in English (row:Label): a translated gallery and its ellipsis audit reach every screen
+	UI_LANG=fr ./uiSimFr --sheets out/sheets-fr 160x128-panels > /dev/null
+	UI_LANG=fr ./uiSimFr --ellipsis 160x128-panels > /dev/null
 	./uiSimNoSettings --script "ok 8 expect:screen=settings expect:shows=Set_them_with_qdmr expect:focus=Channels ok expect:screen=channels" --out /dev/null
 	./uiSimNoSettings --script "ok 8 row:Zones ok expect:screen=zones" --out /dev/null
 	./uiSimNoSettings --script "ok 8 row:VFO ok expect:screen=home expect:vfo=1" --out /dev/null
 	./uiSimNoSettings --script "ok 8 row:Diagnostics ok expect:screen=diag back expect:screen=settings" --out /dev/null
 	./uiSimNoSettings --script "ok 7 5 expect:screen=connections expect:toast=Set_them_with_qdmr" --out /dev/null
+	# One position read a second on Home, panels or not, with the GPS clock off or on (a theme drawing a strip reads no more)
+	./uiSim --geom 320x240iR10-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "gps:fix ok 8 1 row:GPS_clock ok long:back wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
+	./uiSim --geom 160x128-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
 	python3 uiPrototypeTest.py
 	python3 uiLiveTest.py
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run

@@ -51,6 +51,7 @@
 //   sfrrpt              the DMR channel on view runs its SFR repeater role (until the channel changes)
 //   txstate:wait|permit|ending  while PTT is held on DMR (pttdown): waiting for the channel or grant, admitted, ending
 //   gps:fix|searching|off    simulated board GPS state
+//   posreads:<n>        the count of position reads (ui_svc_position) starts at n; expect:posreads= checks it
 //   gui:<mode>         choose original or prototype presentation on the profile geometry
 //   prototype:<state>   preview a Bluetooth, recording, D-STAR, encryption, or talkaround mark
 //   vox:on|off, rxonly:on|off, roam:off|ready|searching|weak|locked    simulated channel and radio state
@@ -2423,9 +2424,11 @@ static const ui_gps_sat_t sim_sats[] = {
 enum { SIM_GPS_NONE, SIM_GPS_SEARCH, SIM_GPS_FIX };
 static uint8_t sim_gps;
 static const hal_gps_t sim_gps_hal;	// every hook NULL: fitted, always on
+static uint32_t sim_position_reads;	// ui_svc_position calls since posreads:<n> (expect:posreads=)
 
 bool ui_svc_position(ui_position_t *out)
 {
+	sim_position_reads++;
 	memset(out, 0, sizeof(*out));
 	out->utc_hms = UINT32_MAX;
 	if (gui_profiles && ui_svc_gps_power() != UI_GPS_POWER_ON)
@@ -3136,6 +3139,23 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 	return false;
 }
 
+// The focused row's label is want, in the language in use or in English (the row's English label: the same row drawn
+// with the language switched to English for the look, then back)
+static bool focus_is(const char *want)
+{
+	if (strcmp(ui_app_focus_label(), want) == 0)
+		return true;
+#if CONFIG_LANG_ANY
+	uint8_t cur = lang_current();
+	if (cur != 0 && lang_set(0)) {
+		bool en = strcmp(ui_app_focus_label(), want) == 0;
+		lang_set(cur);
+		return en;
+	}
+#endif
+	return false;
+}
+
 static const char *screen(void)
 {
 	ui_app_status_t s;
@@ -3162,6 +3182,8 @@ static bool check(const char *kv, char *err, size_t len)
 	bool prefix = false;
 	if (strcmp(key, "screen") == 0) snprintf(got, sizeof got, "%s", s.screen);
 	else if (strcmp(key, "focus") == 0) { snprintf(got, sizeof got, "%s", ui_app_focus_label()); prefix = true; }
+	// The debug link's ui.focus_label: the label as the last frame drew it (ui_focus_drawn), whole
+	else if (strcmp(key, "dlfocus") == 0) snprintf(got, sizeof got, "%s", s.focus_label);
 	else if (strcmp(key, "zone") == 0) snprintf(got, sizeof got, "%u", view.zone_index);
 	else if (strcmp(key, "pos") == 0) snprintf(got, sizeof got, "%u", view.zone_pos + 1u);
 	else if (strcmp(key, "vfo") == 0) snprintf(got, sizeof got, "%u", view.vfo);
@@ -3241,6 +3263,7 @@ static bool check(const char *kv, char *err, size_t len)
 			}
 		}
 	}
+	else if (strcmp(key, "posreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_position_reads);
 	else if (strcmp(key, "resetnamefirst") == 0) snprintf(got, sizeof got, "%d", sim_reset_name_first);	// -1: no reset
 	else if (strcmp(key, "setwrites") == 0) snprintf(got, sizeof got, "%u", sim_setting_writes);
 	else if (strcmp(key, "checked") == 0) {
@@ -3512,14 +3535,15 @@ static bool run_token(char *t, char *err, size_t len)
 		return press(arg, true, err, len);
 	if (strcmp(t, "row") == 0 && arg != NULL) {
 		// row:Label: Down (each a counted press, as typed) until the focused row's label is Label ('_' for a space),
-		// so a flow names the row it means and survives rows that a build adds or leaves out before it
+		// so a flow names the row it means and survives rows that a build adds or leaves out before it. Label is the
+		// English or the language in use, so a script reaches the same row in every language (UI_LANG)
 		char want[64];
 		snprintf(want, sizeof want, "%s", arg);
 		for (char *p = want; *p; p++)
 			if (*p == '_')
 				*p = ' ';
 		for (int i = 0; i <= 64; i++) {
-			if (strcmp(ui_app_focus_label(), want) == 0)
+			if (focus_is(want))
 				return true;
 			if (i < 64 && !press("down", false, err, len))
 				return false;
@@ -4268,6 +4292,10 @@ static bool run_token(char *t, char *err, size_t len)
 				return false;
 			}
 		}
+		return true;
+	}
+	if (strcmp(t, "posreads") == 0 && arg != NULL) {	// posreads:<n>: the count of position reads starts at n
+		sim_position_reads = (uint32_t)strtoul(arg, NULL, 10);
 		return true;
 	}
 	if (strcmp(t, "gps") == 0 && arg != NULL) {	// gps:none, gps:off, gps:search, gps:fix (above ui_svc_position)

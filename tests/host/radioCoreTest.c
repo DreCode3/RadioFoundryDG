@@ -6651,6 +6651,13 @@ static void test_setting_default(void)
 	CHECK(st.saves == 1 && storage_region() == STORAGE_REGION_OURS);
 	CHECK(storage_init() && settings_init() == SETTINGS_LOADED && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
 	sim_flash_free();
+
+	// No usable settings flash (no map): the defaults in RAM are a new radio's, so the default is in force there too
+	sim_flash_create(0x40000u, NULL);
+	storage_init();
+	CHECK(settings_init() == SETTINGS_RAM && ui_svc_settings_new());
+	CHECK(ui_svc_setting_default(UI_SET_LABEL_FIRST, 1) && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
+	sim_flash_free();
 }
 
 #endif
@@ -6688,6 +6695,21 @@ static void test_display_profile_settings(void)
 	sim_flash.map = NULL;
 	storage_init();
 	settings_init();
+	sim_flash_free();
+}
+#endif
+
+#if UI_THEME_SELECT
+// The theme choice (settings_t.gui_theme) in any build with a theme picker, the panels theme or not (a build with
+// another theme beside the original look): saved, and read back after a restart
+static void test_theme_choice(void)
+{
+	sim_flash_create(0x40000u, &reset_map);
+	CHECK(storage_init() && settings_init() == SETTINGS_DEFAULTS);
+	CHECK(ui_svc_setting_get(UI_SET_GUI_THEME) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_GUI_THEME, 3) && ui_svc_setting_get(UI_SET_GUI_THEME) == 3);
+	memset(ram, 0, sizeof ram);		// reboot clears the service's RAM-only settings
+	CHECK(settings_flush() && settings_init() == SETTINGS_LOADED && ui_svc_setting_get(UI_SET_GUI_THEME) == 3);
 	sim_flash_free();
 }
 #endif
@@ -12355,6 +12377,9 @@ int main(void)
 #if CONFIG_UI_THEME_PANELS
 	test_setting_default();
 	test_display_profile_settings();
+#endif
+#if UI_THEME_SELECT
+	test_theme_choice();
 #endif
 #if CONFIG_RADIO_DETOUR
 	test_detour();

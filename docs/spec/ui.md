@@ -720,8 +720,9 @@ worst-case screens at every geometry, with ordinary and worst-case content. `gfx
 every text, fill and clear with its rectangle; the check fails on a text outside the safe area or cut by its clip box,
 overlapping texts, words with no space between them, a box over part of a text, an overlay cutting a line in half, an
 invisible text (its cells one color after it is drawn), and a middle ellipsis with ordinary content
-(`docs/ux/wireframes/README.md`). On color displays it runs in every theme. `RFOUNDRY_LAYOUT_SHOTS=DIR` saves every screen
-checked.
+(`docs/ux/wireframes/README.md`). On color displays it runs in every theme, as the gallery's pages do (its night pass
+also sets Day/Night, so panels draws its Night palette), and fails a class whose night pass draws the default
+palette's frame. `RFOUNDRY_LAYOUT_SHOTS=DIR` saves every screen checked.
 
 HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences on the radio over the debug link.
 
@@ -856,7 +857,7 @@ function a theme stores in that field ([stack-check.md](../dev/stack-check.md)).
 | `quick` | Quick settings, the whole frame | `reference_quick` | 9.13 |
 | `list_head` | A list's strip and title; returns the y below. Called first after the screen is cleared, so a theme reserves its palette entries here on a 16-color display (`gfx_reserve_colors`) | `reference_list_head` | with the scroll position's room |
 | `list_geom` | Where the cells go: font, corner, pitch, up to 3 columns, rows, paged, across (`ui_list_geom_t`). `ui_draw_list` brings a value out of range back into range | `reference_list_geom` (one column) | rows, the 3x3 Menu, Settings' 2 columns (9.12) |
-| `cell` | One cell: background, focus, digit, label, value, an open value editor | `reference_cell` | rounded panels and tiles |
+| `cell` | One cell: background, focus, digit, label, value, an open value editor | `reference_cell` (inside the cell it is given, so it serves a theme's own geometry too) | rounded panels and tiles |
 | `scroll` | That the list has more, or the focus's position; called before the cells and after them | `reference_scroll` | "n/N" in the title row, before the cells |
 | `animate` | Whether marks that move need a new frame now (NULL: nothing moves) | none | the scan mark, roaming, the sliding focused row (9.12) |
 
@@ -915,7 +916,8 @@ reference theme.
   checked. A pick stores the number and puts the theme in use at once, then applies Colors, Highlight color, Filled
   status bar and Day/Night again, since the new theme honors other options.
 - **Talkgroup name first.** A radio that starts in a theme with `UI_THEME_OPT_NAME_FIRST` starts with the setting on:
-  a new radio, or one installed over another firmware's settings area (`ui_svc_settings_new`), gets it as a default
+  a new radio, one installed over another firmware's settings area or one with no usable settings flash
+  (`ui_svc_settings_new`), gets it as a default
   kept in RAM until something else saves (`ui_svc_setting_default`), so a failed read of the newest record writes
   nothing over it. A factory reset sets it as it saves (`ui_svc_factory_reset(ui_theme_starts_name_first())`). A
   stored record keeps its bit. It follows the theme the radio starts in, not whether the build has panels.
@@ -934,9 +936,10 @@ no colors for the panes.
 `panels_small` picks the layout from the measured size, so a board that finds its panel at start-up
 (`hal_display_t.width` and `height` set in its `init`) gets the right one. A board whose frame buffer has fewer than
 200 rows builds only the compact layout and its icons; a board that sets `GFX_MIN_ROWS` to 200 or more builds only the
-full one, and the theme then doesn't fit a shorter display. `config/features.mk` applies the same size rule to the
-board's `hardware.gallery` class and its insets: on a board whose panel the theme can't fit, `UI_THEME_PANELS` is
-`BOARD_UNSUPPORTED`, so ci's maximal build leaves it off and the feature matrix says why.
+full one, and the theme then doesn't fit a display narrower than 220 or shorter than 200. The Makefile applies the
+same rule (`PANELS_FIT`) to the board's `hardware.gallery` class and the insets the build uses: on a panel the theme
+can't fit, `UI_THEME_PANELS` is `BOARD_UNSUPPORTED`, so ci's maximal build leaves it off and the feature matrix says
+why, and a board that turns it on from `PANELS_FIT` builds without it, its fonts and stack included.
 
 ### 9.7 Panels metrics
 

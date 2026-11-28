@@ -484,9 +484,9 @@ enum {
 };
 int32_t ui_svc_setting_get(uint8_t id);
 bool ui_svc_setting_set(uint8_t id, int32_t value);
-// This start found no settings of ours stored (a new radio, or another firmware's settings area, claimed later): they
-// are the defaults, and the UI may set the ones that depend on the display (Talkgroup name first, ui_app_init) with
-// ui_svc_setting_default
+// This start found no settings of ours stored (a new radio, another firmware's settings area, claimed later, or no
+// usable settings flash): they are the defaults, and the UI may set the ones that depend on the display (Talkgroup
+// name first, ui_app_init) with ui_svc_setting_default
 bool ui_svc_settings_new(void);
 // Its caller's guard: ui_app_init sets the default only with a theme chosen at run time (UI_THEME_SELECT, config.h)
 #if UI_THEME_SELECT

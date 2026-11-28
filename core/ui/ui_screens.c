@@ -3928,11 +3928,11 @@ static void reference_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui
 		fg = gfx_bpp() == 1 ? ui_col.bg : ui_col.focus_fg;
 		vfg = fg;
 	}
-	int x = 1;
+	int x = c->x + 1;	// from the cell's corner: a theme's own geometry can place it anywhere (ui_theme.h)
 	int right = c->x + c->w;
 	int pad = (pitch - f->h) / 2;
 	if (gfx_bpp() == 1 && !focus)
-		x = gfx_text(f, 0, c->y + pad, " ", fg);
+		x = gfx_text(f, c->x, c->y + pad, " ", fg);
 	char val[48];
 	int ty = c->y + pad;
 	if (it->num) {
@@ -4007,14 +4007,19 @@ static void list_scroll(const ui_list_t *l, const ui_list_geom_t *g, uint16_t to
 // the bottom row. The theme places the cells and draws each one (ui_theme.h); only this function moves *l->top
 char ui_focus_drawn[36];
 
-// The focused label copied for the debug link, which reads it from its own task: only when it changed, and inside the
-// UI task's critical section, which the reader takes too, so a poll never sees half a label
+// The focused label copied for the debug link, which reads it from its own task: as words (a label with text
+// alternates by its longest, as ui_app_focus_label gives it), "" for a frame with no focused row, only when it changed,
+// and inside the UI task's critical section, which the reader takes too, so a poll never sees half a label. Not inlined:
+// its buffer is off the stack before the cells are drawn
 static void __attribute__((noinline)) focus_drawn(const char *label)
 {
-	if (strncmp(ui_focus_drawn, label, sizeof ui_focus_drawn - 1) == 0)
+	char words[sizeof ui_focus_drawn];
+	bool more;
+	gfx_text_alt(label, 0, words, sizeof words, &more);
+	if (strcmp(ui_focus_drawn, words) == 0)
 		return;
 	ui_crit_enter();
-	str_copy(ui_focus_drawn, sizeof ui_focus_drawn, label);
+	str_copy(ui_focus_drawn, sizeof ui_focus_drawn, words);
 	ui_crit_exit();
 }
 
@@ -4068,6 +4073,7 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 	if (l->count == 0 && l->empty != NULL)
 		wrap_text(g.font, l->empty, y + 1, y_end, true, ui_col.dim);
 	list_scroll(l, &g, top, l->count, false);
+	bool focused = false;
 	for (int r = 0; r < visible && top + r < l->count; r++) {
 		uint16_t i = (uint16_t)(top + r);
 		it.label[0] = it.value[0] = 0;
@@ -4087,10 +4093,14 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 			.focus = i == l->focus && !(it.flags & UI_ITEM_INFO) };
 		for (int k = 0; k < col; k++)
 			c.x += g.col_w[k] + g.col_gap;
-		if (c.focus)
+		if (c.focus) {
 			focus_drawn(it.label);
+			focused = true;
+		}
 		list_cell(l, &g, &c, &it);
 	}
+	if (!focused)
+		focus_drawn("");	// an empty list, or one whose focus is a text line: no previous screen's label
 	list_scroll(l, &g, top, l->count, true);
 	ui_draw_banner(s);
 	if (s->toast)
