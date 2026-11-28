@@ -103,10 +103,11 @@ Large-text mode (accessibility, or chosen by the user) shows only the status str
 
 ---
 
-## 4. Menu: a 3x3 grid that matches the keypad
+## 4. Menu: numbered like the keypad
 
-`SELECT` on Home opens Menu, titled Menu. Its entries are numbered as the keypad's 3x3 grid; digits pick directly, and
-each entry keeps its digit on every radio and build so muscle memory works.
+`SELECT` on Home opens Menu, titled Menu. Its entries are numbered 1 to 9 in the keypad's order; digits pick directly,
+and each entry keeps its digit on every radio, build and theme so muscle memory works. The reference theme draws the
+Menu as a numbered list, panels as a 3x3 grid laid out like the keys ([panels-theme.md](panels-theme.md) 5).
 Entries show their values where they fit beside the name: the unread count on Messages, the zone in use on Zones, a
 running scan on Scan. The panels look leaves the zone off its Zones tile, since its Home shows the zone
 ([panels-theme.md](panels-theme.md) 5).

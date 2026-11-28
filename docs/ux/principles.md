@@ -17,7 +17,7 @@ Words used below:
 The top 20 tasks (`task-flows.md`) each show their first useful result within two presses from Home, and finish within their budget (most within four, none above six).
 
 - Home has direct keys for: change channel, quick settings, actions on the last caller, find anything (type), monitor.
-- Top-level destinations are few (eight, a 3x3 grid that matches the keypad) and each is a noun the user already knows: Contacts, Messages, Call log, Zones, Scan, Location, Connections, Settings.
+- Top-level destinations are few (eight, numbered in the keypad's order) and each is a noun the user already knows: Contacts, Messages, Call log, Zones, Scan, Location, Connections, Settings.
 - No task requires going through Settings. Settings is for preferences, not for operating the radio.
 
 **Test:** scripted flows in the simulator count presses per task and fail the build if a flow exceeds its budget.

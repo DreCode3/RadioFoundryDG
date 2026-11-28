@@ -277,8 +277,9 @@ Commit only the English gallery.
 ### Flash cost
 
 The first language costs the most: the lookup, the English of every key the build compiles in one table (the literals
-it replaces, plus an offset per 8 keys) and the Latin-1 glyphs of every font. Each further language adds only its
-text, about the size of the catalog's translations of those keys, and an offset per 8 keys. A string under a switch
+it replaces, plus an offset every 16 keys) and the Latin-1 glyphs of every font. Each further language adds only its
+text, about the size of the catalog's translations of those keys, and an offset every 16 keys. A lookup steps over up
+to 15 strings from the nearest offset. A string under a switch
 that is off costs 1 byte per table. Measure a language like any switch
 ([building.md](building.md)) and put the bytes in the feature matrix.
 

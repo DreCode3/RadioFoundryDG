@@ -60,7 +60,7 @@ The Home screen is the base. Every other screen is at most three levels away fro
 ```
 Home
  |-- *            Quick settings
- |-- OK           Menu, a 3x3 grid that matches the keypad:
+ |-- OK           Menu, numbered like the keypad (a list, or a 3x3 grid in the Panels look):
  |                    1 Contacts      2 Messages      3 Call log
  |                    4 Zones         5 Scan          6 Location
  |                    7 Connections   8 Settings      9 (empty)
