@@ -351,6 +351,8 @@ bool ui_svc_zone_offer(ui_zone_offer_t *out);
 void ui_svc_zone_offer_open(uint32_t serial);
 // Cheap, for every UI pass: an offer still waits (the banner about it stays while it does)
 bool ui_svc_zone_offer_pending(void);
+// Cheap too: the waiting offer's serial (0: none), to tell whether the one read is still the one waiting
+uint32_t ui_svc_zone_offer_serial(void);
 // The waiting offer's zone (or channel) name into out, as ui_svc_zone_offer gives it, without the rest: no contact
 // lookup and no counts, for Messages' row, whose frame is on the UI task's deepest path. false: none waits
 bool ui_svc_zone_offer_name(char *out, size_t len);

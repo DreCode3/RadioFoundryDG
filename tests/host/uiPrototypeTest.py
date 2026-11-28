@@ -668,6 +668,23 @@ class PrototypeTest(unittest.TestCase):
                              errors="replace", timeout=15, env=dict(os.environ, UI_LANG=lang))
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def test_offer_draw_reads_it_once(self):
+        # A draw of the offer's confirmation reads the offer once and draws its page or its choices from that read:
+        # withdrawn by another task right after any read, the screen shows that read or the empty state, never a
+        # second read's missing text. A key reads only its serial: no more reads than frames
+        for geometry in ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5",
+                         "320x240", "160x128"):
+            for n in range(1, 9):
+                with self.subTest(geometry=geometry, gone_after=n):
+                    self.run_script("zoneoffer:9991234 ctx zonegone:%d down down zoneexpire wait:1500 "
+                                    "expect:shows=No_share_waiting" % n,
+                                    geometry)
+                    self.run_script("zoneoffer:9991234 ctx rows zonegone:%d down down zoneexpire wait:1500 "
+                                    "expect:shows=No_share_waiting" % n, geometry)
+            with self.subTest(geometry=geometry, reads=True):
+                self.run_script("zoneoffer:9991234 ctx zsreads:0 down down up expect:zs_extra=0 rows zsreads:0 down "
+                                "up queued:down,up expect:zs_extra=0", geometry)
+
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
         encrypted = "rx:9991234,3100,e"

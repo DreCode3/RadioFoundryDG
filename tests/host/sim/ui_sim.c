@@ -48,6 +48,10 @@
 //   zoneexpire          the offer is gone (not opened in time)
 //   zoneswap:<src>[,same]  the offer waiting is replaced by a newer one from src with no tick, so nothing is drawn
 //                       before the next key; ,same keeps its serial, only its text changes
+//   zonegone:<n>        another task withdraws the offer waiting right after the UI's next n reads of it
+//                       (ui_svc_zone_offer), wherever they fall (within one draw); zsreads:<n> starts the count of
+//                       those reads at n and of the frames drawn at 0: expect:zs_reads= checks the reads,
+//                       expect:zs_extra= the reads beyond one a frame
 //   dlmode:fm|dmr|p25   the debug link sets the mode: the channel's for now, the VFO's own in the VFO
 //   dlvfo:<hz>          the debug link tunes the VFO to hz (it opens, as Find's Tune VFO)
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
@@ -2012,6 +2016,9 @@ static struct {
 	bool pending, channel;
 	uint32_t src, serial;
 	unsigned sends, imports;
+	unsigned reads;			// ui_svc_zone_offer calls (zsreads, expect:zs_reads)
+	unsigned frames;		// frames drawn since zsreads (expect:zs_extra)
+	unsigned gone_after;		// zonegone:<n>: the reads left before the offer goes (0: none planned)
 	bool sent_one;			// the last send: one channel, from this zone and position
 	uint16_t sent_zone, sent_pos;
 } zs_sim;
@@ -2035,8 +2042,12 @@ uint8_t ui_svc_zone_send(uint16_t zone, uint16_t pos, bool one, uint32_t dst, bo
 }
 bool ui_svc_zone_offer(ui_zone_offer_t *out)
 {
+	zs_sim.reads++;
 	if (!zs_sim.pending)
 		return false;
+	if (zs_sim.gone_after != 0 && --zs_sim.gone_after == 0)
+		zs_sim.pending = false;		// withdrawn by another task right after this read: the next finds it gone
+
 	memset(out, 0, sizeof *out);
 	out->channel = zs_sim.channel;
 	out->serial = zs_sim.serial;
@@ -2050,6 +2061,7 @@ bool ui_svc_zone_offer(ui_zone_offer_t *out)
 }
 void ui_svc_zone_offer_open(uint32_t which) { (void)which; }
 bool ui_svc_zone_offer_pending(void) { return zs_sim.pending; }
+uint32_t ui_svc_zone_offer_serial(void) { return zs_sim.pending ? zs_sim.serial : 0; }
 bool ui_svc_zone_offer_name(char *out, size_t len)
 {
 	if (zs_sim.pending)
@@ -2844,8 +2856,10 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
-	if (ui_app_tick(&view, now_ms))
+	if (ui_app_tick(&view, now_ms)) {
 		ui_app_draw();
+		zs_sim.frames++;
+	}
 	if (tick_hook != NULL)
 		tick_hook(now_ms);
 }
@@ -3509,6 +3523,9 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "zs_zone") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_zone);
 	else if (strcmp(key, "zs_pos") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_pos);
 	else if (strcmp(key, "zs_imports") == 0) snprintf(got, sizeof got, "%u", zs_sim.imports);
+	else if (strcmp(key, "zs_reads") == 0) snprintf(got, sizeof got, "%u", zs_sim.reads);
+	else if (strcmp(key, "zs_extra") == 0)
+		snprintf(got, sizeof got, "%u", zs_sim.reads > zs_sim.frames ? zs_sim.reads - zs_sim.frames : 0u);
 	else if (strcmp(key, "txdeny") == 0) {
 		uint8_t d = view.state == RS_TX_DENIED ? view.tx_deny : TXDENY_NONE;
 		snprintf(got, sizeof got, "%s", d == TXDENY_NONE ? "none" : d == TXDENY_RX_ONLY ? "rxonly" :
@@ -4273,6 +4290,15 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "zoneexpire") == 0) {
 		zs_sim.pending = false;
 		advance(200);
+		return true;
+	}
+	if (strcmp(t, "zonegone") == 0 && arg != NULL) {
+		zs_sim.gone_after = (unsigned)atoi(arg);
+		return true;
+	}
+	if (strcmp(t, "zsreads") == 0 && arg != NULL) {
+		zs_sim.reads = (unsigned)atoi(arg);
+		zs_sim.frames = 0;
 		return true;
 	}
 	if (strcmp(t, "aprs") == 0 && arg != NULL) {	// aprs:off (not built), aprs:nocall, aprs:nopos, aprs:custom (a custom frequency set)

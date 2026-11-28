@@ -1971,7 +1971,8 @@ static bool offer_get(void)
 
 enum { OF_IMPORT, OF_PREVIEW, OF_REJECT, OF_COUNT };
 
-static uint16_t offer_count(void) { return offer_get() ? OF_COUNT : 0; }
+// The rows of the offer its text was read from (offer_body, read first: the two are one read of it)
+static uint16_t offer_count(void) { return offer.serial != 0 ? OF_COUNT : 0; }
 
 static void offer_item(uint16_t i, ui_item_t *it)
 {
@@ -2028,7 +2029,8 @@ static void offer_select(uint16_t i, bool hold)
 	}
 }
 
-// "Zone Club, 24 channels, from Joe 9991234" and how many can't be received here
+// "Zone Club, 24 channels, from Joe 9991234" and how many can't be received here. The one read of the offer a draw
+// makes: its rows (offer_count, offer_item) and its serial are this read's
 static const char *offer_body(void)
 {
 	static char body[128];
@@ -2163,9 +2165,11 @@ static const ui_scr_def_t offer_zone_screen = {
 #if CONFIG_UI_THEME_PANELS
 // The serial of what a confirmation decides on, where its text alone doesn't say it: a newer zone offer can read the
 // same as the one before (ui_app.c reads it from its first page). 0: its text says
-uint32_t ui_menus_confirm_serial(uint8_t scr)
+uint32_t ui_menus_confirm_serial(uint8_t scr, bool now)
 {
-	return scr == SCR_OFFER && offer_get() ? offer.serial : 0;
+	if (scr != SCR_OFFER)
+		return 0;
+	return now ? ui_svc_zone_offer_serial() : offer.serial;
 }
 #endif
 

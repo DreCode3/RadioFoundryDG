@@ -228,11 +228,12 @@ void ui_menus_save_failed(void);	// a codeplug write failed: what waited for it 
 void ui_set_trace(void);		// host builds: a settings row's visibility checked (ui_menus.c, the simulator counts)
 #endif
 #if CONFIG_UI_THEME_PANELS
-// The serial of what confirmation scr decides on where its text alone doesn't say it (a zone offer's), else 0
+// The serial of what confirmation scr decides on where its text alone doesn't say it (a zone offer's), else 0: of the
+// body last read (its draw's), or now (a cheap look, no record read)
 #if CONFIG_ZONE_SHARE
-uint32_t ui_menus_confirm_serial(uint8_t scr);
+uint32_t ui_menus_confirm_serial(uint8_t scr, bool now);
 #else
-#define ui_menus_confirm_serial(scr)	((void)(scr), 0u)
+#define ui_menus_confirm_serial(scr, now)	((void)(scr), (void)(now), 0u)
 #endif
 #endif
 #if CONFIG_ZONE_EDIT

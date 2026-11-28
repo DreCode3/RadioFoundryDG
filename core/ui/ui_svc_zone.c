@@ -88,6 +88,12 @@ bool ui_svc_zone_offer_pending(void)
 	return zone_share_offer(NULL, NULL);
 }
 
+uint32_t ui_svc_zone_offer_serial(void)
+{
+	zone_share_offer_t o;
+	return zone_share_offer(&o, NULL) ? o.serial : 0;
+}
+
 bool ui_svc_zone_offer_name(char *out, size_t len)
 {
 	zone_share_offer_t o;
