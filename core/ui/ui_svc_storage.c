@@ -331,6 +331,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 	case UI_SET_GUI_NIGHT:
 	case UI_SET_GPS_CLOCK:
 		return (SETTINGS_FIELD(gui_flags) & gui_flag(id)) != 0;
+#endif
+#if UI_THEME_SELECT	// the theme picker's: any build with more than one theme, the panels one or not
 	case UI_SET_GUI_THEME:
 		return SETTINGS_FIELD(gui_theme);
 #endif
@@ -540,6 +542,8 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		settings_end(hal_millis());
 		return true;
 	}
+#endif
+#if UI_THEME_SELECT
 	case UI_SET_GUI_THEME:
 		// Any number a byte holds: one this build lacks starts the build's default (ui_theme_pick)
 		if (value < 0 || value > 0xFF)

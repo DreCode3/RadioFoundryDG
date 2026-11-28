@@ -6699,6 +6699,21 @@ static void test_display_profile_settings(void)
 }
 #endif
 
+#if UI_THEME_SELECT
+// The theme choice (settings_t.gui_theme) in any build with a theme picker, the panels theme or not (a build with
+// another theme beside the original look): saved, and read back after a restart
+static void test_theme_choice(void)
+{
+	sim_flash_create(0x40000u, &reset_map);
+	CHECK(storage_init() && settings_init() == SETTINGS_DEFAULTS);
+	CHECK(ui_svc_setting_get(UI_SET_GUI_THEME) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_GUI_THEME, 3) && ui_svc_setting_get(UI_SET_GUI_THEME) == 3);
+	memset(ram, 0, sizeof ram);		// reboot clears the service's RAM-only settings
+	CHECK(settings_flush() && settings_init() == SETTINGS_LOADED && ui_svc_setting_get(UI_SET_GUI_THEME) == 3);
+	sim_flash_free();
+}
+#endif
+
 static void test_factory_reset(void)
 {
 	settings_t sv;
@@ -12362,6 +12377,9 @@ int main(void)
 #if CONFIG_UI_THEME_PANELS
 	test_setting_default();
 	test_display_profile_settings();
+#endif
+#if UI_THEME_SELECT
+	test_theme_choice();
 #endif
 #if CONFIG_RADIO_DETOUR
 	test_detour();

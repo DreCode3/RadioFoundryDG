@@ -109,9 +109,12 @@ Rules every op follows:
    `CONFIG_UI_THEME_PANELS` today: the `UI_THEME_SHARED` helpers, `ui_list_t.kind`, `numbered`, `ok_acts`,
    `back_acts`, `ui_list_bar` and the `UI_BAR_*` list flags, `ui_item_t.icon` and the `UI_MENU_ICON_*` names,
    `gfx_coverage_pixel`, `gfx_reserve_colors` and `gfx_text_title`. Change each guard to a condition that covers both
-   switches, at the definition and at every caller.
-7. If the theme can't draw on some panels, add a size rule to `config/features.mk` beside the panels one, so the
-   board's `hardware.gallery` class and insets make the switch `BOARD_UNSUPPORTED` where it can't fit (below).
+   switches, at the definition and at every caller. The Theme choice itself (`UI_SET_GUI_THEME`, byte 407) is read and
+   saved under `UI_THEME_SELECT` (`ui_svc_storage.c`), so it needs no change; `radioCoreTestThemeSelect` checks it with
+   the panels theme off.
+7. If the theme can't draw on some panels, add a size rule beside the panels one (`PANELS_FIT` in the `Makefile`, and
+   its `BOARD_UNSUPPORTED` line in `config/features.mk`), so the board's `hardware.gallery` class and insets make the
+   switch `BOARD_UNSUPPORTED` where it can't fit (below), and turn it on in a board's `config.mk` only where it fits.
 8. Docs: a row in [build-config.md](../build-config.md) and in the User interface table of
    [feature-matrix.md](../feature-matrix.md), a `[feature.ui_theme_<name>]` entry in `tests/hil/features.toml`, the
    theme in [ui.md](../spec/ui.md) section 9, and its name in the Theme row of the user manual's settings reference.
@@ -153,8 +156,8 @@ which class is in [feature-matrix.md](../feature-matrix.md) and each board's `ha
 5. **Fit text by words, not by font size.** Give a long label a shorter form in the shared string (`{Connections|Links}`),
    pick it by measuring, and shorten at the end only as the last step. Keep a minimum text size (8x16 in panels). A
    translation keeps the English's number of `{...}` groups (`tools/i18n.py` checks it); its forms may differ.
-6. **Mark where it can't draw.** The `config/features.mk` size rule (step 7 above) keeps the maximal build and the
-   feature matrix honest for boards whose panel the theme can't fit.
+6. **Mark where it can't draw.** The size rule (step 7 above) keeps the maximal build, the feature matrix and a board's
+   default image honest for boards whose panel the theme can't fit.
 7. **Check every class you claim.** `tests/host/uiSim --geom <class> --script "<keys>" --out f.png` renders one screen;
    `uiSim --layout <class>` runs the layout check on every gallery screen of that class; `uiSim --ellipsis <class>`
    lists every text still shortened in the middle.
