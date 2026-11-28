@@ -584,6 +584,10 @@ resources spent on diminishing returns):
      codec, Altro TG; Chiffré, Pas codec, Autre TG; 已加密, 无编解码器, 其他通话组) go to the native-speaker list.
    - Decided Nov 28 (user): a replaced zone offer is read again from its first page; a withdrawn one closes.
 
+   - Decided Nov 28 (user): the reason line's short forms ("Encrypted", "No codec", "Other TG") are approved, and so is
+     their one side effect on the original look: in Chinese, its idle hint on narrow screens shows the whole short form
+     instead of the long one cut at its end. An approved exception to "the original look doesn't change".
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
