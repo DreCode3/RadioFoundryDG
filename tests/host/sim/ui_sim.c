@@ -52,6 +52,8 @@
 //                       (ui_svc_zone_offer), wherever they fall (within one draw); zsreads:<n> starts the count of
 //                       those reads at n and of the frames drawn at 0: expect:zs_reads= checks the reads,
 //                       expect:zs_extra= the reads beyond one a frame
+//   queuedopen:<k>[,<k>...]  ticks until one opens another screen (at most 10 s), then the keys reach the UI before
+//                       that screen is drawn (keys queued while the UI task was busy), then the ticks of one press
 //   dlmode:fm|dmr|p25   the debug link sets the mode: the channel's for now, the VFO's own in the VFO
 //   dlvfo:<hz>          the debug link tunes the VFO to hz (it opens, as Find's Tune VFO)
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
@@ -2816,6 +2818,12 @@ int sim_presses(void) { return presses; }
 void sim_count_reset(void) { presses = 0; }
 void sim_set_shot_dir(const char *dir, const char *prefix) { shot_dir = dir; shot_prefix = prefix; }
 static void (*tick_hook)(uint32_t now_ms);
+// queuedopen: the keys waiting for a tick that opens another screen, and the screen before it
+static char open_keys[64], open_err[96];
+static unsigned open_from_depth;
+static const char *open_from;
+static bool on_map(uint8_t action, bool lng);
+static void open_keys_deliver(void);
 void sim_set_tick_hook(void (*hook)(uint32_t now_ms)) { tick_hook = hook; }
 
 static void step(void)
@@ -2856,7 +2864,10 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
-	if (ui_app_tick(&view, now_ms)) {
+	bool draw = ui_app_tick(&view, now_ms);
+	if (open_keys[0])
+		open_keys_deliver();
+	if (draw) {
 		ui_app_draw();
 		zs_sim.frames++;
 	}
@@ -3148,6 +3159,30 @@ static bool on_map(uint8_t action, bool lng)
 			return true;
 	}
 	return false;
+}
+
+// queuedopen: once a tick has opened another screen (before it is drawn), its keys reach the UI one after another
+static void open_keys_deliver(void)
+{
+	ui_app_status_t st;
+	ui_app_status(&st);
+	if (st.depth == open_from_depth && strcmp(st.screen, open_from) == 0)
+		return;
+	char names[sizeof open_keys], *at;
+	snprintf(names, sizeof names, "%s", open_keys);
+	open_keys[0] = 0;
+	for (char *k = strtok_r(names, ",", &at); k != NULL; k = strtok_r(NULL, ",", &at)) {
+		size_t i = 0;
+		while (i < sizeof keys / sizeof keys[0] && strcmp(k, keys[i].name) != 0)
+			i++;
+		if (i == sizeof keys / sizeof keys[0] || !on_map(keys[i].action, false)) {
+			snprintf(open_err, sizeof open_err, "no key for %s on this key map", k);
+			return;
+		}
+		input_event_t ev = { keys[i].action, GESTURE_PRESS, 0 };
+		presses++;
+		ui_app_key(&ev);
+	}
 }
 
 static bool press(const char *name, bool lng, char *err, size_t len)
@@ -3673,6 +3708,28 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #endif
+	if (strcmp(t, "queuedopen") == 0 && arg != NULL) {
+		// queuedopen:ok,ok: ticks until one opens another screen, then those keys before the screen's first frame
+		snprintf(open_keys, sizeof open_keys, "%s", arg);
+		ui_app_status_t st0;
+		ui_app_status(&st0);
+		open_from_depth = st0.depth;
+		open_from = st0.screen;
+		for (int i = 0; i < 10000 / TICK_MS && open_keys[0]; i++)
+			step();
+		if (open_keys[0]) {
+			open_keys[0] = 0;
+			snprintf(err, len, "queuedopen: no screen opened (screen %s)", screen());
+			return false;
+		}
+		if (open_err[0]) {
+			snprintf(err, len, "%s", open_err);
+			open_err[0] = 0;
+			return false;
+		}
+		advance(PRESS_MS);
+		return true;
+	}
 	if (strcmp(t, "queued") == 0 && arg != NULL) {
 		// queued:ok,ok: short presses that reach the UI one after another with no tick, so nothing is drawn between
 		// them (keys queued while the UI task was busy), then the ticks of one press

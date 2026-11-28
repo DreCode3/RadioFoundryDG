@@ -668,6 +668,26 @@ class PrototypeTest(unittest.TestCase):
                              errors="replace", timeout=15, env=dict(os.environ, UI_LANG=lang))
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def test_fresh_choices_take_no_key_before_their_first_frame(self):
+        # A confirmation's choices take a key only once they were drawn uncovered, also where its whole text fits above
+        # them from the start (decided Nov 28): keys queued while the screen opened, before its first frame, pick
+        # nothing; Back still leaves. The crash report's question and a channel offer, in English, French and Chinese,
+        # on the compact classes and the full layouts
+        sims = (("en", SIM), ("fr", SIM.with_name("uiSimFr")), ("zh", SIM_ZH))
+        for lang, binary in sims:
+            for geometry in ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5"):
+                with self.subTest(lang=lang, geometry=geometry):
+                    self.run_sim(binary, lang, geometry, "crash:ask queuedopen:ok,ok expect:screen=crash "
+                                 "expect:crash_sends=0 rows ok expect:crash_sends=1")
+                    self.run_sim(binary, lang, geometry, "crash:ask queuedopen:back expect:screen=home "
+                                 "expect:crash_sends=0")
+                    self.run_sim(binary, lang, geometry, "zoneoffer:9991234,c queued:ctx,3 expect:depth=1 rows 3 "
+                                 "expect:depth=0")
+                    self.run_sim(binary, lang, geometry, "zoneoffer:9991234,c queued:ctx,ok,ok expect:depth=1 "
+                                 "expect:zs_imports=0")
+                    self.run_sim(binary, lang, geometry, "zoneoffer:9991234,c queued:ctx,back expect:depth=0 "
+                                 "expect:zs_imports=0")
+
     def test_offer_draw_reads_it_once(self):
         # A draw of the offer's confirmation reads the offer once and draws its page or its choices from that read:
         # withdrawn by another task right after any read, the screen shows that read or the empty state, never a

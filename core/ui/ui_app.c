@@ -2010,7 +2010,8 @@ static void list_draw_body(const ui_scr_def_t *d, const char *body)
 // presentation where the body doesn't fit whole above the rows, so its consequence is read before the choice. OK turns
 // one page at a time, and the rows come only after the last page was drawn uncovered: a key queued before a page was
 // painted, or pressed while a banner lies over it, turns nothing. The rows then take a key only once they were drawn
-// uncovered too, so a second OK queued behind the last page's picks nothing unseen (Back still leaves).
+// uncovered too, also where the body fits above them from the start, so a key queued before the first frame or behind
+// the last page picks nothing unseen (Back still leaves).
 // The page and its rows belong to what the confirmation decides on: its body and, where the text alone doesn't say it
 // (a newer zone offer can read the same), its serial (ui_menus_confirm_serial). A draw reads the body once and draws
 // its page or its rows from that read; a key looks at the serial alone where there is one (a body only where it moved).
@@ -2057,8 +2058,8 @@ static inline __attribute__((always_inline)) void confirm_measure(const ui_scr_d
 
 // What the confirmation decides on, as just read (its body, NULL where gone; its rows and serial from the same read):
 // gone (an offer withdrawn, expired or taken) leaves the rows, the screen's empty state; another body or serial than
-// the one read (a newer offer) is read again from its first page where it doesn't fit above the rows, and its rows
-// wait to be drawn where it does. fresh: just opened, its rows as any list's. Returns whether that is another
+// the one read (a newer offer) is read again from its first page where it doesn't fit above the rows. fresh: just
+// opened. Either way its rows wait to be drawn uncovered before they take a key. Returns whether that is another
 // (measure it: confirm_fit). Not inlined: its frame stays off ui_push's, the UI task's deepest path
 static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const char *body, bool fresh)
 {
@@ -2075,7 +2076,7 @@ static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const c
 	confirm_serial = serial;
 	confirm_first = confirm_max = 0;
 	confirm_rows = 0;
-	confirm_seen = fresh;
+	confirm_seen = false;
 	dirty = true;
 	return true;
 }
