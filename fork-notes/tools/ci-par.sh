@@ -3,18 +3,19 @@
 # Copyright (c) 2026 The RadioFoundry Authors
 # The full tools/ci.sh run, with the boards built in parallel (fork-notes/local-setup.md, "Parallel full CI").
 #   fork-notes/tools/ci-par.sh [-p LANES] [--board LIST] [--no-checks] [OUT_DIR]
-# ci.sh always writes build/ci, so each lane is a worktree of HEAD (tools/worktree.sh, third_party/ read from this
-# checkout) that runs `ci.sh --board <b> --steps firmware`, one board after another. The boards come from boards/
+# It builds the HEAD of the checkout it runs from, the main checkout or a worktree of it. ci.sh always writes build/ci,
+# so each lane is a worktree of that commit (tools/worktree.sh, third_party/ read from the main checkout) that runs
+# `ci.sh --board <b> --steps firmware`, one board after another. The boards come from boards/
 # (those with a board.mk and an installed compiler; --board picks some) and wait in one queue, heaviest (most
-# configurations) first: a lane takes the next when it is free. Each lane gets JOBS = cores / lanes (JOBS sets it). Meanwhile the main checkout
-# runs every other step once (registry, host, bench, python, licenses, similarity; --no-checks leaves them out): the
+# configurations) first: a lane takes the next when it is free. Each lane gets JOBS = cores / lanes (JOBS sets it). Meanwhile the checkout
+# it runs from runs every other step once (registry, host, bench, python, licenses, similarity; --no-checks leaves them out): the
 # host tests with Homebrew LLVM's clang on macOS (host-cc.sh, or RF_HOST_CC), whose AddressSanitizer works there.
-# The Python steps use the venv $RF_VENV (default ../rf-venv beside this checkout) when it exists.
-# Everything goes in one folder, $RF_WORK (default ../rf-work.noindex): Spotlight skips a folder named *.noindex, and
+# The Python steps use the venv $RF_VENV (default ../rf-venv beside the main checkout) when it exists.
+# Everything goes in one folder, $RF_WORK (default ../rf-work.noindex beside the main checkout): Spotlight skips a folder named *.noindex, and
 # one path is all the backup and antivirus exclusions need. The lanes' worktrees are $RF_WORK/par-<short HEAD>-<n>.
 # OUT_DIR (default $RF_WORK/ci-<short HEAD>) gets each run's ci.sh output, the size reports, the logs of the
 # configurations that failed and summary.txt. Then the worktrees and their build trees go, also on Ctrl-C.
-# Exits 1 when anything failed. Builds HEAD: commit first, uncommitted changes are not in the worktrees.
+# Exits 1 when anything failed. Builds HEAD: commit first, uncommitted changes are not in the lanes' worktrees.
 set -u
 # GNU make 4.4 (Homebrew's `make`, installed as gmake) for every build this script starts, as on upstream's Linux CI:
 # its job server reaches -flto=auto, so a link-time-optimized link keeps to its JOBS slots (macOS's make 3.81 starts
@@ -34,9 +35,14 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
+# SRC: the checkout this runs from, whose HEAD the lanes build and where the other steps run. MAIN: the main checkout,
+# whose third_party/ every build reads and beside which the work folder and the venv are
+SRC=$(git rev-parse --show-toplevel) || exit 2
 MAIN=$(cd "$(git rev-parse --git-common-dir)/.." && pwd) || exit 2
-cd "$MAIN" || exit 2
+cd "$SRC" || exit 2
 SHA=$(git rev-parse --short HEAD)
+REV=$(git rev-parse HEAD)
+export RFOUNDRY_THIRD_PARTY=$MAIN/third_party
 WORK=${RF_WORK:-$MAIN/../rf-work.noindex}
 mkdir -p "$WORK" && WORK=$(cd "$WORK" && pwd) || exit 2
 OUT=${OUT:-$WORK/ci-$SHA}
@@ -88,7 +94,7 @@ next() {
 }
 JOBS_LANE=${JOBS:-$(( LANES > 0 ? (NCPU / LANES > 0 ? NCPU / LANES : 1) : NCPU ))}
 
-WTS=(); PIDS=(); MAIN_CI=0; [ -d build/ci ] && MAIN_CI=1
+WTS=(); PIDS=(); HAD_CI=0; [ -d build/ci ] && HAD_CI=1
 # killtree PID: stop it, end its children, then it
 killtree() { local c; kill -STOP "$1" 2>/dev/null; for c in $(pgrep -P "$1"); do killtree "$c"; done; kill -TERM "$1" 2>/dev/null; kill -CONT "$1" 2>/dev/null; }
 cleanup() {
@@ -103,14 +109,14 @@ cleanup() {
 	git worktree prune
 	if [ $CHECKS = 1 ]; then
 		make -s -C tests/host clean >/dev/null 2>&1
-		[ $MAIN_CI = 1 ] || rm -rf build/ci
+		[ $HAD_CI = 1 ] || rm -rf build/ci
 	fi
 	PIDS=(); WTS=()
 }
 trap 'echo; echo "ci-par: interrupted, removing the worktrees"; cleanup; exit 130' INT TERM
 
 T0=$(date +%s)
-echo "ci-par: HEAD $SHA, $LANES lanes x JOBS=$JOBS_LANE, $(make --version | head -1), host CC ${HOST_CC:-cc}, $PYNOTE, output $OUT"
+echo "ci-par: HEAD $SHA of $SRC, $LANES lanes x JOBS=$JOBS_LANE, $(make --version | head -1), host CC ${HOST_CC:-cc}, $PYNOTE, output $OUT"
 echo "ci-par: boards (configurations): $(printf '%s\n' "${BOARDS[@]+"${BOARDS[@]}"}" | sort -rn |
 	awk 'NF == 2 { printf "%s%s %s", (NR > 1 ? ", " : ""), $2, $1 }')"
 for s in ${SKIPPED[@]+"${SKIPPED[@]}"}; do echo "ci-par: skip $s"; done
@@ -139,7 +145,7 @@ for ((i = 0; i < LANES; i++)); do
 	w=$WORK/par-$SHA-$i
 	git worktree remove --force "$w" 2>/dev/null; rm -rf "$w"
 	WTS+=("$w")
-	tools/worktree.sh add "$w" --detach HEAD >"$OUT/logs/worktree-$i.log" 2>&1 || { echo "ci-par: worktree $w failed (see $OUT/logs/worktree-$i.log)"; cleanup; exit 2; }
+	tools/worktree.sh add "$w" --detach "$REV" >"$OUT/logs/worktree-$i.log" 2>&1 || { echo "ci-par: worktree $w failed (see $OUT/logs/worktree-$i.log)"; cleanup; exit 2; }
 done
 for ((i = 0; i < LANES; i++)); do
 	(
@@ -147,7 +153,7 @@ for ((i = 0; i < LANES; i++)); do
 		while b=$(next) && [ -n "$b" ]; do
 			echo "ci-par: lane $i: $b ($(date '+%H:%M'))"
 			t=$(date +%s)
-			JOBS=$JOBS_LANE RFOUNDRY_THIRD_PARTY=$MAIN/third_party tools/ci.sh --board "$b" --steps firmware >"$OUT/$b.log" 2>&1
+			JOBS=$JOBS_LANE tools/ci.sh --board "$b" --steps firmware >"$OUT/$b.log" 2>&1
 			rc=$?
 			cp build/ci/size-report.md "$OUT/$b-size-report.md" 2>/dev/null
 			for l in $(grep -oE 'see build/ci/[^ );]+\.log' "$OUT/$b.log" | sed 's/^see //' | sort -u); do cp "$l" "$OUT/logs/" 2>/dev/null; done

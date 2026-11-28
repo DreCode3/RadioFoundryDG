@@ -126,9 +126,12 @@ fork-notes/tools/ci-par.sh --board dm1701,md380 --no-checks   # some boards, fir
 - The boards are each `boards/<b>/board.mk` whose compiler is installed (C-SKY boards once
   `~/toolchains/csky-elf/bin/csky-elf-gcc` exists, natively; never in Docker). They wait in one queue, the most
   configurations first, and each lane takes the next board when it is free, so the light boards fill in at the end.
-- Each lane (default 4) is a worktree of HEAD (`tools/worktree.sh add ../rf-par-<sha>-<n>`, third_party from this
-  checkout) running `ci.sh --board <b> --steps firmware` for each board it takes, with `JOBS` = cores / lanes.
-- Meanwhile this checkout runs the other steps once (registry, host with the LLVM `CC`, bench, python, licenses,
+- It builds the HEAD of the checkout it is run from: the main checkout, or a worktree of it (a fix branch's run tests
+  that branch).
+- Each lane (default 4) is a worktree of that commit (`tools/worktree.sh add ../rf-work.noindex/par-<sha>-<n>`,
+  third_party from the main checkout) running `ci.sh --board <b> --steps firmware` for each board it takes, with
+  `JOBS` = cores / lanes.
+- Meanwhile the checkout it is run from runs the other steps once (registry, host with the LLVM `CC`, bench, python, licenses,
   similarity) with the venv. `tests/host` is cleaned before and after it, so rebuild `uiSim` afterwards.
 - It builds HEAD: commit first.
 - The output folder gets `summary.txt` (also printed), each board's ci.sh output (`<b>.log`), `checks.log`, the
