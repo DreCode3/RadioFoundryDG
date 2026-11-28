@@ -413,7 +413,7 @@ class PrototypeTest(unittest.TestCase):
                                 ("220x176iR10-panels", False), (GEOMETRY, True), ("240x320i10x5", True)):
             want = " expect:shows=GPS_clock" if shown else " expect:hides=GPS_clock"
             with self.subTest(geometry=geometry):
-                self.run_script("gps:fix ok 8 1" + want + " expect:shows=Day/Night", geometry)
+                self.run_script("gps:fix ok 8 1" + want + " expect:shows=Theme", geometry)
                 self.run_script("gps:fix 4 7 7 expect:screen=find" + want, geometry)
 
     def test_compact_confirmations_show_their_whole_text_first(self):
@@ -484,9 +484,10 @@ class PrototypeTest(unittest.TestCase):
         self.assertGreaterEqual(max(y for _, y in heading) - min(y for _, y in heading), 14)
         # One row height, five rows on the display: the row panels start every ROW_H pixels.
         self.assertEqual(row_starts(frame, 16), [ROWS_Y + 2 + ROW_H * k for k in range(5)])
-        self.run_script("ok 8 1 expect:count=13 expect:focus=Theme up expect:focus=Low_battery_warning "
-                        "up expect:focus=Auto_power_off up expect:focus=Battery_saver "
-                        "up expect:focus=Language up expect:focus=Talkgroup_name_first expect:layout=0")
+        # Language first, above the Theme row (the press budgets, decided Nov 28)
+        self.run_script("ok 8 1 expect:count=13 expect:focus=Language down expect:focus=Theme up up "
+                        "expect:focus=Low_battery_warning up expect:focus=Auto_power_off up expect:focus=Battery_saver "
+                        "up expect:focus=Talkgroup_name_first expect:layout=0")
     def test_settings_grid_icons_digits_and_pages(self):
         first = self.render_frame("ok 8 expect:layout=0")
         display = self.render_frame("ok 8 1 expect:layout=0")
@@ -536,7 +537,7 @@ class PrototypeTest(unittest.TestCase):
             with self.subTest(shortcut=shortcut):
                 self.run_script(f"ok {shortcut} expect:screen=group expect:count={count} expect:layout=0 "
                                 "up expect:layout=0")
-        self.run_script("ok 8 1 ok expect:screen=pick expect:layout=0")
+        self.run_script("ok 8 1 row:Theme ok expect:screen=pick expect:layout=0")
         self.run_script("ok 8 1 row:Brightness ok expect:screen=group expect:layout=0")
         sound = self.render_frame("ok 8 2")
         heading_ink = sum(sound[y][x * 3] < 110 for y in range(39, 49) for x in range(16, 100))
@@ -638,11 +639,11 @@ class PrototypeTest(unittest.TestCase):
     def test_theme_switch_applies_the_colors_again(self):
         # Colors belongs to the reference theme. Light set in Original, then Panels and back to Original: the switch
         # applies the appearance settings again, so Home is light, not the dark it would keep without that
-        light = ("ok 8 1 ok row:Original ok row:Colors ok row:Light ok up ok row:Panels ok ok row:Original ok "
+        light = ("ok 8 1 row:Theme ok row:Original ok row:Colors ok row:Light ok up ok row:Panels ok ok row:Original ok "
                  "long:back expect:screen=home")
         for x, y in ((250, 130), (150, 180)):
             self.assertEqual(self.render_frame(light)[y][x * 3:x * 3 + 3], b"\xff\xff\xff")
-        self.assertEqual(self.render_frame("ok 8 1 ok row:Original ok long:back")[130][750:753], b"\x00\x00\x00")
+        self.assertEqual(self.render_frame("ok 8 1 row:Theme ok row:Original ok long:back")[130][750:753], b"\x00\x00\x00")
 
     def test_find_lists_settings_before_radio_info(self):
         # Find's three settings rows: "GPS" lists GPS clock, GPS and Answer GPS requests, Radio info's GPS value
@@ -654,10 +655,10 @@ class PrototypeTest(unittest.TestCase):
         self.run_script("ok expect:shows=OK expect:shows=Back expect:shows=1-8_open expect:shows=Settings "
                         "down down down down down down down expect:focus=Settings ok expect:screen=settings "
                         "expect:shows=OK expect:shows=1-9_open 1 expect:screen=group "
-                        "expect:shows=OK expect:hides=OK_choose ok expect:screen=pick "
+                        "expect:shows=OK expect:hides=OK_choose row:Theme ok expect:screen=pick "
                         "expect:shows=OK expect:hides=OK_pick")
         home = self.render_frame("")
-        for screen in ("ok", "ok 8", "ok 8 1", "ok 8 1 ok"):
+        for screen in ("ok", "ok 8", "ok 8 1", "ok 8 1 row:Theme ok"):
             frame = self.render_frame(screen + " expect:layout=0")
             for y in range(198, 240):
                 self.assertEqual(frame[y][450:453] == home[216][450:453], BAR_Y <= y < 236)
@@ -740,7 +741,7 @@ class PrototypeTest(unittest.TestCase):
                     self.assertGreaterEqual(red, 10, f"{profile + script!r}: no red slash")
 
     def test_menu_status_uses_larger_mode_and_device_marks(self):
-        for screen in ("ok", "ok 8", "ok 8 1 ok"):
+        for screen in ("ok", "ok 8", "ok 8 1 row:Theme ok"):
             frame = self.render_frame("gps:fix " + screen + " expect:layout=0")
             for x0, x1, height in ((5, 60, 14), (246, 270, 15), (277, 305, 22)):
                 ink = [y for y in range(1, 28) if any(
@@ -760,7 +761,7 @@ class PrototypeTest(unittest.TestCase):
         # Every list's rows and the Settings grid span x 7 to 302
         for screen in ("ok 1", "ok 1 down ctx", "ok 2",
                        "call:9991234,3100,g wait:11000 ok 3", "ok 4", "ok 4 down ctx",
-                       "ok 5", "ok 5 2", "ok 6", "ok 7", "ok 8", "ok 8 1", "ok 8 1 ok", "ok 8 9 ok", "ok 8 9 ok ok"):
+                       "ok 5", "ok 5 2", "ok 6", "ok 7", "ok 8", "ok 8 1", "ok 8 1 row:Theme ok", "ok 8 9 ok", "ok 8 9 ok ok"):
             with self.subTest(screen=screen):
                 frame = self.render_frame(screen + " expect:layout=0")
                 for outside, inside in ((6, 7), (303, 302)):
@@ -958,24 +959,26 @@ class PrototypeTest(unittest.TestCase):
     def test_display_choices_are_native_and_survive_reboot(self):
         # Display profile and Day/Night open a pick list with the value in use checked; GPS clock flips on OK
         self.run_script(
-            "ok 8 1 expect:shows=Display_profile expect:hides=GUI_profile down ok expect:screen=pick "
+            "ok 8 1 expect:shows=Display_profile expect:hides=GUI_profile down down ok expect:screen=pick "
             "expect:shows=Commercial expect:shows=Amateur expect:focus=Commercial down ok expect:screen=group "
             "down ok expect:shows=Day expect:shows=Night down ok "
             "down expect:focus=GPS_clock ok expect:shows=On reboot "
-            "expect:screen=home ok 8 1 expect:shows=Amateur expect:shows=Night down down down expect:focus=GPS_clock "
+            "expect:screen=home ok 8 1 expect:shows=Amateur expect:shows=Night down down down down "
+            "expect:focus=GPS_clock "
             "expect:shows=On"
         )
         self.run_script("ok 8 1 expect:hides=Display_profile expect:shows=Colors", "320x240")
-        # Theme, the first row where more than one theme fits: the one in use checked, and choosing another puts it in
-        # use at once, its own appearance rows after the Theme row, and is kept across a restart
-        self.run_script("ok 8 1 expect:focus=Theme expect:shows=Panels ok expect:screen=pick expect:checked=Panels "
-                        "row:Original ok expect:screen=group expect:focus=Theme expect:shows=Original "
-                        "expect:shows=Colors expect:hides=Day/Night reboot expect:screen=home "
-                        "ok 8 1 expect:shows=Original expect:shows=Colors ok row:Panels ok expect:shows=Day/Night "
+        # Theme, the row under Language where more than one theme fits: the one in use checked, and choosing another
+        # puts it in use at once, its own appearance rows after the Theme row, and is kept across a restart
+        self.run_script("ok 8 1 expect:focus=Language down expect:focus=Theme expect:shows=Panels ok expect:screen=pick "
+                        "expect:checked=Panels row:Original ok expect:screen=group expect:focus=Theme "
+                        "expect:shows=Original expect:shows=Colors expect:hides=Day/Night reboot expect:screen=home "
+                        "ok 8 1 expect:shows=Original expect:shows=Colors down ok row:Panels ok expect:shows=Day/Night "
                         "expect:hides=Colors")
-        # A display panels doesn't fit (150 x 120) has no Theme row; one it fits in its compact layout (220 x 176) has it
+        # A display panels doesn't fit (150 x 120) has no Theme row, and Language stays lower down; one it fits in its
+        # compact layout (220 x 176) has it, under Language
         self.run_script("ok 8 1 expect:hides=Theme expect:focus=Colors", "160x120i5")
-        self.run_script("ok 8 1 expect:focus=Theme expect:shows=Original", "220x176")
+        self.run_script("ok 8 1 expect:focus=Language down expect:focus=Theme expect:shows=Original", "220x176")
 
     def test_new_radio_default_writes_nothing(self):
         # A start that finds no settings of its own (a new radio, or a read of the newest record that failed) turns
@@ -996,7 +999,7 @@ class PrototypeTest(unittest.TestCase):
         self.run_script("labelkey reboot labelkey expect:toast=Talkgroup_name_first")
         # A factory reset sets it as the theme the radio restarts in (the build's default where it fits) asks, whatever
         # theme is in use when it is reset
-        for geometry, script, want in ((GEOMETRY, "", "1"), (GEOMETRY, "ok 8 1 ok row:Original ok long:back ", "1"),
+        for geometry, script, want in ((GEOMETRY, "", "1"), (GEOMETRY, "ok 8 1 row:Theme ok row:Original ok long:back ", "1"),
                                        ("160x120i5", "", "0"), ("220x176", "", "1")):
             with self.subTest(geometry=geometry, script=script):
                 self.run_script(script + "ok 8 9 up ok down ok expect:resetnamefirst=" + want, geometry)
@@ -1159,7 +1162,7 @@ class PrototypeTest(unittest.TestCase):
     def test_narrow_display_short_forms(self):
         # The 220 x 310 display (240x320i10x5) in the panels theme, chosen in Settings > Display > Theme: Connections'
         # Menu tile takes its short form, which the screen's title doesn't need; the other labels fit whole
-        narrow, panels = "240x320i10x5", "ok 8 1 ok row:Panels ok long:back "
+        narrow, panels = "240x320i10x5", "ok 8 1 row:Theme ok row:Panels ok long:back "
         self.run_script(panels + "ok expect:screen=hub expect:shows=Links expect:hides=Connections "
                         "expect:shows=Contacts expect:shows=Messages expect:shows=Call_log expect:shows=Location "
                         "expect:shows=Settings expect:layout=0", narrow)

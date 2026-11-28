@@ -7131,9 +7131,14 @@ static const char *const set_units[SU_COUNT] = { NULL, "%", " s", " ms" };
 #define ACTION(nm, syn_, a) { nm, ST_ACTION, a, 0, syn_, { { 0, 0, 0, SU_NONE } } }
 
 // Settings > Display: the theme where there is a choice, the appearance rows of the theme in use (its options,
-// ui_theme.h), then the rest
+// ui_theme.h), then the rest. Language comes above the Theme row where the screen shows one (set_hidden shows one of
+// its two places): the theme's rows would otherwise push it past the press budget of the task flows that reach it
+// (docs/ux/task-flows.md). Its search words are "language" in other languages, for a user who can't read the English
+#define DISPLAY_LANGUAGE \
+	ACTION(TRN(SET_LABEL_LANGUAGE, "Language"), "idioma langue sprache lingua taal jezyk", SA_LANGUAGE),
 static const set_item_t s_display[] = {
 #if UI_THEME_SELECT
+	DISPLAY_LANGUAGE
 	LIST(TRN(SET_LABEL_THEME, "Theme"), "look style appearance", UI_SET_GUI_THEME, v_gui_theme, n_gui_theme),
 #endif
 #if CONFIG_UI_THEME_PANELS
@@ -7157,12 +7162,12 @@ static const set_item_t s_display[] = {
 	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
 #endif
-	// Its search words are "language" in other languages, for a user who can't read the English
-	ACTION(TRN(SET_LABEL_LANGUAGE, "Language"), "idioma langue sprache lingua taal jezyk", SA_LANGUAGE),
+	DISPLAY_LANGUAGE
 	TOGGLE(TRN(LABEL_BATTERY_SAVER, "Battery saver"), "power", UI_SET_BATTERY_SAVER),
 	LIST(TRN(SET_LABEL_AUTO_POWER_OFF, "Auto power off"), NULL, UI_SET_AUTO_OFF_MIN, v_autooff, n_autooff),
 	NUMBER(TRN(SET_LABEL_LOW_BATTERY_WARNING, "Low battery warning"), NULL, UI_SET_LOW_BATTERY, 5, 30, 5, SU_PCT),
 };
+#undef DISPLAY_LANGUAGE
 // Settings > Tones & alerts: the levels and the general switches, then its two pages
 static const set_item_t s_tones[] = {
 	NUMBER(TRN(TITLE_VOLUME, "Volume"), "speaker loudness", UI_SET_VOLUME, 0, RADIO_VOLUME_MAX, 1, SU_NONE),
@@ -7475,16 +7480,25 @@ static uint16_t appearance_option(uint8_t id)
 }
 #endif
 
+#if UI_THEME_SELECT
+// The theme choice: on a build with more than one theme that fits this display
+static bool theme_choice(void)
+{
+	uint8_t fit = 0;
+	for (uint8_t k = 0; k < sizeof v_gui_theme / sizeof v_gui_theme[0]; k++)
+		fit += ui_theme_fits((uint8_t)v_gui_theme[k]);
+	return fit >= 2;
+}
+#endif
+
 static bool set_hidden(const set_item_t *s)
 {
 #if UI_THEME_SELECT
-	// The theme choice: on a build with more than one theme that fits this display
-	if (s->type == ST_LIST && s->id == UI_SET_GUI_THEME) {
-		uint8_t fit = 0;
-		for (uint8_t k = 0; k < s->n; k++)
-			fit += ui_theme_fits((uint8_t)s->values[k]);
-		return fit < 2;
-	}
+	if (s->type == ST_LIST && s->id == UI_SET_GUI_THEME)
+		return !theme_choice();
+	// Language above the Theme row where it shows, else in its place lower down
+	if (s->type == ST_ACTION && s->id == SA_LANGUAGE)
+		return (s == &s_display[0]) != theme_choice();
 	// Settings > Display has the rows of the theme in use's appearance options only, those its layout for this display
 	// shows
 	uint16_t opt = s->type != ST_ACTION ? appearance_option(s->id) : 0;
