@@ -1363,6 +1363,7 @@ static int panels_home_lines_top(int bottom, const font_t *f)
 	return bottom - 1 - ui_layout.small->h - panels_pitch(f) - 2;
 }
 
+#if CONFIG_AIR
 // Why a call isn't played, on the call lines' first line: in the smaller font where it is too wide for f, and over
 // both lines where even that is (its first part into line, the rest returned; else NULL, the second line free)
 static const char *panels_why_line(const font_t *f, const font_t **f1, const char *why, char *line, size_t cap)
@@ -1375,10 +1376,38 @@ static const char *panels_why_line(const font_t *f, const font_t **f1, const cha
 		return NULL;
 	return ui_wrap_line(small, why, room, line, cap);
 }
+#endif
+
+#if CONFIG_DMR
+// Where a DMR call not played goes, to follow its caller on the call lines' first line: " · World · TG 91", else
+// " · TG 91" (group), else " · Private call", in font f where the caller and it fit, else in the smaller font (into
+// *f1). NULL where neither fits: the caller alone
+static const char *panels_call_tail(const font_t *f, const font_t **f1, const char *caller, bool group, uint32_t dst,
+	const char *dst_name, char *out, size_t cap)
+{
+	const font_t *fonts[2] = { f, ui_layout.small };
+	int room = gfx_width() - 2 * panels_m()->margin;
+	sbuf_t b;
+	for (int i = 0; i < 4; i++) {
+		sb_init(&b, out, cap);
+		sb_str(&b, " " GLYPH_DOT " ");
+		if (group)
+			panels_target_text(&b, dst, false, i % 2 == 0 ? dst_name : "", true, true);
+		else
+			sb_str(&b, TR(ACT_ROW_PRIVATE_CALL, "Private call"));
+		const font_t *font = fonts[i / 2];
+		if (gfx_text_width(font, caller) + gfx_text_width(font, out) <= room) {
+			*f1 = font;
+			return out;
+		}
+	}
+	return NULL;
+}
+#endif
 
 // The two lines at the bottom of Home's channel area, under a rule: during a DMR call who is calling (the talker alias,
-// the contact's name or the ID) and to which talkgroup, during a P25 or NXDN call or an encrypted DMR call who is
-// calling (or why it isn't played) and where; while transmitting SENDING for data, the DMR state before and after the
+// the contact's name or the ID) and to which talkgroup (a call it doesn't play: who and where, then why), during a P25
+// or NXDN call who is calling (or why it isn't played) and where; while transmitting SENDING for data, the DMR state before and after the
 // speech goes through, else the DTMF digits sent, else where PTT talks to (a private call says so), and the time left;
 // otherwise one line of what needs
 // attention (a refused PTT, a timed transmission, a missing frequency or target, ...).
@@ -1395,6 +1424,9 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	sbuf_t b, b2;
 #if CONFIG_AIR
 	ui_air_call_t air;
+#endif
+#if CONFIG_DMR
+	const char *tail = NULL;	// where a DMR call not played goes, after its caller on the first line
 #endif
 	sb_init(&b, buf, sizeof buf);
 	sb_init(&b2, buf2, sizeof buf2);
@@ -1458,19 +1490,8 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	} else if (v->state == RS_RX && v->ch.mode == RADIO_MODE_DMR && v->dmr.active &&
 		   (v->dmr.state == RDMR_RX || v->dmr.state == RDMR_RX_OTHER)) {
 		const radio_dmr_call_t *call = &v->dmr.call;
-		const char *rest = NULL, *why = ui_dmr_call_why(&v->dmr);
-		if (why != NULL) {
-			// A call it doesn't play (encrypted without the key, another talkgroup, no codec): why, as the reference
-			// theme and a P25 or NXDN call say it, then where it goes
-			text = why;
-			c = ui_col.warn;
-			rest = panels_why_line(f, &f1, text, buf, sizeof buf);
-			if (rest != NULL) {
-				text = buf;
-				text2 = rest;
-				c2 = c;
-			}
-		} else if (s->alias_show && v->dmr.alias[0] && v->dmr.state == RDMR_RX) {
+		const char *why = ui_dmr_call_why(&v->dmr);
+		if (s->alias_show && v->dmr.alias[0] && v->dmr.state == RDMR_RX) {
 			sb_str(&b, v->dmr.alias);
 		} else if (call->src_name[0]) {
 			sb_str(&b, call->src_name);
@@ -1478,16 +1499,21 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 			sb_str(&b, "ID ");
 			sb_u32(&b, call->src, 1);
 		}
-		if (text == NULL) {
-			text = buf;
-			c = ui_col.priv;
-		}
-		if (rest == NULL) {
-			if (call->group)
-				panels_target_text(&b2, call->dst, false, call->dst_name, true, true);
-			else
-				sb_str(&b2, call->to_us ? TR(ACT_ROW_PRIVATE_CALL, "Private call") : "");
-			text2 = buf2[0] ? buf2 : NULL;
+		text = buf;
+		c = ui_col.priv;
+		if (call->group)
+			panels_target_text(&b2, call->dst, false, call->dst_name, true, true);
+		else
+			sb_str(&b2, call->to_us ? TR(ACT_ROW_PRIVATE_CALL, "Private call") : "");
+		text2 = buf2[0] ? buf2 : NULL;
+		if (why != NULL) {
+			// A call it doesn't play (encrypted without the key, another talkgroup, no codec): who calls and where
+			// the call goes first, then why it isn't played, in the order of the reference theme's call screen.
+			// Where goes after the caller on the first line where both fit, and the reason takes the second
+			if (text2 != NULL)
+				tail = panels_call_tail(f, &f1, buf, call->group, call->dst, call->dst_name, buf2, sizeof buf2);
+			text2 = why;
+			c2 = ui_col.warn;
 		}
 #endif
 #if CONFIG_AIR
@@ -1535,6 +1561,14 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	int y2 = bottom - 1 - f2->h, y = y2 - panels_pitch(f), margin = panels_m()->margin;
 	if (text != NULL) {
 		gfx_hline(margin, y - 2, gfx_width() - 2 * margin, ui_col.line);
+#if CONFIG_DMR
+		if (tail != NULL) {
+			// The caller, then where the call goes in the dim ink, centered together
+			int wc = gfx_text_width(f1, text), x = (gfx_width() - wc - gfx_text_width(f1, tail)) / 2;
+			gfx_text(f1, x, y, text, c);
+			gfx_text(f1, x + wc, y, tail, ui_col.dim);
+		} else
+#endif
 		panels_center(f1, y, text, c);
 	}
 	if (text2 != NULL)

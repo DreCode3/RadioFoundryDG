@@ -2602,7 +2602,10 @@ UI_THEME_SHARED const char *ui_home_hint(const radio_view_t *v, const ui_state_t
 	if (v->ch.mode == RADIO_MODE_DMR) {
 		if (v->dmr.reply_active)
 			return TR(HOME_HINT_REPLY, "# caller  Back end reply");
-		if (!v->dmr.codec)
+		// Not during a call the radio would play: its call line says so already (the panels theme draws this hint
+		// beside it; the reference theme's call screen has no hint row)
+		if (!v->dmr.codec && !(CONFIG_UI_THEME_PANELS && v->state == RS_RX && v->dmr.active &&
+				       v->dmr.state == RDMR_RX))
 			return TR(WHY_NO_CODEC, "No codec: voice off");
 		if (v->dmr.hear_all)
 			return TR(HOME_HINT_DMON, "Digital monitor  Back off");

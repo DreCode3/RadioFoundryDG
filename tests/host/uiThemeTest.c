@@ -1617,15 +1617,27 @@ static void test_compact_call(bool compact)
 	CHECKT(find_text("Simplex") >= 0 && text_with("3100") >= 0 && text_with("146.520 MHz") >= 0);
 	view.state = RS_RX;
 	view.dmr.state = RDMR_RX;
+	view.dmr.codec = true;	// a call the radio plays
 	view.dmr.call.group = true;
 	view.dmr.call.dst = 91;
 	strcpy(view.dmr.call.src_name, "Joe");
 	ui_draw_home(&view, &state);
 	int joe = find_text("Joe"), zone = find_text("Simplex"), target = text_with("3100");
-	CHECKT(joe >= 0 && zone >= 0 && text_with("TG 91") >= 0);
+	CHECKT(joe >= 0 && zone >= 0 && text_with("TG 91") >= 0 && text_with("No codec") < 0);
 	CHECKT(compact ? target < 0 && text_with("146.520 MHz") < 0 : target >= 0);
 	if (joe >= 0 && zone >= 0)
 		CHECKT(texts[zone].y + texts[zone].h <= texts[joe].y);
+	// Without the voice codec it isn't played: the caller and where the call goes first, then why, as the reference
+	// theme's call screen says it; once (the full layout's hint row doesn't repeat it)
+	view.dmr.codec = false;
+	ui_draw_home(&view, &state);
+	int why = text_with("No codec"), n = 0;
+	for (int i = 0; i < ntexts; i++)
+		n += strstr(texts[i].s, "No codec") != NULL;
+	joe = text_with("Joe");
+	CHECKT(joe >= 0 && text_with("TG 91") >= 0 && why >= 0 && n == 1);
+	if (joe >= 0 && why >= 0)
+		CHECKT(texts[joe].y + texts[joe].h <= texts[why].y);
 	base();
 }
 

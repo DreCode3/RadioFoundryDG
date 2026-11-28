@@ -254,14 +254,14 @@ class PrototypeTest(unittest.TestCase):
         # Panels Home's call lines (gui-plan.md, decided Nov 28): a P25 or NXDN caller and where it goes, or why it isn't
         # played; the DMR transmit states before and after the speech goes through; the FM DTMF digits sent; a private
         # call's type, with the contact's name shown once (the target line has it, so the call line says "Private call");
-        # a DMR call it doesn't play (encrypted without the key or with a privacy header, another talkgroup, no codec)
-        # and data sent without PTT (DMR data, an APRS
-        # beacon), in the original look's words
+        # a DMR call it doesn't play (encrypted without the key or with a privacy header, another talkgroup, no codec):
+        # the caller and the talkgroup first, then why, as the original look's call screen; and data sent without PTT
+        # (DMR data, an APRS beacon), in the original look's words
         cases = (
-            ("rx:9991234,91,e", ["Encrypted", "played"], ["Q1ABC"]),
-            ("rx:9991234,91,i", ["Encrypted", "played"], ["Q1ABC"]),
-            ("rx:9991234,91,o", ["Other_TG", "played"], ["Q1ABC"]),
-            ("nocodec rx:9991234,91,g", ["No_codec", "off"], ["Q1ABC"]),
+            ("rx:9991234,91,e", ["Q1ABC_Joe", "TG_91", "Encrypted:"], ["Encrypted:_not_played"]),
+            ("rx:9991234,91,i", ["Q1ABC_Joe", "TG_91", "Encrypted:"], ["Encrypted:_not_played"]),
+            ("rx:9991234,91,o", ["Q1ABC_Joe", "TG_91", "Other_TG:"], ["Other_TG:_not_played"]),
+            ("nocodec rx:9991234,91,g", ["Q1ABC_Joe", "TG_91", "No_codec:"], ["No_codec:_voice_off"]),
             ("rx:9991234,91,g", ["Q1ABC_Joe"], ["Encrypted", "Other_TG", "No_codec"]),
             ("datatx", ["SENDING"], ["TALKING", "Private"]),
             ("aprstx", ["SENDING"], []),
@@ -278,6 +278,10 @@ class PrototypeTest(unittest.TestCase):
         for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
             for profile in ("", AMATEUR):
                 for script, shown, hidden in cases:
+                    if geometry != "160x128iL2T1-panels":
+                        # A reason not played is whole on the full layouts; the compact line cuts it at its end
+                        reason = [t for t in hidden if ":_" in t]
+                        shown, hidden = shown + reason, [t for t in hidden if t not in reason]
                     with self.subTest(geometry=geometry, profile=profile or "commercial", script=script):
                         self.run_script(profile + script + "".join(" expect:shows=" + t for t in shown) +
                                         "".join(" expect:hides=" + t for t in hidden) + " expect:layout=0", geometry)
