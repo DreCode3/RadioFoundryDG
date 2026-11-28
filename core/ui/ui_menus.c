@@ -8178,8 +8178,10 @@ static void info_row_value(uint8_t a, sbuf_t *b)
 	switch (a) {
 	case SA_INFO_BATTERY: {
 		uint16_t mv = ui_view()->battery_mv;
+		// 0% is a reading (an empty battery): the percentage is left out only where the board can't give one
+		bool pct = board.power != NULL && board.power->battery_pct != NULL;
 		sb_str(b, TEXT_ALT_OPEN);
-		if (ui_st.battery_pct)
+		if (pct)
 			sb_u32(b, ui_st.battery_pct, 1), sb_str(b, "%  ");
 		if (mv) {
 			sb_u32(b, mv / 1000u, 1);
@@ -8188,7 +8190,7 @@ static void info_row_value(uint8_t a, sbuf_t *b)
 			sb_str(b, " V");
 		}
 		sb_str(b, TEXT_ALT_NEXT);
-		if (ui_st.battery_pct)
+		if (pct)
 			sb_u32(b, ui_st.battery_pct, 1), sb_chr(b, '%');
 		sb_str(b, TEXT_ALT_CLOSE);
 		break;

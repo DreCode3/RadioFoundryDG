@@ -150,6 +150,10 @@ static const flow_t flows[] = {
 	// Its values, read only: OK does nothing on a value without a page, so the hint offers only Back there
 	{ "Settings: Radio info is read only", "ok 8 up", "ok", "screen=group shows=Radio_info shows=Battery "
 	  "shows=84% shows=Radio_name shows=Q0TEST shows=About shows=GPS hides=OK_open hides=OK_change", 1, false },
+	// The battery's percentage, an empty one's 0% included (a reading, not a missing value)
+	{ "Settings: Radio info shows an empty battery's 0%", "battery:0 ok 8 up", "ok", "shows=Battery shows=0%", 1,
+	  false },
+	{ "Settings: Radio info shows the battery's percentage", "battery:1 ok 8 up", "ok", "shows=1%", 1, false },
 	{ "Settings: Radio info's About opens a page", "ok 8 up ok", "row:About", "focus=About shows=OK_open", 3, false },
 	{ "Settings: Radio info's About", "ok 8 up ok", "row:About ok", "screen=about", 4, false },
 	{ "Settings: Factory reset is Programming's last row", "ok 8 9", "up", "focus=Factory_reset", 1, false },
