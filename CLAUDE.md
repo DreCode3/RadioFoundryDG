@@ -35,10 +35,16 @@ can go upstream as pull requests, so write every change as if it were one.
 1. **Finalize the GUI on the GD-88** (310 x 240 drawable, `320x240iR10` in the simulator): visual elements first,
    then QA. Changes stay generic code in `core/ui`, enabled by board capability, but are judged on the GD-88 only.
 2. **Freeze** the GD-88 version: done Nov 27, 2026, at `226ad2d4` (gui-plan.md step 6).
-3. **Port** (current) to other radios and display classes, then fix the CI blockers this leaves (maximal builds that overflow
-   on small panels, flash cost with `CONFIG_UI_THEME_PANELS` off, the gallery; the settings offset test passes since `83ec470d`).
+3. **Port** to other radios and display classes: done, with its CI blockers fixed (the maximal builds that overflowed
+   on small panels, the flash cost with `CONFIG_UI_THEME_PANELS` off, the gallery, the settings offset test).
+4. **Review**: done Nov 29, 2026. Eight read-only Codex rounds with adversarial Fable checks between them, then a final
+   documentation QA; every finding is fixed, documented or decided in gui-plan.md step 9.
+5. **Submit** (current): the full CI on the final tree, then the Discussion post
+   ([fork-notes/discussion-ui-themes.md](fork-notes/discussion-ui-themes.md)) and the pull request series
+   ([fork-notes/upstream-pr-plan.md](fork-notes/upstream-pr-plan.md)).
 
-The port keeps the GD-88's frames as frozen: compare them against a baseline rendered from `226ad2d4`.
+The pixel baseline is `../rf-base-step8` (`fork-notes/tools/cc.sh`): 162 frames are expected to differ from it, the
+decided ones; any other difference is a regression. The GD-88's own frames stay as frozen at `226ad2d4`.
 
 The approved design (theme framework boundary, menu tree, settings groups, naming, layout, Home, order of work) is in
 [fork-notes/gui-plan.md](fork-notes/gui-plan.md). Read it before any GUI work and keep it current when the user
@@ -122,7 +128,7 @@ copyright header, not a personal one.
   toolchains and the pixel baseline: [fork-notes/local-setup.md](fork-notes/local-setup.md). Arm builds use the
   native arm64 toolchain in `~/opt/`; C-SKY builds (GD-88, DM-32, DB25-D...) use the native `~/toolchains/csky-elf`
   (no Docker). Host tests, ASan included, build natively with Homebrew LLVM (`CC=fork-notes/tools/host-cc.sh`). The
-  full CI is `fork-notes/tools/ci-par.sh` (every board in parallel worktrees, about 50 minutes). Use the Mac's cores:
+  full CI is `fork-notes/tools/ci-par.sh` (every board in parallel worktrees, about 40 minutes). Use the Mac's cores:
   `gmake -j$(sysctl -n hw.ncpu)`, and run independent builds and checks in parallel. Use `gmake` (Homebrew's GNU make
   4.4, as on upstream's Linux CI) for every build in this project; macOS's `make` is 3.81. `cc.sh` and `ci-par.sh` put
   it first on their PATH themselves.
@@ -130,7 +136,7 @@ copyright header, not a personal one.
   are the user's; ask for results, never claim them.
 - Say which checks ran and which didn't. If the full `tools/ci.sh` matrix stalls on macOS (see local-setup.md), the
   user's Linux VM runs it.
-- GD-88 budget (default build, Nov 2026): flash 88.2% (about 105 KB free), RAM 95.0% (about 10.8 KB free). RAM is
+- GD-88 budget (default build, Nov 29, 2026): flash 89.6% (about 91 KB free), RAM 95.1% (about 10.4 KB free). RAM is
   the tight one: prefer `const` tables and drawing on the fly over buffers.
 - The UI preview loop: `gmake -C tests/host uiSim`, then `tests/host/uiSim --geom 320x240iR10 --scale 2 --script
   "<keys>" --out <png>` and show the PNG. `python3 tests/host/uiPrototypeTest.py` checks the profiles.
