@@ -813,6 +813,14 @@ resources spent on diminishing returns):
    - Decided Nov 29 (user): at the full layout's 200-202 px heights the zone-name line gives way to a two-line footer
      (the existing short-screen rule; no shipped screen changes). And room is found on the GD-88's maximal build now
      (48 B left after Codex round 6), before the upstream pull requests, by a measurement pass with no visible change.
+   - Decided Nov 29 (user): the GD-88 maximal build uses third-party-only LTO and leaves out BACKLIGHT_TEST
+     (measurement: `../rf-port-out/storage/gd88-measure.md`). Done in `68aec729` (`LTO=3p`: the same build as `LTO=1
+     LTO_3P=1 LTO_EXCLUDE=$(APP_SRC)`, in build-config.md's LTO rows) and `47600c62` (`MAXIMAL_VARS := LTO=3p`, 776 B;
+     `MAXIMAL_SKIP += BACKLIGHT_TEST`, 1,848 B). `ci.sh --quick --steps firmware`: GD-88 maximal 894,352 B, **2,672 B
+     free** (48 before), stack check passes (start 84 B free; 59 unresolved and 23 functions without a call graph, as
+     in the default build); GD-88 default 804,900 B as before; DM-1701 and MD-UV380 default and maximal unchanged
+     (731,808 B and 733,072 B maximal). VIBRATE and the language stride unchanged. FreeRTOS built with LTO hasn't run on
+     a radio: only the CI-only maximal image uses it.
 
 ## Planned, not now
 
