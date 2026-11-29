@@ -1180,15 +1180,17 @@ class PrototypeTest(unittest.TestCase):
         sims = (("en", SIM, b"not_set_up"), ("es", SIM, b"configurar"), ("it", SIM.with_name("uiSimIt"), b"configurato"),
                 ("fr", SIM.with_name("uiSimFr"), "configuré".encode("latin-1")), ("zh", SIM_ZH, "置".encode()))
         original = "ok 8 1 row:Theme ok row:Original ok long:back "
-        # (Chinese's last word, 设置, wraps over two lines on some of these pages: its last character)
+        # Chinese's last word, 设置, wraps over two lines on some of these pages: the first frame hides its last
+        # character, and the pages show both characters in order (the texts drawn, joined)
         for lang, binary, end in sims:
+            shown = "expect:joined=设置".encode() if lang == "zh" else b"expect:shows=" + end
             for geometry, look in (("128x64", ""), ("160x128", ""), ("160x120i5", ""), ("160x128-panels", original),
                                    ("160x128iL2T1-panels", original)):
                 with self.subTest(lang=lang, geometry=geometry):
                     script = (look + "zoneoffer:9991234,long ctx expect:confirmpage=2 expect:layout=0 "
                               "expect:hides=").encode() + end + \
                         b" 1 expect:depth=1 expect:zs_imports=0 expect:confirmpage=1 expect:layout=0 " + \
-                        b"down " * 12 + b"expect:shows=" + end + b" expect:layout=0 rows expect:layout=0 1 " \
+                        b"down " * 12 + shown + b" expect:layout=0 rows expect:layout=0 1 " \
                         b"expect:zs_imports=1"
                     self.run_sim(binary, lang, geometry, script)
         # Factory reset on 128 x 64 hid "This can't be undone" under its choices: now it shows before they act. A digit

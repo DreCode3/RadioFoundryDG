@@ -3553,6 +3553,20 @@ static bool check(const char *kv, char *err, size_t len)
 			snprintf(got, sizeof got, "%d px off center", off);
 		}
 	}
+	else if (strcmp(key, "joined") == 0) {	// the texts drawn, joined in the order drawn, contain the value: a word
+							// wrapped over two lines (Chinese: no space between them) checked whole
+		static char all[2048];
+		size_t n = 0;
+		all[0] = 0;
+		for (int i = 0; i < live_n; i++) {
+			size_t l = strlen(live[i].s);
+			if (n + l >= sizeof all)
+				break;
+			memcpy(all + n, live[i].s, l + 1);
+			n += l;
+		}
+		snprintf(got, sizeof got, "%s", strstr(all, want) != NULL ? want : "not drawn in order");
+	}
 	else if (strcmp(key, "sameleft") == 0) {	// sameleft=A|B: the texts containing A and B start at one x
 		char *bar = strchr(want, '|');
 		snprintf(got, sizeof got, "bad sameleft expect");
