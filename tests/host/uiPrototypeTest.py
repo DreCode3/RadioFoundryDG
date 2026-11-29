@@ -1062,6 +1062,35 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("hints:off knob:3 wait:5000 zoneoffer:9991234,c ctx " + read + "knob:5 1 expect:depth=2 "
                                 "ok expect:zs_imports=0 wait:3500 ok expect:zs_imports=1", geometry)
 
+    def test_two_line_toast_covers_like_a_banner(self):
+        # A toast too long for one line takes a second above it, over the screen's last line: a confirmation's page or
+        # rows drawn under it aren't seen, as under a banner or the volume bar. The 128 x 64 original look with the M
+        # key map: a side key's notice over the long offer's first frame or its text page, then OK and 1 import
+        # nothing until the notice has gone and the text was read. Both 160 px panels classes: 9 shows a two-line
+        # notice, and Reject or Use anyway reached under it by two Downs takes no key until it has gone
+        def mono(script):
+            run = subprocess.run([SIM, "--geom", "128x64", "--map", "M", "--script", script], capture_output=True,
+                                 text=True, errors="replace", timeout=15)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        offer = "zoneoffer:16777215,long ctx "
+        with self.subTest(geometry="128x64", over="first frame"):
+            mono(offer + "expect:hides=set_up long:user3 ok ok 1 expect:zs_imports=0 wait:3500 expect:confirmpage=2 "
+                 "ok expect:confirmpage=1 expect:shows=set_up ok expect:confirmpage=0 rows 1 expect:zs_imports=1")
+        with self.subTest(geometry="128x64", over="page"):
+            mono(offer + "ok expect:confirmpage=1 long:user3 expect:hides=set_up ok expect:confirmpage=1 1 "
+                 "expect:zs_imports=0 wait:3500 expect:shows=set_up ok expect:confirmpage=0 rows 1 "
+                 "expect:zs_imports=1")
+        for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+            with self.subTest(geometry=geometry, choice="Reject"):
+                self.run_script("zoneoffer:9991234 ctx rows expect:hides=Reject 9 down down expect:focus=Reject "
+                                "expect:hides=Reject 3 expect:zs_pending=1 ok expect:zs_pending=1 wait:3500 "
+                                "expect:shows=Reject 3 expect:zs_pending=0", geometry)
+            with self.subTest(geometry=geometry, choice="Use anyway"):
+                self.run_script("foreign quick 2 long:ok rows expect:hides=Use_anyway 9 down down "
+                                "expect:focus=Use_anyway expect:hides=Use_anyway ok expect:screen=codeplug-foreign "
+                                "expect:writes=0 wait:3500 expect:shows=Use_anyway ok expect:screen=quick "
+                                "expect:writes=0 long:ok expect:writes=1", geometry)
+
     def test_original_look_reads_a_cut_warning_before_its_choices(self):
         # In the original look a confirmation whose text doesn't fit above its choices keeps its first frame, the
         # choices under the cut text, but they take no key yet: OK or a digit shows the text whole on the pages panels'

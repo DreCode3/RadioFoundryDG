@@ -1158,6 +1158,7 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 			second[n] = 0;
 			y -= f->h;
 			top = ui_overlay_top(y, inset + 5, inset + 5);
+			ui_toast_two = true;
 		}
 		panels_pane(top, gfx_height() - inset - top, ui_col.fg);
 		gfx_text(f, inset + (w - gfx_text_width(f, fit)) / 2, y, fit, ui_col.bg);

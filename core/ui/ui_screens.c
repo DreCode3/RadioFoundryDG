@@ -360,6 +360,7 @@ UI_THEME_SHARED const char *ui_dual_mode_word(const ui_dual_pane_t *p)
 // it. Either way the title is centered. Returns the y where content starts.
 uint32_t ui_strip_draws;
 uint32_t ui_hint_draws;
+bool ui_toast_two;
 
 // The GPS icon: a satellite dish, its rim up and to the right. Hollow while the GPS is off, solid while it searches;
 // with a fix the feed arm and two waves join it. The shape, not a color, tells them apart on every panel. Drawn by
@@ -888,6 +889,7 @@ static void reference_bottom(const char *text, unsigned flags, const char *soft_
 			second[n] = 0;
 			y -= f->h;
 			top = ui_overlay_top(y, 0, 3);	// not the list's scroll marks, at its right edge
+			ui_toast_two = true;
 		}
 		gfx_fill(0, top, w, gfx_height() - top, bg);
 		gfx_text(f, (w - gfx_text_width(f, fit)) / 2, y, fit, fg);
