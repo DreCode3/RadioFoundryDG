@@ -750,6 +750,9 @@ resources spent on diminishing returns):
      MD-380 and MD-UV380 at `efbb13b7`, the DM-1701's maximal build failing there, and on the DM-1701 and MD-UV380
      again at `cfa6fef1`; i18n, doc links, generic check, keys, license grep and reuse lint clean.
 
+   - Decided Nov 28 (user): the DM-1701's maximal build leaves out `FONT_AA` (`cfa6fef1`), as the MD-UV380's does: only
+     panels draws those fonts and panels doesn't fit that display; the other color boards still cover the code.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
