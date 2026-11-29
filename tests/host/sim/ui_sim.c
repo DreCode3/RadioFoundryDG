@@ -2844,6 +2844,9 @@ static bool on_map(uint8_t action, bool lng);
 static void open_keys_deliver(void);
 void sim_set_tick_hook(void (*hook)(uint32_t now_ms)) { tick_hook = hook; }
 
+// As ui.c: a frame due waits while a screen capture holds the frame buffer (capture:), and is drawn after it
+static bool frame_due;
+
 static void step(void)
 {
 	now_ms += TICK_MS;
@@ -2882,13 +2885,11 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
-	// As ui.c: a frame due waits while a screen capture holds the frame buffer (capture:), and is drawn after it
-	static bool dirty;
-	dirty |= ui_app_tick(&view, now_ms);
+	frame_due |= ui_app_tick(&view, now_ms);
 	if (open_keys[0])
 		open_keys_deliver();
-	if (dirty && !gfx_held(now_ms)) {
-		dirty = false;
+	if (frame_due && !gfx_held(now_ms)) {
+		frame_due = false;
 		ui_app_draw();
 		zs_sim.frames++;
 	}
@@ -2936,6 +2937,8 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	if (ticked)
 		(void)ui_app_tick(&view, 0);
 	ticked = true;
+	gfx_hold(0);	// a capture of the run before ends with it: this run's clock starts again inside its hold
+	frame_due = false;
 	emergency_on = false;
 	sim_foreign = sim_held = false;
 	gui_profiles = g->gui_profiles;
@@ -4659,7 +4662,8 @@ static bool run_token(char *t, char *err, size_t len)
 		if (shot_dir != NULL) {
 			char path[512];
 			advance(TICK_MS);
-			ui_app_draw();
+			if (!gfx_held(now_ms))	// a capture holds the frame: the screen as it is, not a new frame
+				ui_app_draw();
 			snprintf(path, sizeof path, "%s/%s%s.png", shot_dir, shot_prefix ? shot_prefix : "", arg);
 			if (!sim_save_png(path, 1)) {
 				snprintf(err, len, "can't write %s", path);

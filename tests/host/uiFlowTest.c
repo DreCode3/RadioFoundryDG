@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "sim/ui_sim.h"
 #include "ui/ui_app.h"
 #include "ui/ui_screens.h"
@@ -2843,9 +2844,45 @@ static int check_satellite_path_endpoint_colors(void)
 }
 #endif
 
+// The simulator's screen capture (capture:<ms>) holds the frames as ui.c does: a screenshot taken during it saves the
+// frame on the screen and draws no new one, so a decision under the held volume bar still waits (Codex R8-03); and a
+// capture ends with its run, so the next run after sim_reset draws from its start (R8-04)
+static int check_capture(void)
+{
+	char err[200], dir[] = "/tmp/uiFlowTest-XXXXXX";
+	const sim_geom_t *g = sim_geom_find("160x128");
+	if (mkdtemp(dir) == NULL) {
+		printf("FAIL capture: no scratch directory\n");
+		return 1;
+	}
+	sim_reset(g, SIM_MAP_K);
+	sim_set_shot_dir(dir, "");
+	bool ok = sim_run("zoneoffer:9991234 ctx rows knob:50 knob:60 wait:2500 capture:1000 wait:600 shot:held 1 "
+			  "expect:zs_imports=0 wait:1000 1 expect:zs_imports=1", err, sizeof err);
+	sim_set_shot_dir(NULL, NULL);
+	char path[64];
+	snprintf(path, sizeof path, "%s/held.png", dir);
+	remove(path);
+	rmdir(dir);
+	if (!ok) {
+		printf("FAIL capture: a screenshot during a capture: %s\n", err);
+		return 1;
+	}
+	sim_reset(g, SIM_MAP_K);
+	(void)sim_run("ok capture:60000", err, sizeof err);
+	sim_reset(g, SIM_MAP_K);
+	if (!sim_run("zoneoffer:9991234 ctx rows 1 expect:zs_imports=1", err, sizeof err)) {
+		printf("FAIL capture: the run after one ended inside a capture: %s\n", err);
+		return 1;
+	}
+	return 0;
+}
+
 int main(void)
 {
 	if (check_name_is_id() != 0)
+		return 1;
+	if (check_capture() != 0)
 		return 1;
 #if CONFIG_SATELLITE_TLE
 	if (check_satellite_countdowns() != 0)
