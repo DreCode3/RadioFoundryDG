@@ -101,6 +101,7 @@
 //                          checked=<text>: the one check mark is on that text's row (a pick list's value in use);
 //                          editor=<value> / framed=<value>: the value editor's markers beside it in the accent, and
 //                          the row framed in it (the reference theme); nodigit=<text>: no key digit on its row
+//                          ink=<text>@<rrggbb>: the text (else the first that contains it) is drawn in that color
 //                          resetnamefirst=<0|1|-1>: Talkgroup name first as the last factory reset asked, -1 none
 //                          factoryreset=<0|1>: a factory reset was asked for
 //                          setwrites=<n>: settings written since the last start (a start's defaults write none)
@@ -3473,6 +3474,32 @@ static bool check(const char *kv, char *err, size_t len)
 			snprintf(got, sizeof got, "%d check marks", marks);
 		else if (!on_row)
 			snprintf(got, sizeof got, "the check mark on another row");
+		else
+			snprintf(got, sizeof got, "%s", want);
+	}
+	else if (strcmp(key, "ink") == 0) {
+		// The ink of the text <text>, else of the first that contains it, as <text>@<rrggbb> (the color as the display
+		// stores it: a 16-bit one compares as RGB565, a 16-color one through its palette)
+		char *at = strrchr(want, '@');
+		unsigned rgb = 0;
+		int row = -1;
+		if (at != NULL) {
+			*at = 0;
+			rgb = (unsigned)strtoul(at + 1, NULL, 16);
+		}
+		for (int i = 0; i < live_n && row < 0; i++)	// the text itself first, else one that holds it
+			if (strcmp(live[i].s, want) == 0)
+				row = i;
+		for (int i = 0; i < live_n && row < 0; i++)
+			if (strstr(live[i].s, want) != NULL)
+				row = i;
+		color_t c = row >= 0 ? text_ink(row) : 0, w = RGB565(rgb >> 16, (rgb >> 8) & 0xFFu, rgb & 0xFFu);
+		if (at != NULL)
+			*at = '@';
+		if (row < 0)
+			snprintf(got, sizeof got, "not shown");
+		else if (c != w)
+			snprintf(got, sizeof got, "ink %02x%02x%02x", (c >> 11) << 3, ((c >> 5) & 0x3Fu) << 2, (c & 0x1Fu) << 3);
 		else
 			snprintf(got, sizeof got, "%s", want);
 	}

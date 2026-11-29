@@ -64,10 +64,11 @@ static const panels_metrics_t *panels_m(void)
 static color_t panels_bar_fg;	// the bottom row's text
 static color_t panels_row_bg, panels_row_focus, panels_accent;
 static color_t panels_gutter;	// Home's background, around its panes
+static color_t panels_neg;	// a destructive choice and a changed value (UI_ITEM_NEG, UI_ITEM_CHANGED): bright red
 
 // The profile look's Day and Night palettes, and its colors outside the shared tokens (index: night)
 typedef struct {
-	color_t row_bg, row_focus, accent, bar_fg, gutter;
+	color_t row_bg, row_focus, accent, bar_fg, gutter, neg;
 } panels_extra_colors_t;
 static const ui_colors_t panels_palettes[] = {	// by UI_PALETTE_*
 	{ .bg = RGB565(220, 234, 244), .fg = RGB565(23, 40, 53), .dim = RGB565(53, 78, 101),
@@ -87,8 +88,9 @@ static const ui_colors_t panels_palettes[] = {	// by UI_PALETTE_*
 };
 static const panels_extra_colors_t panels_extra_colors[] = {
 	{ RGB565(205, 223, 237), RGB565(174, 204, 231), RGB565(36, 79, 136), RGB565(255, 255, 255),
-	  RGB565(155, 183, 207) },
-	{ RGB565(30, 46, 63), RGB565(48, 76, 102), RGB565(152, 191, 231), RGB565(237, 242, 247), RGB565(8, 15, 23) },
+	  RGB565(155, 183, 207), RGB565(204, 0, 0) },
+	{ RGB565(30, 46, 63), RGB565(48, 76, 102), RGB565(152, 191, 231), RGB565(237, 242, 247), RGB565(8, 15, 23),
+	  RGB565(255, 96, 96) },
 };
 
 // The colors outside the shared tokens go with the palette (UI_PALETTE_*), the only option the op takes
@@ -100,6 +102,7 @@ static void panels_colors(ui_colors_t *c, uint8_t palette)
 	panels_accent = panels_extra_colors[palette].accent;
 	panels_bar_fg = panels_extra_colors[palette].bar_fg;
 	panels_gutter = panels_extra_colors[palette].gutter;
+	panels_neg = panels_extra_colors[palette].neg;
 }
 
 // A color display (monochrome has no color for the panes) with a drawable area of at least 158 x 127 (a 160 x 128 panel
@@ -2367,19 +2370,25 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 	uint8_t flags = it->flags;
 	const char *value = it->value;
 	bool focus = c->focus;
-	color_t fg = (flags & UI_ITEM_DIM) ? disabled : (flags & UI_ITEM_WARN) ? ui_col.warn : ui_col.fg;
+	// Red for a destructive choice and a changed value wins over the amber those rows have for the reference theme, and
+	// stays on the focus
+	bool neg = (flags & (UI_ITEM_NEG | UI_ITEM_DIM)) == UI_ITEM_NEG;
+	bool changed = (flags & (UI_ITEM_CHANGED | UI_ITEM_DIM)) == UI_ITEM_CHANGED;
+	color_t fg = (flags & UI_ITEM_DIM) ? disabled : neg ? panels_neg : (flags & UI_ITEM_WARN) ? ui_col.warn : ui_col.fg;
 	if (flags & UI_ITEM_INFO)
 		fg = ui_col.dim;
 	color_t vfg = (flags & UI_ITEM_DIM) ? disabled : ui_col.dim;
 	if (flags & UI_ITEM_TEMP)
 		vfg = ui_col.warn;
+	if (changed)
+		vfg = panels_neg;
 	// The 3x3 main menu's tiles 2 px apart (39 px high on 310 x 240), room for an icon over a line of text
 	int gap = l->kind == UI_LIST_HUB ? 1 : panels_m()->row_gap;
 	if (!(flags & UI_ITEM_INFO) || focus)
 		panels_cell_panel(c->x, c->y + gap, c->w, c->h - 2 * gap, focus, (flags & UI_ITEM_EDIT) != 0);
 	if (focus) {
-		fg = ui_col.focus_fg;
-		vfg = fg;
+		fg = neg ? panels_neg : ui_col.focus_fg;
+		vfg = changed ? panels_neg : ui_col.focus_fg;
 	}
 	if (g->cols > 1) {
 		panels_tile_text(l, c, it, fg, vfg, focus ? fg : ui_col.dim);
