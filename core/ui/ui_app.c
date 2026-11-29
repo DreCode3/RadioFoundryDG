@@ -179,13 +179,27 @@ static void left(uint8_t from)
 static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d);
 
 // A screen that decides (a confirmation in any theme, a pick list that writes at once: SF_DRAWN_FIRST) takes a key
-// only once it was drawn with no banner over it since it came on top, by a push or by the screen above it leaving: a
-// key queued before that frame picks nothing the user hasn't seen. Back still leaves
+// only once it was drawn with nothing over it (covered) since it came on top, by a push or by the screen above it
+// leaving: a key queued before that frame picks nothing the user hasn't seen. Back still leaves
 static bool top_drawn;
-// And a key picks only a row its last frame with no banner over it drew (rows_top, rows_n): a Down queued past the
+// And a key picks only a row its last frame with nothing over it drew (rows_top, rows_n): a Down queued past the
 // rows on screen, or a digit for a row below them, focuses that row and shows it first, then the next key picks it
 static uint16_t rows_top;
 static uint8_t rows_n;
+
+// Whether something is drawn over the screen on top: a banner, or the knob's volume bar (off the volume screen, which
+// shows the level itself). A frame drawn so doesn't count as seen: a confirmation's page under it isn't read, and its
+// rows can't be picked from it
+static bool covered(void)
+{
+	if (ui_st.banner.kind != UI_BANNER_NONE)
+		return true;
+#if CONFIG_VOLUME_BAR
+	return ui_st.volbar >= 0 && stack[sp].scr != SCR_VOLUME;
+#else
+	return false;
+#endif
+}
 
 static bool drawn_first(const ui_scr_def_t *d)
 {
@@ -2200,7 +2214,7 @@ static void confirm_draw(const ui_scr_def_t *d)
 		confirm_fit(d, body);
 	if (stack[sp].confirm != CF_READING) {
 		list_draw_body(d, body);
-		if (ui_st.banner.kind == UI_BANNER_NONE)
+		if (!covered())
 			confirm_seen = true;
 		return;
 	}
@@ -2209,7 +2223,7 @@ static void confirm_draw(const ui_scr_def_t *d)
 	confirm_max = (uint16_t)ui_draw_confirm_page(view, &ui_st, name != NULL ? name : tr(d->prefix), body,
 		&confirm_first, confirm_hint(d), &rows);
 	confirm_rows = rows;
-	confirm_seen = ui_st.banner.kind == UI_BANNER_NONE;
+	confirm_seen = !covered();
 	if (confirm_seen && confirm_first <= confirm_read && confirm_first + rows > confirm_read)
 		confirm_read = (uint16_t)(confirm_first + rows);	// the lines up to the page's last, all drawn
 }
@@ -2229,7 +2243,7 @@ static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 			(ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_LONG);
 		if (!pick)
 			return false;	// as on any list
-		if (confirm_seen && ui_st.banner.kind == UI_BANNER_NONE) {
+		if (confirm_seen && !covered()) {
 			stack[sp].confirm = CF_READING;	// the text whole first: its pages, then the rows
 			confirm_unread();
 		}
@@ -2256,8 +2270,8 @@ static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 		}
 		dirty = true;
 	} else if (ev->action == ACT_SELECT && ev->gesture == GESTURE_PRESS) {
-		if (!confirm_seen || ui_st.banner.kind != UI_BANNER_NONE) {
-			// not drawn yet, or a banner over it: nothing read to go on from
+		if (!confirm_seen || covered()) {
+			// not drawn yet, or a banner or the volume bar over it: nothing read to go on from
 		} else if (confirm_first < confirm_max) {
 			int f = confirm_first + (confirm_rows > 0 ? confirm_rows : 1);
 			confirm_first = (uint16_t)(f > confirm_max ? confirm_max : f);
@@ -3238,7 +3252,7 @@ static void draw_screen(void)
 		d->draw();
 	else
 		list_draw(d);
-	if (ui_st.banner.kind == UI_BANNER_NONE) {
+	if (!covered()) {
 		top_drawn = true;
 		rows_top = stack[sp].top;	// the rows a key may pick (row_shown): this frame's, drawn uncovered
 		rows_n = ui_list_shown;

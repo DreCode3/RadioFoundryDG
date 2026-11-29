@@ -991,6 +991,36 @@ class PrototypeTest(unittest.TestCase):
             with self.subTest(geometry=geometry, ordinary=True):
                 self.run_script("ok 8 queued:up,up,ok expect:screen=group", geometry)
 
+    def test_volume_bar_covers_a_confirmation_like_a_banner(self):
+        # The knob's volume bar is drawn over the screen (at the top where no hint row is drawn): a confirmation's page
+        # drawn under it isn't read, so OK doesn't turn it and 1 imports nothing until the bar goes, in both looks.
+        # The original look on 160 x 128: the first frame under the bar takes no OK, then the text's page under it
+        # (its first line hidden) takes none either
+        knob = "hints:off knob:3 wait:5000 zoneoffer:9991234,long ctx "
+        with self.subTest(geometry="160x128"):
+            self.run_script(knob + "knob:5 ok expect:confirmpage=2 1 expect:zs_imports=0 wait:3500 ok "
+                            "expect:confirmpage=1 expect:shows=Mountain knob:6 expect:hides=Mountain ok "
+                            "expect:confirmpage=1 1 expect:zs_imports=0 wait:3500 expect:shows=Mountain ok "
+                            "expect:confirmpage=0 rows 1 expect:zs_imports=1", "160x128")
+        # Panels' compact reader: OK under the bar leaves the first page as it was
+        for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+            with self.subTest(geometry=geometry):
+                self.run_script(knob + "knob:5 ok expect:confirmpage=1 1 expect:zs_imports=0", geometry)
+                self.assertEqual(self.frame_bytes(SIM, "en", geometry, knob + "knob:5 ok 1 wait:3500"),
+                                 self.frame_bytes(SIM, "en", geometry, knob + "knob:5 wait:3500"))
+                # Downs under the bar scroll no further than the first line not drawn uncovered: with Large text and a
+                # call's strip (three pages) they show the second page, the one OK turns to, not the last
+                busy = ("ok 8 1 row:Large_text ok long:back hints:off knob:3 wait:5000 rx:9991234,91,g "
+                        "zoneoffer:9991234,long ctx ")
+                self.assertEqual(self.frame_bytes(SIM, "en", geometry, busy + "knob:5 " + "down " * 12 + "wait:3500"),
+                                 self.frame_bytes(SIM, "en", geometry, busy + "knob:5 wait:3500 ok"))
+        # Add to zone (it writes the codeplug at once) opened under the bar takes no OK until the bar goes
+        for geometry, read in (("160x128", ""), ("128x64", ""), ("160x128-panels", "ok rows "),
+                               ("160x128iL2T1-panels", "ok rows ")):
+            with self.subTest(geometry=geometry, zone=True):
+                self.run_script("hints:off knob:3 wait:5000 zoneoffer:9991234,c ctx " + read + "knob:5 1 expect:depth=2 "
+                                "ok expect:zs_imports=0 wait:3500 ok expect:zs_imports=1", geometry)
+
     def test_original_look_reads_a_cut_warning_before_its_choices(self):
         # In the original look a confirmation whose text doesn't fit above its choices keeps its first frame, the
         # choices under the cut text, but they take no key yet: OK or a digit shows the text whole on the pages panels'
