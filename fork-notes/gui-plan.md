@@ -782,6 +782,12 @@ resources spent on diminishing returns):
      `uiPrototypeTest.py` 86 tests, `uiSim --layout` 0 problems, 271 ellipses, gallery unchanged, `cc.sh` 162 differ and
      0 of 2,939 from `5f89c26f`; GD-88 804,832 B, ui 204 free; MD-380 316, MD-9600 96; 59, 59, 80 unresolved.
 
+   - The Fable verifier AGREES at `6fb34f0a` ([confirm](reports/codex-review/fable-round2-confirm.md),
+     [final](reports/codex-review/fable-round2-final.md)), and so does Claude's check. Next: a Codex verification, then the
+     full CI. Noted: the GD-88 maximal build has 108 B left (524 B before the hint wrap), so the next shared UI change on
+     that board will likely need room found; the two lines of a wrapped hint can start at slightly different left edges
+     (cosmetic).
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
