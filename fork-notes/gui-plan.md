@@ -862,6 +862,21 @@ resources spent on diminishing returns):
      backlight skip described as headroom (`17125544`); every product commit placed, `80eef517` in PR 8 after its
      harness (R7-06, `a987e503`); the report copied (`2e941ebe`). Host suite exit 0 (92 prototype tests), `uiSim --layout` 0 problems, 271 ellipses, `cc.sh` the same 162 paths differ from step 8 as in Codex's round-7 set; GD-88 default 804,916 B, maximal 2,656 B free; ui 204 free; `ci.sh --quick --steps firmware` on GD-88, DM-1701 (maximal 5,456 B free) and MD-UV380 (4,192 B) passed. LTO mode switch in one build directory: MD-380 LTO=1 then LTO=3p compiles 300 objects, UI 224 B free as from clean; GD-88 plain then LTO=3p, 12 tasks, no duplicate rows.
 
+   - Codex verification at `08ca6517` ([report](reports/codex-review/r8-findings.md)): ready after fixes. From round 7,
+     R7-01 (the held volume bar), R7-02 (the LTO mode after reuse), R7-04 (stale call graphs), R7-08 (the post's named
+     corrections) and R7-09 (the zone at the storage job) are fixed, R7-03 is documented as decided, and R7-05, R7-06
+     and R7-07 are partly done, each finished by a round-8 finding. R8-01 (moderate): a digit under a cover still moved
+     the focus, so the OK after the cover picked the row the digit named; fixed in `25763d65` (`list_key` returns before
+     it sets the focus; 8 subtests fail without it), with the manual, spec and post in `4a554f37`. R8-02 (moderate): PR
+     7's four `40deafc3` flows (not three) used PR 8's `queued:`, `queuedopen:` and `expect:zs_imports=`; the PR plan
+     moves those `ui_sim.c` hunks into PR 7 before `40deafc3` (`12f40428`). R8-03 (minor): `shot:` repainted a held
+     frame during `capture:`, and R8-04 (minor): a capture outlived `sim_reset`; both fixed in `65d28f17` (`uiFlowTest`
+     `check_capture`, each case failing without its fix). R8-05 (minor): the spec and post said only the longest offer
+     pages on 310 x 240 and 220 x 310; they now give the general fit rule, with each measured example labeled by fixture
+     and language (`887a80c4`, `93164e5e`). R8-06 (minor): the PR plan gave earlier measurements as current; it now says
+     808 B free at `08ca6517` (816 B at `128909a6`) and 1,848 B gained, and gives each mutation count with its revision
+     (`12f40428`). The report copied (`71a0fcdc`). Checks: see below.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
