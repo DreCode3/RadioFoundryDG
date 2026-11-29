@@ -362,7 +362,7 @@ UI_THEME_SHARED const char *ui_dual_mode_word(const ui_dual_pane_t *p)
 // it. Either way the title is centered. Returns the y where content starts.
 uint32_t ui_strip_draws;
 uint32_t ui_hint_draws;
-bool ui_toast_two;
+bool ui_overlay_drawn;
 
 // The GPS icon: a satellite dish, its rim up and to the right. Hollow while the GPS is off, solid while it searches;
 // with a fix the feed arm and two waves join it. The shape, not a color, tells them apart on every panel. Drawn by
@@ -709,6 +709,7 @@ static int wrap_lines(const font_t *f, const char *t, int max_w, int max, char l
 // edge of a focus bar), at most one line up
 UI_THEME_SHARED int ui_overlay_top(int y, int x0, int right_inset)
 {
+	ui_overlay_drawn = true;
 	int w = gfx_width() - right_inset;
 	for (int t = y; t > 0 && t > y - ui_layout.large->h - 2; t--) {
 		color_t c = gfx_get_pixel(x0, t - 1);
@@ -891,7 +892,6 @@ static void reference_bottom(const char *text, unsigned flags, const char *soft_
 			second[n] = 0;
 			y -= f->h;
 			top = ui_overlay_top(y, 0, 3);	// not the list's scroll marks, at its right edge
-			ui_toast_two = true;
 		}
 		gfx_fill(0, top, w, gfx_height() - top, bg);
 		gfx_text(f, (w - gfx_text_width(f, fit)) / 2, y, fit, fg);
@@ -3877,12 +3877,10 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	return draw_text_page(v, s, title, text, first, labels, NULL, NULL);
 }
 
-static void focus_drawn(const char *label);
-
 int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, const char *hint, uint8_t *page)
 {
-	focus_drawn("");	// the confirmation's text page: no row on it is focused (the debug link's ui.focus_label)
+	ui_focus_drawn[0] = 0;	// the confirmation's text page: no row on it is focused (one byte: no half label to read)
 	return draw_text_page(v, s, title, text, first, false, hint, page);
 }
 

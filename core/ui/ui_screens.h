@@ -237,9 +237,9 @@ void ui_layout_init(void);
 extern uint32_t ui_strip_draws;
 // Hint rows drawn (keys or a toast): a frame that drew one left the row free of the screen's own content
 extern uint32_t ui_hint_draws;
-// This frame drew a toast on two lines, its first over the screen's own last line (the app clears it before each
-// frame): what the screen drew there wasn't seen (ui_app's covered)
-extern bool ui_toast_two;
+// This frame drew an overlay over the screen's own content (a banner, a toast on two lines: ui_overlay_top; the app
+// clears it before each frame): what the screen drew there wasn't seen (ui_app's covered)
+extern bool ui_overlay_drawn;
 // The focused row's label as the list last drew it, as words (the debug link's ui.focus_label; "" before a list is
 // drawn and after a frame with no focused row).
 // Written inside ui_crit_enter / ui_crit_exit, the UI task's critical section (ui.c: the RTOS's; single-task builds:

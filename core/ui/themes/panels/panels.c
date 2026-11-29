@@ -1158,7 +1158,6 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 			second[n] = 0;
 			y -= f->h;
 			top = ui_overlay_top(y, inset + 5, inset + 5);
-			ui_toast_two = true;
 		}
 		panels_pane(top, gfx_height() - inset - top, ui_col.fg);
 		gfx_text(f, inset + (w - gfx_text_width(f, fit)) / 2, y, fit, ui_col.bg);
@@ -1179,22 +1178,22 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 		// A row with no group left to drop: across the screen where it fits there ("Pick a user channel to talk", 216 px
 		// on 220 px); on the full layouts, too wide even so, on two lines, the first above the hint row's; else cut at
 		// its end, never in its middle, as the compact row is. form holds the second line
-		const int across = gfx_width() - 4;
+		const int across = gfx_width() - 4, rw = gfx_text_width(rf, row);
 		const char *rest = NULL;
 		form[0] = 0;
-		if (gfx_text_width(rf, row) > room && gfx_text_width(rf, row) <= across)
+		if (rw > room && rw <= across)
 			room = across;
-		else if (gfx_text_width(rf, row) > across && !panels_small())
+		else if (rw > across && !panels_small())
 			rest = panels_hint_wrap(rf, row, across, fit, sizeof fit);
 		if (rest != NULL)
 			ui_fit_end(rf, rest, across, form, sizeof form);
 		else
 			ui_fit_end(rf, row, room, fit, sizeof fit);
 		color_t ink = ui_col.dim;
-		int y = panels_hint_top() - (form[0] ? rf->h : 0);
+		int lines = form[0] ? 2 : 1, y = panels_hint_top() - (lines - 1) * rf->h;
 		if (flags & UI_BAR_ALERT) {
 			// Over the alarm color (the emergency screen): on the pane's own ground, in the body text's ink
-			panels_pane(y - 2, panels_hint_top() - y + rf->h + 4, ui_col.bg);
+			panels_pane(y - 2, lines * rf->h + 4, ui_col.bg);
 			ink = ui_col.fg;
 		}
 		// Both lines from one left edge, the wider one's
