@@ -1847,6 +1847,7 @@ void radio_req_tone(uint8_t which, subtone_t tone)
 void radio_req_reply_cancel(void) { view.dmr.reply_active = false; reply_until = 0; default_target(); changed(); }
 
 static uint8_t ptt_refuse;	// pttrefuse: the next PTT is refused, for this reason (0: not)
+static bool ptt_refuse_as;	// pttrefuse:<n>: for that reason itself, whatever the channel would say
 
 static void ptt(bool down)
 {
@@ -1863,8 +1864,8 @@ static void ptt(bool down)
 			deny = TXDENY_NO_CODEC;
 		else if (ptt_refuse)
 			deny = TXDENY_REFUSED;
-		if (ptt_refuse != 0 && ptt_refuse != TXDENY_REFUSED)
-			deny = ptt_refuse;	// pttrefuse:<n>: that reason itself
+		if (ptt_refuse != 0 && ptt_refuse_as)
+			deny = ptt_refuse;
 		ptt_refuse = 0;
 		if (deny != TXDENY_NONE) {
 			view.state = RS_TX_DENIED;
@@ -4019,6 +4020,7 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "pttrefuse") == 0) {
 		ptt_refuse = arg != NULL ? (uint8_t)atoi(arg) : TXDENY_REFUSED;
+		ptt_refuse_as = arg != NULL;
 		return true;
 	}
 	if (strcmp(t, "sfrrpt") == 0 && view.ch.mode == RADIO_MODE_DMR) {

@@ -103,7 +103,8 @@ first two with two large lines and keeps the rest in fixed places.
   look's call screen orders them; a P25 or NXDN caller and talkgroup, or why the call isn't
   played, what is happening while transmitting (SENDING for data, WAITING, ADMITTED and ENDING on DMR, the DTMF digits
   sent on FM, else where PTT talks to, "Private call" where the target line already names the contact) with the time
-  left, or what needs attention when idle (a refused PTT's reason, No TX frequency). They say what the original look's
+  left, or what needs attention when idle (a refused PTT's reason, over both lines where one doesn't hold it, No TX
+  frequency). They say what the original look's
   call screen and activity row say, in the same words. They keep their place, so nothing above them moves when a call
   comes in: the main line stays where the eye left it.
 - **Dual watch** keeps its two-pane view inside Home's frame, with the calls heard under the panes as the original look

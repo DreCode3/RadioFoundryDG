@@ -757,40 +757,46 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("zoneoffer:9991234 ctx zsreads:0 down down up expect:zs_extra=0 rows zsreads:0 down "
                                 "up queued:down,up expect:zs_extra=0", geometry)
 
-    def test_refused_ptt_short_forms_only_where_the_long_one_does_not_fit(self):
-        # "Repeater channel: PTT off" and "Hotspot mode: PTT off" don't fit the 160 px classes' one line: panels shows
-        # its own short forms there ("Repeater: PTT off", "Hotspot: PTT off"; decided Nov 28), whole and inside the
-        # screen, never a text cut in its middle. The wider classes and the original look keep the long words (Chinese
-        # fits the long ones everywhere). pttrefuse:11 is the view of a radio that refused for hotspot mode
-        texts = {"en": (("Repeater_channel:_PTT_off", "Repeater:_PTT_off"), ("Hotspot_mode:_PTT_off", "Hotspot:_PTT_off")),
-                 "es": (("Canal_repetidor:_sin_PTT", "Repetidor:_sin_PTT"), ("Modo_hotspot:_sin_PTT", "Hotspot:_sin_PTT")),
-                 "it": (("Canale_ripetitore:_PTT_off", "Ripetitore:_PTT_off"), ("Modo_hotspot:_PTT_off", "Hotspot:_PTT_off")),
-                 "fr": (("t.:_PTT_off", "teur:_PTT_off"), ("Mode_Hotspot:_PTT_off", "Hotspot:_PTT_off")),
-                 "zh": (("中继信道：PTT_关闭", "中继：PTT_关闭"), ("热点模式：PTT_关闭", "热点：PTT_关闭"))}
+    def test_compact_refused_ptt_reason_wraps_onto_two_lines(self):
+        # On the 160 px classes a refused PTT's reason too wide for the call line wraps onto the second one, which
+        # gives way to it (decided Nov 28): every reason (pttrefuse:<n>, the view of a radio that refused for reason
+        # n) shows whole over at most two lines in every language, inside the screen, nothing cut. Only a text two
+        # lines don't hold is cut, at its end: English's "Encrypted channels can't send text" (a data refusal),
+        # Italian's "Canale ripetitore: PTT off" on panels' own 132 px lines (a repeater channel shows it on the
+        # reference body's wider ones, whole) and "La radio ha rifiutato di trasmettere"
         sims = {"en": SIM, "es": SIM, "it": SIM.with_name("uiSimIt"), "fr": SIM.with_name("uiSimFr"), "zh": SIM_ZH}
-        scripts = ("sfrrpt pttdown expect:txdeny=sfrrpt", "pttrefuse:11 pttdown expect:txdeny=11")
-        for lang, forms in texts.items():
-            for script, (long_form, short_form) in zip(scripts, forms):
-                for geometry in ("160x128-panels", "160x128iL2T1-panels"):
-                    with self.subTest(lang=lang, geometry=geometry, script=script):
-                        shown, other = (long_form, short_form) if lang == "zh" else (short_form, long_form)
-                        hide = "" if other.endswith(shown) or shown.endswith(other) else " expect:hides=" + other
-                        self.run_sim(sims[lang], lang, geometry, script + " expect:layout=0 expect:shows=" + shown +
-                                     hide)
-                # The long form: the 210 px compact class, the full layouts, the original look
-                originals = ("320x240", "160x128") if lang in ("en", "it", "zh") else ("320x240",)
-                for geometry in ("220x176iR10-panels", "320x240iR10-panels", "240x320i10x5") + originals:
-                    with self.subTest(lang=lang, geometry=geometry, script=script, long=True):
-                        self.run_sim(sims[lang], lang, geometry, script + " expect:layout=0 expect:shows=" + long_form)
-
-        # A reason with no short form that is too wide there (pttrefuse:26, "Try again on a DMR channel") is cut at
-        # its end in panels' frame, as its own lines are, not in its middle
+        names = {1: "rxonly", 6: "nocodec", 17: "sfrrpt", 19: "refused"}
+        three_lines = {"en": (27,), "it": (17, 19)}
+        for lang, binary in sims.items():
+            for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+                for n in range(1, 28):
+                    with self.subTest(lang=lang, geometry=geometry, reason=n):
+                        cuts = 1 if n in three_lines.get(lang, ()) else 0
+                        self.run_sim(binary, lang, geometry, "pttrefuse:%d pttdown expect:txdeny=%s expect:layout=0 "
+                                     "expect:cuts=%d" % (n, names.get(n, n), cuts))
+                # A repeater channel keeps the reference body in panels' frame: there the reason's first line takes
+                # the details row. (On 158 px that body's zone name is the one text cut, as without a refusal)
+                cut = 1 if geometry == "160x128iL2T1-panels" else 0
+                for n in (17, 24, 26):
+                    with self.subTest(lang=lang, geometry=geometry, reason=n, body="reference"):
+                        self.run_sim(binary, lang, geometry, "sfrrpt pttrefuse:%d pttdown expect:txdeny=%s "
+                                     "expect:layout=0 expect:cuts=%d" % (n, names.get(n, n), cut))
+        # There too what two lines don't hold is cut at its end, not in its middle (Italian's radio refusal)
+        self.run_sim(sims["it"], "it", "160x128-panels", "sfrrpt pttrefuse:19 pttdown expect:txdeny=refused "
+                     "expect:layout=0 expect:shows=La_radio_ha expect:shows=rifiutato_di expect:cuts=1")
         for geometry in ("160x128-panels", "160x128iL2T1-panels"):
-            with self.subTest(geometry=geometry, end_cut=True):
-                self.run_script("sfrrpt pttrefuse:26 pttdown expect:txdeny=26 expect:layout=0 "
-                                "expect:shows=Try_again_on_a expect:hides=channel", geometry)
-                self.run_script("pttrefuse:26 pttdown expect:txdeny=26 expect:layout=0 "
-                                "expect:shows=Try_again_on_a expect:hides=channel", geometry)
+            with self.subTest(geometry=geometry, lines=True):
+                self.run_script("pttrefuse:26 pttdown expect:shows=Try_again_on_a expect:shows=DMR_channel "
+                                "expect:hides=Try_again_on_a_DMR", geometry)
+                self.run_script("sfrrpt pttdown expect:shows=Repeater_channel: expect:shows=PTT_off "
+                                "expect:hides=TS1 expect:hides=channel:_PTT", geometry)
+                # No refusal: the details row is back
+                self.run_script("sfrrpt pttdown pttup wait:3000 expect:shows=TS1", geometry)
+        # One line where it fits: the 210 px compact class, the full layouts and the original look are as they were
+        for geometry in ("220x176iR10-panels", "320x240iR10-panels", "240x320i10x5", "320x240", "160x128"):
+            with self.subTest(geometry=geometry, one_line=True):
+                self.run_script("sfrrpt pttdown expect:layout=0 expect:shows=Repeater_channel:_PTT_off", geometry)
+                self.run_script("pttrefuse:11 pttdown expect:layout=0 expect:shows=Hotspot_mode:_PTT_off", geometry)
 
     def test_confirmation_follows_a_theme_changed_under_it(self):
         # Page or choices is decided as the confirmation is drawn, from the theme in use then (decided Nov 28): Quick

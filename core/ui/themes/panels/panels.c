@@ -1450,21 +1450,13 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	sb_init(&b, buf, sizeof buf);
 	sb_init(&b2, buf2, sizeof buf2);
 	if (v->state == RS_TX_DENIED) {
-		// Why PTT was refused, whole on the full layouts: in 8x16 (the layout's small font can be larger), then over
-		// both lines in it ("No codec: voice off")
+		// Why PTT was refused, whole: in 8x16 where it is too wide (the full layouts' small font can be larger), then
+		// over both lines in it ("No codec: voice off"), in both layouts: the compact one's second line gives way
+		// to it ("Try again on a" / "DMR channel"). What two lines don't hold is cut at its end
 		text = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
-		if (!panels_small()) {
-			ft2 = &font_aa_8x16;
-			text2 = panels_why_line(f, &f1, &text, NULL, ft2, buf2, sizeof buf2);
-			c2 = c;
-		} else {
-			// The compact layout's one line: the reason's short form where the long one doesn't fit and it has
-			// one ("Hotspot: PTT off"), else cut at its end
-			int room = gfx_width() - 2 * panels_m()->margin;
-			const char *brief = ui_deny_short(v->tx_deny);
-			if (brief != NULL && gfx_text_width(f, text) > room && gfx_text_width(f, brief) <= room)
-				text = brief;
-		}
+		ft2 = &font_aa_8x16;
+		text2 = panels_why_line(f, &f1, &text, NULL, ft2, buf2, sizeof buf2);
+		c2 = c;
 	} else if (v->state == RS_TX) {
 		bool voice = !v->aprs_tx && !ui_sending_data(v);
 		bool private_call;

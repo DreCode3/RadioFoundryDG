@@ -1190,8 +1190,10 @@ static void draw_chips_dmr(const radio_view_t *v, const ui_state_t *s);
 
 #if CONFIG_UI_THEME_PANELS
 static bool home_end_cut;	// ui_reference_home_body's end_cut, for the frame being drawn
+static bool home_deny_wrap;	// and there: a refused PTT's reason takes the details row too (the compact layout)
 #else
 #define home_end_cut	false
+#define home_deny_wrap	false
 UI_THEME_SHARED void ui_fit_end(const font_t *f, const char *s, int max_w, char *out, size_t len);
 #endif
 
@@ -1559,16 +1561,6 @@ static uint8_t trunk_why(const radio_view_t *v)
 #else
 	return RADIO_TRUNK_WHY_NONE;
 #endif
-}
-#endif
-
-#if CONFIG_UI_THEME_PANELS
-// The panels theme's short form of why PTT was refused, where the reason has one, for a line the long form doesn't
-// fit (the 160 px classes): its own texts, so the original look keeps its words. NULL: none
-UI_THEME_SHARED const char *ui_deny_short(uint8_t why)
-{
-	return why == TXDENY_SFR_RPT ? TR(DENY_WHY_REPEATER_SHORT, "Repeater: PTT off") :
-		why == TXDENY_HOTSPOT ? TR(DENY_WHY_HOTSPOT_SHORT, "Hotspot: PTT off") : NULL;
 }
 #endif
 
@@ -2538,13 +2530,20 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			break;
 		}
 		if (home_end_cut) {
-			// One line in the panels theme's frame (its compact layout): the reason's short form where the long
-			// one doesn't fit and it has one, else cut at its end, never in its middle
-			const char *why = ui_deny_text(v, v->tx_deny, buf, sizeof buf), *brief = ui_deny_short(v->tx_deny);
-			if (brief != NULL && gfx_text_width(sm, why) > w && gfx_text_width(sm, brief) <= w)
-				why = brief;
-			ui_fit_end(sm, why, w, fit, sizeof fit);
-			gfx_text(sm, 0, y, fit, ui_col.warn);
+			// One line in the panels theme's frame (its compact layout): a reason too wide for it starts on
+			// the details row, which gives way to it (home_deny_wrap), and what two lines don't hold is cut at
+			// its end, never in its middle. 64 bytes as the lists' wrapped lines: the link-time build keeps
+			// its one copy of ui_wrap_line for them (make stack-check: 8 bytes on the UI task's deepest path)
+			const char *why = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
+			if (home_deny_wrap) {
+				char line[64];
+				why = ui_wrap_line(sm, why, w, line, sizeof line);
+				gfx_text(sm, 0, L->chips_y, line, ui_col.warn);
+			}
+			if (why != NULL) {
+				ui_fit_end(sm, why, w, fit, sizeof fit);
+				gfx_text(sm, 0, y, fit, ui_col.warn);
+			}
 			break;
 		}
 #endif
@@ -2738,11 +2737,24 @@ UI_THEME_SHARED void ui_reference_home_body(const radio_view_t *v, const ui_stat
 	if (s->large_text) {
 		draw_home_large(v, s);
 	} else {
+#if CONFIG_UI_THEME_PANELS
+		// In the panels theme's frame, where the activity region is one line (its compact layout), a refused
+		// PTT's reason too wide for that line wraps onto two: the details row gives way to its first
+		home_deny_wrap = false;
+		if (end_cut && v->state == RS_TX_DENIED &&
+		    ui_layout.activity_h < ui_layout.medium->h + ui_layout.small->h) {
+			char why[96];
+			home_deny_wrap = gfx_text_width(ui_layout.small, ui_deny_text(v, v->tx_deny, why, sizeof why)) >
+				gfx_width();
+		}
+#endif
 		draw_place(v, s);
 		draw_talk(v, s->label_first);
-		draw_chips(v, s);
-		if (ui_layout.sep_y >= 0)
-			gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_col.line);
+		if (!home_deny_wrap) {
+			draw_chips(v, s);
+			if (ui_layout.sep_y >= 0)
+				gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_col.line);
+		}
 		draw_activity(v, s);
 	}
 }
