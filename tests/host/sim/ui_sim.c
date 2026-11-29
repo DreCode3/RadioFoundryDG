@@ -94,6 +94,7 @@
 //   splash              draw the boot screen (put it last: nothing redraws over it)
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
+//   capture:<ms>        a screen capture holds the frame buffer for ms: keys and ticks go on, no frame is drawn
 //   expect:<key>=<value>   check (see check()); value "*" = anything; shows=<text> / hides=<text>: a drawn
 //                          text contains it / none does; markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
 //                          centered=<text>: a text that contains it is centered on the screen, to a character cell;
@@ -2881,10 +2882,13 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
-	bool draw = ui_app_tick(&view, now_ms);
+	// As ui.c: a frame due waits while a screen capture holds the frame buffer (capture:), and is drawn after it
+	static bool dirty;
+	dirty |= ui_app_tick(&view, now_ms);
 	if (open_keys[0])
 		open_keys_deliver();
-	if (draw) {
+	if (dirty && !gfx_held(now_ms)) {
+		dirty = false;
 		ui_app_draw();
 		zs_sim.frames++;
 	}
@@ -4004,6 +4008,12 @@ static bool run_token(char *t, char *err, size_t len)
 		view.dmr.codec = false;
 		changed();
 		advance(100);
+		return true;
+	}
+	if (strcmp(t, "capture") == 0 && arg != NULL) {
+		// capture:<ms>: a screen capture (the debug link's or the HTTP server's) holds the frame buffer for ms; keys
+		// and ticks go on, the frames wait
+		gfx_hold(now_ms + (uint32_t)atoi(arg));
 		return true;
 	}
 	if (strcmp(t, "wait") == 0) {

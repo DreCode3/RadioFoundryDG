@@ -1170,6 +1170,18 @@ class PrototypeTest(unittest.TestCase):
             with self.subTest(geometry=geometry, flow="reject"):
                 self.run_script("zoneoffer:9991234 ctx rows expect:shownrow2=1 msg:9991234,Hi queued:3 "
                                 "expect:zs_pending=1 wait:9000 expect:banner= 3 expect:zs_pending=0", geometry)
+        # The volume bar covers while it is on the screen, also after its timer ran out: a screen capture holding the
+        # frames across its end leaves it drawn, and OK or 1 waits for the frame without it (Codex R7-01)
+        held = "knob:50 knob:60 wait:2500 capture:1000 wait:600 expect:volbar=-1 "
+        for geometry, read in (("160x128", ""), ("128x64", "ok ok expect:confirmpage=0 rows "),
+                               ("160x128-panels", "ok expect:confirmpage=0 rows "), (GEOMETRY, "rows ")):
+            with self.subTest(geometry=geometry, flow="reset, volume bar held"):
+                self.run_script(reset + read + "up expect:dlfocus=Yes,_reset " + held + "ok expect:factoryreset=0 "
+                                "wait:1000 ok expect:factoryreset=1", geometry)
+        for geometry in (GEOMETRY, "128x64"):
+            with self.subTest(geometry=geometry, flow="import, volume bar held"):
+                self.run_script("zoneoffer:9991234 ctx rows " + held + "1 expect:zs_imports=0 wait:1000 1 "
+                                "expect:zs_imports=1", geometry)
 
     def test_two_line_toast_covers_like_a_banner(self):
         # A toast too long for one line takes a second above it, over the screen's last line: a confirmation's page or
