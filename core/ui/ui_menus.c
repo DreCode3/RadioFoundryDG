@@ -1963,6 +1963,7 @@ static ui_zone_offer_t offer;	// read on each pass: it may go (imported, rejecte
 // key, since it became the one waiting, is the confirmation's own rule (ui_app.c, in every theme)
 static uint32_t offer_read;
 static uint32_t offer_chosen;	// the offer whose Import opened Add to zone: a newer one is read before it is taken
+static uint8_t offer_chosen_at;	// ... and the depth of that Add to zone: another one left under a newer offer's isn't it
 
 static bool offer_get(void)
 {
@@ -2025,6 +2026,7 @@ static void offer_select(uint16_t i, bool hold)
 		else if (offer.channel) {
 			offer_chosen = offer_read;
 			ui_push(SCR_OFFER_ZONE, 0);	// which zone it joins
+			offer_chosen_at = ui_depth();
 		}
 		else
 			offer_import(offer_read, 0);
@@ -2162,8 +2164,10 @@ static void offer_zone_select(uint16_t i, bool hold)
 	(void)hold;
 	if (!offer_get())
 		return;
-	if (offer.serial != offer_chosen) {
-		ui_pop();	// another offer came since Import: back to it, read before it is imported
+	if (offer.serial != offer_chosen || ui_depth() != offer_chosen_at) {
+		// Another offer came since Import, or this list was opened for an earlier one and a newer offer's Add to zone
+		// opened above it since: back to the offer, read before it is imported
+		ui_pop();
 		return;
 	}
 	offer_import(offer_chosen, i);

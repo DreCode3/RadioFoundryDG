@@ -1062,6 +1062,25 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("hints:off knob:3 wait:5000 zoneoffer:9991234,c ctx " + read + "knob:5 1 expect:depth=2 "
                                 "ok expect:zs_imports=0 wait:3500 ok expect:zs_imports=1", geometry)
 
+    def test_add_to_zone_takes_only_its_own_offer(self):
+        # Add to zone imports the offer whose Import opened it, from that list only: channel A's list (Simplex focused)
+        # left under channel B's offer and B's own Add to zone, both backed out of, doesn't import B into A's
+        # selection. OK there goes back to the offer, B is read, and B's own list imports it. Every class, both looks,
+        # five languages
+        sims = (("en", SIM), ("es", SIM), ("it", SIM.with_name("uiSimIt")), ("fr", SIM.with_name("uiSimFr")),
+                ("zh", SIM_ZH))
+        original = "ok 8 1 row:Theme ok row:Original ok long:back "
+        panels = ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels", "320x240iR10-panels", "240x320i10x5")
+        cases = [(g, "") for g in panels] + [(g, original) for g in panels] + \
+            [(g, "") for g in ("128x64", "160x120i5", "160x128", "220x176", "320x240", "240x320")]
+        for lang, binary in sims:
+            for geometry, look in cases:
+                with self.subTest(lang=lang, geometry=geometry, look=look and "original"):
+                    self.run_sim(binary, lang, geometry, look + "zoneoffer:9991234,c ctx rows 1 down zoneexpire "
+                                 "wait:1500 zoneoffer:9995678,c ctx rows 1 back back expect:depth=2 ok "
+                                 "expect:zs_imports=0 expect:depth=1 expect:zs_pending=2 rows 1 expect:depth=2 ok "
+                                 "expect:zs_imports=1")
+
     def test_two_line_toast_covers_like_a_banner(self):
         # A toast too long for one line takes a second above it, over the screen's last line: a confirmation's page or
         # rows drawn under it aren't seen, as under a banner or the volume bar. The 128 x 64 original look with the M
