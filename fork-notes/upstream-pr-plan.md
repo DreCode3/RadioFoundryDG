@@ -369,7 +369,7 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `80eef517` | Add to zone's first frame after a queued Down (`uiPrototypeTest.py`): with `40deafc3`, its panels case in 8 | 7, 8 |
 | `aba64a7b` | `expect:joined` and the narrow original look's Chinese ending checked whole: with `fcccb3c1` | 8 |
 | `b694e36c` | task-flows.md: where a confirmation's text pages and which test runs it: with `9398f43b` | 8 |
-| `03954118`, `7b794a1b` | `ui_overlay_top` marks the frame (`ui_overlay_drawn`), a one-byte focus clear, one measure in `panels_bottom`, `covered()` without the volume screen's test: re-cut into `1bf56108`, `1b006126`, `a3b4239d` and `7fd6188e` (no behavior of their own; the GD-88 maximal build's 48 B) | 7, 8 |
+| `03954118`, `7b794a1b` | `ui_overlay_top` marks the frame (`ui_overlay_drawn`), a one-byte focus clear, one measure in `panels_bottom`, `covered()` without the volume screen's test: re-cut into `1bf56108`, `1b006126`, `a3b4239d` and `7fd6188e` (the GD-88 maximal build's 48 B). Nearly no behavior of their own: since a banner's frame is marked too, after Back hides a waiting banner a pick key in the same burst waits one frame, the safe direction, deciding nothing (Fable round 3, note 2) | 7, 8 |
 | `77ef7e8d` | The DM-1701's clean overflow (544 B) in its `FONT_AA` note: with `cfa6fef1` | 8 |
 
 ## Side PRs that came up

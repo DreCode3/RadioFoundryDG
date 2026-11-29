@@ -251,6 +251,7 @@ Reported, not fixed here (each for a separate PR):
 | Word wrap counts the space after a word against the line's width, so a word that ends exactly at the line's end moves to the next line. Panels works around it where a reason would otherwise be cut; the shared function, and so the original look's wrapping, is unchanged | `ui_screens.c` (`ui_wrap_line`) |
 | The original look's dual watch lines and the "Can't transmit" headline aren't fitted to the screen, so Spanish, Italian and French run off it on 160 x 128 and 240 x 320 (L-02, N-03; panels fits its own) | `ui_screens.c` |
 | The GPS status page's satellite count runs off the original look's 160 x 128 and 160 x 120 screens in Chinese (L-05) | `ui_gps.c` |
+| The French Factory reset question reads only "Réinit. usine ?" on every display: it doesn't say the reset can't be undone, which the English and the other catalogs say. For the native-speaker review | `core/ui/lang/fr.po` (`RESET_ASK`) |
 | Add to zone stores the zone's index: a zone deleted by another task between the list's draw and OK shifts the index, so the channel can join the zone below it (which offer is imported is fixed above; this is which zone) | `ui_svc_zone.c` |
 
 ## Radios and display sizes

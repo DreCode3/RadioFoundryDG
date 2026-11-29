@@ -804,7 +804,9 @@ resources spent on diminishing returns):
      costs (with revision intervals; DM-1701's clean overflow 544 B) and the nested-picker row (R6-06..R6-08, R6-10,
      R4-07, P-05: `b694e36c`, `748610df`, `77ef7e8d`); the PR plan places every commit (R6-09, `4bed2765`). The GD-88's
      maximal build went 28 B over with these; `ui_overlay_top` marking every overlay, a one-byte focus clear, a measure
-     kept in `panels_bottom` and `covered()` without the volume screen's test bring it back: 48 B free. Host suite exit 0
+     kept in `panels_bottom` and `covered()` without the volume screen's test bring it back: 48 B free. (`03954118` isn't
+     quite behavior-neutral: a banner's frame is marked too, so after Back hides a waiting banner a pick key in the same
+     burst waits one frame, the safe direction, deciding nothing; Fable round 3, note 2.) Host suite exit 0
      (91 prototype tests), `uiSim --layout` 0 problems, 271 ellipses, gallery unchanged, `cc.sh` 162 differ and 0 of
      2,939 from `5f89c26f`; GD-88 804,900 B, ui 204 free; MD-380 316, MD-9600 96; 59, 59, 80 unresolved; `ci.sh --quick
      --steps firmware` on GD-88, DM-1701 (maximal 5,472 B free), MD-UV380 (4,208 B) passed; i18n, doc links, generic
