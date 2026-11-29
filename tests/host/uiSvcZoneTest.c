@@ -2,7 +2,8 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // The UI's calls for a waiting zone offer (core/ui/ui_svc_zone.c) against a stand-in for the zone share service: the
 // serial the UI compares before it acts (ui_svc_zone_offer_serial) is the waiting offer's and 0 with none, the same
-// one ui_svc_zone_offer reads; Reject frees only the offer named; a channel read and the import refuse another serial.
+// one ui_svc_zone_offer reads; Reject frees only the offer named; a channel read and the import refuse another serial;
+// a channel offer goes into the zone the UI passed.
 // The record itself, the import and the storage job have their own tests (zoneShareTest, zoneImportTest, storageTest)
 #include <stdio.h>
 #include <string.h>
@@ -79,9 +80,11 @@ zone_import_status_t zone_import_zone(const uint8_t *data, int length, uint32_t 
 	memset(r, 0, sizeof *r);
 	return ZI_OK;
 }
+static int channel_into = -1;	// the zone a channel import was given
 zone_import_status_t zone_import_channel(const uint8_t *data, int length, uint16_t zone, zone_import_result_t *r)
 {
-	(void)data; (void)length; (void)zone;
+	(void)data; (void)length;
+	channel_into = zone;
 	memset(r, 0, sizeof *r);
 	return ZI_OK;
 }
@@ -158,6 +161,18 @@ int main(void)
 	job_fn(NULL);
 	CHECK(events == 2 && last_ev.ok && zs.taken == 9);
 	CHECK(ui_svc_zone_offer_serial() == 0);
+
+	// A channel offer imports into the zone the UI passed (Add to zone's pick), each of three
+	for (uint16_t z = 0; z < 3; z++) {
+		zs.pending = true;
+		zs.serial = 10u + z;
+		zs.record[7] = ZS_FLAG_CHANNEL;
+		channel_into = -1;
+		CHECK(ui_svc_zone_offer_import(10u + z, z));
+		job_fn(NULL);
+		CHECK(last_ev.ok && channel_into == z);
+	}
+	zs.record[7] = 0;
 
 	printf("# uiSvcZoneTest %s (%d checks, %d failures)\n", fails ? "FAILED" : "PASSED", checks, fails);
 	return fails != 0;
