@@ -1439,7 +1439,10 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	const font_t *f1 = f, *f2 = L->small, *ft2 = NULL;	// ft2: the second line's text in another font than f2
 	const char *text = NULL, *text2 = NULL;
 	color_t c = ui_col.warn, c2 = ui_col.dim;
-	char buf[72], buf2[48];
+	// buf2: 64 bytes, as the lists' wrapped lines. A reason wraps into it in both layouts, and with another size
+	// the link-time build stops sharing its one copy of ui_wrap_line with the lists: 8 bytes more on the UI
+	// task's deepest path (ui_list_body_fits; make BOARD=<a link-time build> stack-check)
+	char buf[72], buf2[64];
 	sbuf_t b, b2;
 #if CONFIG_AIR
 	ui_air_call_t air;

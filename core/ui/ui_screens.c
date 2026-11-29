@@ -2532,18 +2532,14 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 		if (home_end_cut) {
 			// One line in the panels theme's frame (its compact layout): a reason too wide for it starts on
 			// the details row, which gives way to it (home_deny_wrap), and what two lines don't hold is cut at
-			// its end, never in its middle. 64 bytes as the lists' wrapped lines: the link-time build keeps
-			// its one copy of ui_wrap_line for them (make stack-check: 8 bytes on the UI task's deepest path)
-			const char *why = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
-			if (home_deny_wrap) {
-				char line[64];
-				why = ui_wrap_line(sm, why, w, line, sizeof line);
-				gfx_text(sm, 0, L->chips_y, line, ui_col.warn);
-			}
-			if (why != NULL) {
-				ui_fit_end(sm, why, w, fit, sizeof fit);
-				gfx_text(sm, 0, y, fit, ui_col.warn);
-			}
+			// its end, never in its middle
+			char lines[2][64];
+			int n = wrap_lines(sm, ui_deny_text(v, v->tx_deny, buf, sizeof buf), w, home_deny_wrap ? 2 : 1, lines,
+				true);
+			if (n == 2)
+				gfx_text(sm, 0, L->chips_y, lines[0], ui_col.warn);
+			if (n > 0)
+				gfx_text(sm, 0, y, lines[n - 1], ui_col.warn);
 			break;
 		}
 #endif
