@@ -718,6 +718,37 @@ resources spent on diminishing returns):
        choice row were actually drawn; ordinary lists keep their behavior.
      - The checks: Claude's check plus the adversarial Fable verification with remediation until both agree, then one
        more Codex check, then the full CI.
+   - R5 fix round (`b2bcbaf6`..`cfa6fef1`, docs `6eae51b7` and this entry): the refused PTT's wrap only on the 160 px
+     classes, 210 x 176 as before the wrap (R5-02, `b2bcbaf6`); a full-layout refusal too wide for 8x16 wraps on the
+     tall displays, so 220 x 310 keeps French "pas de TX" (R5-03, `15a9c451`, d1f49706 before a message fix); a wrapped
+     reason keeps a word ending at the line's end where the rest wouldn't fit, so "Encrypted channels" / "can't send
+     text" and "Canale ripetitore:" / "PTT off" fit two lines and only Italian's generic refusal is cut (R5-07,
+     `9c877485`); the longest offer's last word compared whole, Latin-1 for French (R5-04, `b95a8f40`); the flows check
+     `dlfocus` on every choice and on the one acted on (R5-01, `014d070c`; the No-highlighted mutant fails 171 flows);
+     the original look reads a cut warning on the reader's pages after its first frame (`CF_PREVIEW`), and an offer's
+     approval is its own serial's in both looks (C, `fcccb3c1`); pages scroll no further than the first line not drawn
+     uncovered and a deciding screen picks only a row drawn uncovered, both looks (B, `efbb13b7`; R5-01's queued case in
+     `uiFlowTest`); `uiFlowTest`'s base-compatible longest-offer flow for the side PR and the PR plan (R5-05, `666306e4`,
+     `32d162dc`); the post's equivalent mutant, longest-offer wording and "Upstream issues found and fixed" (R5-06, D,
+     `6eae51b7`); the entry measure dropped (`7d7121bf`, -164 B) and the DM-1701's maximal build without `FONT_AA` as
+     the MD-UV380's (`cfa6fef1`: it overflowed by 588 B; 5,568 B free now; for the owner to confirm). Every code change
+     has a test that fails without it. Original-look frames: every first frame as before (gallery unchanged); only the
+     frame after OK or a digit on a cut confirmation changes, to the text's page (Factory reset 128 x 64 en, es, it;
+     another firmware's codeplug 128 x 64 and 160 x 120, and 158 x 127 switched in Chinese; a zone offer 128 x 64 and
+     160 x 120, and in English and Chinese 160 x 128 and the 160 px classes switched; the longest offer on those in every
+     language), and
+     `expect:layout=0` holds on each confirmation frame of the eleven classes in the original look in five languages.
+     Panels frames: 210 x 176's Italian and Spanish generic refusal back to one line; 12 refusals on 220 x 310 now whole;
+     two refusals on both 160 px classes. `cc.sh` against `rf-base-step8`: 162 differ, 0 of 2,939 differ from
+     `030d0135`; gallery unchanged. Sizes against `030d0135` (default images): DM-1701 711,176 -> 712,252 B, MD-9600
+     689,364 -> 690,772, DM-1801 Pro 742,828 -> 744,408 (the reader in the original look: `draw_text_page` with its end
+     hint, `confirm_new`, `confirm_fit`, `list_draw_body` out of line, `row_shown`; 23 to 40 B RAM); GD-88 804,376 B, ui
+     1,664 deepest, 204 free; MD-380 623,556 B, ui 1,548, 308 free; 59 unresolved on both; MD-9600 ui 88 free as at
+     `030d0135` (80 unresolved, unchanged). Host suite (host-cc, -j16) exit 0, no warnings; `uiSim` 0 warnings;
+     `uiPrototypeTest.py` passes (83 tests); `uiSim --layout` 0 problems (English, 17,056 screens); 271 ellipses;
+     `ci.sh --quick --steps firmware` (default and maximal, stack checks) passed on the MD-9600, DM-1801 Pro, GD-88,
+     MD-380 and MD-UV380 at `efbb13b7`, the DM-1701's maximal build failing there, and on the DM-1701 and MD-UV380
+     again at `cfa6fef1`; i18n, doc links, generic check, keys, license grep and reuse lint clean.
 
 ## Planned, not now
 

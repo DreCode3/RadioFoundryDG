@@ -286,6 +286,12 @@ default image draws no anti-aliased font): 5,816 B free. The cost is that the ma
 on that board; the MD-380, DB25-D, DM-32UV and GD-88 builds still do. (Margins at `e5104c5e`; the dual watch work
 added about 70 B to those two boards' images since.)
 
+The confirmation reader in the original look, which fixes upstream's own consent gaps (below), is shared code: against
+`030d0135` it adds 1,076 B to the DM-1701's default image, 1,408 B to the MD-9600's and 1,580 B to the DM-1801 Pro's
+(23 to 40 B of RAM), none of it panels code, and 404 B and 304 B to the GD-88 and MD-380. The DM-1701's maximal build
+then overflowed by 588 B, so it leaves `FONT_AA` out as the MD-UV380's does (only panels draws those fonts, and panels
+doesn't fit that display): 5,568 B free.
+
 ## Dependency on `feature/gd88_bringup`
 
 My branch sits on your `feature/gd88_bringup` (`c13059ce`) plus upstream `main` merges (5 commits behind `main` today).
@@ -332,6 +338,8 @@ Each one topic, each with its host tests, its gallery PNGs before and after, and
    review load you want? Their night pages draw the Night palette, but the light and high-contrast pages repeat the Day
    frame, since panels has no such palettes: skip those pages in panels classes?
 10. On small screens the focused list row slides a long label sideways (never on Home). Acceptable under P5?
+11. The confirmation reader now also fixes consent gaps in the original look (Upstream issues found and fixed). Would
+    you take it as a fix PR onto `main` ahead of the theme series, or with the compact layout as planned?
 
 ## Images
 
