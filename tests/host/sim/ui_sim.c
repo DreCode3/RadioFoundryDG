@@ -2031,6 +2031,7 @@ static struct {
 	unsigned gone_after;		// zonegone:<n>: the reads left before the offer goes (0: none planned)
 	bool sent_one;			// the last send: one channel, from this zone and position
 	uint16_t sent_zone, sent_pos;
+	uint16_t into;			// the zone the last import was asked to add to (expect:zs_into; 65535: none since the offer)
 } zs_sim;
 static const struct { const char *name; uint32_t hz; bool dmr; bool in_band; bool unavailable; } zs_chans[] = {
 	{ "Club rpt", 146760000, false, true, false }, { "Club DMR", 442375000, true, true, false },
@@ -2105,11 +2106,11 @@ void ui_svc_zone_offer_reject(uint32_t which)
 }
 bool ui_svc_zone_offer_import(uint32_t which, uint16_t zone)
 {
-	(void)zone;
 	if (!zs_sim.pending || which != zs_sim.serial)
 		return false;
 	zs_sim.pending = false;
 	zs_sim.imports++;
+	zs_sim.into = zone;
 	ui_event_t ev;
 	memset(&ev, 0, sizeof ev);
 	ev.kind = UI_EV_ZONE_IMPORTED;
@@ -3668,6 +3669,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "zs_zone") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_zone);
 	else if (strcmp(key, "zs_pos") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_pos);
 	else if (strcmp(key, "zs_imports") == 0) snprintf(got, sizeof got, "%u", zs_sim.imports);
+	else if (strcmp(key, "zs_into") == 0) snprintf(got, sizeof got, "%u", zs_sim.into);	// the zone index imported into
 	else if (strcmp(key, "zs_pending") == 0) snprintf(got, sizeof got, "%u", zs_sim.pending ? zs_sim.serial : 0u);
 	else if (strcmp(key, "zs_reads") == 0) snprintf(got, sizeof got, "%u", zs_sim.reads);
 	else if (strcmp(key, "zs_extra") == 0)
@@ -4442,6 +4444,7 @@ static bool run_token(char *t, char *err, size_t len)
 		zs_sim.longest = strstr(arg, ",long") != NULL;
 		zs_sim.src = (uint32_t)atoi(arg);
 		zs_sim.serial++;
+		zs_sim.into = 65535;
 		ev.kind = UI_EV_ZONE_OFFER;
 		ev.id = zs_sim.src;
 		ev.index = zs_sim.channel;

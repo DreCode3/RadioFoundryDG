@@ -1109,10 +1109,10 @@ class PrototypeTest(unittest.TestCase):
                                 "expect:zs_imports=1", geometry)
 
     def test_add_to_zone_takes_only_its_own_offer(self):
-        # Add to zone imports the offer whose Import opened it, from that list only: channel A's list (Simplex focused)
-        # left under channel B's offer and B's own Add to zone, both backed out of, doesn't import B into A's
-        # selection. OK there goes back to the offer, B is read, and B's own list imports it. Every class, both looks,
-        # five languages
+        # Add to zone imports the offer whose Import opened it, from that list only, into the zone picked there:
+        # channel A's list (Simplex, zone 1, focused) left under channel B's offer and B's own Add to zone, both backed
+        # out of, doesn't import B into A's selection. OK there goes back to the offer, B is read, and B's own list
+        # imports it into the zone picked in it (Hotspots, zone 2), never A's. Every class, both looks, five languages
         sims = (("en", SIM), ("es", SIM), ("it", SIM.with_name("uiSimIt")), ("fr", SIM.with_name("uiSimFr")),
                 ("zh", SIM_ZH))
         original = "ok 8 1 row:Theme ok row:Original ok long:back "
@@ -1124,8 +1124,12 @@ class PrototypeTest(unittest.TestCase):
                 with self.subTest(lang=lang, geometry=geometry, look=look and "original"):
                     self.run_sim(binary, lang, geometry, look + "zoneoffer:9991234,c ctx rows 1 down zoneexpire "
                                  "wait:1500 zoneoffer:9995678,c ctx rows 1 back back expect:depth=2 ok "
-                                 "expect:zs_imports=0 expect:depth=1 expect:zs_pending=2 rows 1 expect:depth=2 ok "
-                                 "expect:zs_imports=1")
+                                 "expect:zs_imports=0 expect:depth=1 expect:zs_pending=2 rows 1 expect:depth=2 down "
+                                 "down ok expect:zs_imports=1 expect:zs_into=2")
+                    # One offer: the zone picked, the first or the one Down reached
+                    self.run_sim(binary, lang, geometry, look + "zoneoffer:9991234,c ctx rows 1 ok expect:zs_into=0")
+                    self.run_sim(binary, lang, geometry, look + "zoneoffer:9991234,c ctx rows 1 down ok "
+                                 "expect:zs_into=1")
 
     def test_focus_label_is_empty_on_a_confirmation_text_page(self):
         # The debug link's rendered focus (ui.focus_label) follows the frame: Preview focused on the cut original
