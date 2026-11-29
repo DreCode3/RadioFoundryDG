@@ -556,13 +556,16 @@ class PrototypeTest(unittest.TestCase):
         sims = (("en", SIM), ("es", SIM), ("it", SIM.with_name("uiSimIt")), ("fr", SIM.with_name("uiSimFr")),
                 ("zh", SIM_ZH))
         heads = {"en": "Can't_transmit", "es": "No_se_puede_transmitir", "it": "Non_puoi_trasmettere"}
+        # The one text cut there: Italian's repair hint "Scegli un canale utente per parlare" (280 px) on 220 x 310's
+        # hint row, at its end (it was cut in its middle before, which cuts=0 didn't count)
+        cut = {("it", "240x320i10x5"): 1}
         for lang, binary in sims:
             for geometry in ("240x320i10x5", "320x240iR10-panels", "220x176iR10-panels", "160x128-panels",
                              "160x128iL2T1-panels"):
                 with self.subTest(lang=lang, geometry=geometry):
                     script = "sfrrpt pttdown expect:txdeny=sfrrpt expect:layout=0"
                     if geometry in ("240x320i10x5", "320x240iR10-panels"):
-                        script += " expect:cuts=0"
+                        script += " expect:cuts=%d expect:midcuts=0" % cut.get((lang, geometry), 0)
                         if lang in heads:
                             script += " expect:shows=" + heads[lang]
                     self.run_sim(binary, lang, geometry, script)
