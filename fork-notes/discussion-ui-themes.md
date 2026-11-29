@@ -218,7 +218,9 @@ Left open:
 ## Upstream issues found and fixed
 
 The review rounds also found problems in upstream's own code, older than the GUI work. Fixed on the branch (each with
-a host test that fails without it):
+a host test that fails without it). Where guards overlap (`40deafc3`, `f9c7a60d`), some single lines are individually
+redundant: another guard stops the same key, so removing one alone still passes. The layered guards are tested
+together:
 
 | Issue | Where | Fixed in |
 |---|---|---|
@@ -272,8 +274,8 @@ Image sizes at `bdb27553`, rebuilt natively (default builds; "panels off" is `CO
 | MD-UV380 | 712,356 | not built | 0 B of panels code |
 
 Dual watch's call list in panels added about 690 B to each panels radio (632 B on the MD-380) and no code to the
-others; its short form "A and B receiving" adds about 20 B of text per language to every radio's language tables. Every radio has room left in its default image: the least is about 25 KB, on the DM-1701 and MD-UV380 (CI
-at `e5104c5e`).
+others; its short form "A and B receiving" adds about 20 B of text per language to every radio's language tables. Every radio has room left in its default image: the least is 23,744 B on the MD-UV380, then about 25 KB
+on the DM-1701 (at `5f89c26f`).
 
 On the radios without panels, what the branch adds over upstream `main` is shared behavior only. Measured on the
 DM-1701 and MD-UV380 maximal builds (LTO, at `fa8e74cd`): about +7.6 KB, of which 2.6 KB is the bring-up branch and the
@@ -281,16 +283,18 @@ rest the menu tree, settings rows, text alternates, fit helpers and translations
 changes then recovered space without changing a frame: language tables with an offset every 16 strings (448 B),
 20-byte Settings rows (400 B), and LTO for the third-party code in those two boards' maximal builds (about 3.7 KB).
 Default images came out 384 to 720 B smaller than before them. That was enough for the DM-1701 (1,016 B free in its
-maximal build) but left the MD-UV380's 272 B short, so its maximal build also leaves `FONT_AA` out (6,080 B; its
-default image draws no anti-aliased font): 5,816 B free. The cost is that the maximal build no longer covers `FONT_AA`
-on that board; the MD-380, DB25-D, DM-32UV and GD-88 builds still do. (Margins at `e5104c5e`; the dual watch work
-added about 70 B to those two boards' images since.)
+maximal build) but left the MD-UV380's 272 B short, so its maximal build also leaves `FONT_AA` out (6,080 B): 5,816 B
+free at `e5104c5e`, 4,368 B now, after the dual watch work and the reader below. That board has no
+`FONT_AA_THEME_ONLY`, so with `FONT_AA` its original look itself would draw the anti-aliased fonts. The cost is that
+the maximal build no longer covers `FONT_AA` on that board; the MD-380, DB25-D, DM-32UV and GD-88 builds still do.
 
-The confirmation reader in the original look, which fixes upstream's own consent gaps (below), is shared code: against
+The confirmation reader in the original look, which fixes upstream's own consent gaps (above), is shared code: against
 `030d0135` it adds 1,076 B to the DM-1701's default image, 1,408 B to the MD-9600's and 1,580 B to the DM-1801 Pro's
 (23 to 40 B of RAM), none of it panels code, and 404 B and 304 B to the GD-88 and MD-380. The DM-1701's maximal build
-then overflowed by 588 B, so it leaves `FONT_AA` out as the MD-UV380's does (only panels draws those fonts, and panels
-doesn't fit that display): 5,568 B free.
+then overflowed by 588 B, so it leaves `FONT_AA` out as the MD-UV380's does: 5,568 B free, and 4,368 B on the
+MD-UV380. Neither board has `FONT_AA_THEME_ONLY`, so with `FONT_AA` their original look itself would draw the
+anti-aliased fonts; their maximal builds no longer cover that option, and the other color boards still build the font
+code.
 
 ## Dependency on `feature/gd88_bringup`
 
