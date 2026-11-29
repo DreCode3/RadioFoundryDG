@@ -343,7 +343,7 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `065f05b4` | Panels' short forms for the repeater and hotspot refusals on the compact line (`ui_deny_short`, two panels keys with their translations, `pttrefuse:<n>`): with `bda1473d`'s reason keys; superseded by the next row: re-cut without the two keys | 8 |
 | `fa1812ba`, `7bf10936` | On the compact layout a refused PTT's reason wraps onto two lines (`panels_why_line` in both layouts, `home_deny_wrap` in the reference body; the short forms of `065f05b4` removed); `pttrefuse:<n>` and its test | 8 |
 | `b2bcbaf6` | The refused PTT's wrap only on the 160 px classes (`UI_DENY_WRAP_W`): with `fa1812ba` | 8 |
-| `d1f49706` | A full-layout refusal too wide for 8x16 wraps (`ui_screens.c` under `CONFIG_UI_THEME_PANELS`, tall displays); `uiSimFr` with P25 trunking for its test: with `e85f66c6` | 8 |
+| `15a9c451` | A full-layout refusal too wide for 8x16 wraps (`ui_screens.c` under `CONFIG_UI_THEME_PANELS`, tall displays); `uiSimFr` with P25 trunking for its test: with `e85f66c6` | 8 |
 | `9c877485` | A wrapped reason keeps a word that ends at the line's end (`panels_why_line`): with `fa1812ba` | 8 |
 | `b95a8f40` | The longest offer's last word compared whole: with `test_longest_offer_text_is_whole` | 8 |
 | `014d070c` | The confirmation flows check the focus as drawn (`dlfocus`), on the choice acted on too: with `fe7e79d9` | 8 |

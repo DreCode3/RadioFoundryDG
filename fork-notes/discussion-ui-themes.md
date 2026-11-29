@@ -119,7 +119,7 @@ against the code it replaced.
 | Panels theme | Done: full layout (310 x 240 and 220 x 310), compact layout (158 x 127 to 210 x 176), 23 icons drawn from first principles by a generator script, Day and Night. Dual watch's calls heard under the panes as many as fit (2 on 310 x 240; 3 in Commercial and 2 in Amateur on 220 x 310; 2 on 210 x 176; 1 on 160 px), drawn by the shared dual watch code, and Commercial names a caller coming in |
 | Gallery | Five classes in panels, 189 screens each: `320x240iR10-panels` (the GD-88 look as the radio draws it; before the dual watch change, each of its frames with a counterpart in my frozen reference renders, 165 of 189, was pixel-identical to it), `240x320i10x5` (220 x 310) and the compact `160x128-panels`, `160x128iL2T1-panels` (158 x 127) and `220x176iR10-panels`. Their night pages draw the Night palette |
 | Text that fits | Text alternates (`{long|short}`) for narrow screens, whole-word short forms in English, Spanish, Italian, French and Chinese, never a font under 8x16 in panels |
-| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly, then that every choice is drawn and focused in its turn; the crash report's start-up question runs only in the look a class starts in) |
+| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly, then that every choice is drawn and focused in its turn; the crash report's start-up question runs only in the look a class starts in; the original look's confirmations whose text is cut, with their first frame and pages, on its own classes, 128 x 64 included; a choice reached by queued keys) |
 | CI | `tools/ci.sh` on every board at `e5104c5e` (Nov 27): all 802 firmware configurations built with zero warnings. The board registry check failed on a comment that named radios; `cee9bbcd` fixed it, and the checks step re-run at `43ffb323` passed. After the dual watch work, ci.sh for the four panels boards (GD-88, DM-32UV, MD-380, DB25-D) at `5ee4d927`: 360 configurations and the checks, passed. The fork's pixel-baseline scripts (not in upstream) compared 2,939 rendered frames with 0 unintended changes; upstream's equivalent is the gallery diff and `uiSim --layout` |
 | Not done | HIL and on-air checks of the new UI; native-speaker review of the French, Italian, Spanish and Chinese wording |
 
@@ -190,8 +190,19 @@ outcome (Factory reset included).
   zone list take a key only once they were drawn with nothing over them (the original look's frames are unchanged:
   this is about keys, not pixels); panels decides page or choices each time it draws a confirmation; and that refusal
   fits. It also found the tests weaker than claimed in five places (the exact-count flows passed with only the first
-  choice drawn): each now has a test that fails for that wrong version, and an offer's longest text (143 bytes in
-  Spanish) is checked whole in every language.
+  choice drawn). Four now have a test that fails for that wrong version. The fifth, reading the offer's serial when
+  its screen opens instead of when it is drawn, behaves exactly as the shipped code: the first-frame rule stops any key
+  before it could matter, so no test can tell the two apart, and it stays an equivalent change, not a fixed one. An
+  offer's longest text (143 bytes in Spanish) is checked to reach the screen to its last word, compared whole, in five
+  languages on the five panels classes; the narrow original classes have the same check since the round below.
+- **A fifth check** at `030d0135` found the round's fixes mostly sound and the exact-count flows checking the
+  focus kept, not the focus drawn (a reset screen that highlighted No and executed Yes passed). It also found three
+  consent gaps older than this work, in upstream's own code (next section): the original look acts on a confirmation
+  whose warning is cut ("This can't be undone" on a 128 x 64 Factory reset) and on a replacement offer read under its
+  own banner, and keys queued faster than the frames can pick a choice never drawn or skip a page of the text. All
+  three are fixed in both looks. The refused PTT's two-line reason now stays on the 160 px classes as decided (210 x
+  176 keeps its one line), a P25 system's French refusal keeps its last words on 220 x 310, two reasons cut at their
+  end fit two lines with a better break, and the flows check the focus as drawn, on the choice acted on too.
 - **The docs and this post.** "3x3 Menu" now says what is shared (the numbered order) and what panels draws (the grid);
   the switch-off cost names the language-table bytes; the proposed PR series gives the key function that lets a Home
   key open Quick settings its own PR, before the menu tree that uses it; and the Chinese settings page, the compact
@@ -200,10 +211,35 @@ outcome (Factory reset included).
 
 Left open:
 
-- Two findings are pre-existing in upstream `main`, and each goes to a separate PR: the layout check undercounts the
-  width of mixed Chinese and Latin text, so it can pass a clipped glyph, and the call age's French word order
-  comes out backwards in the call history.
+- Findings that are pre-existing in upstream `main` and not fixed here are listed as reported under "Upstream issues
+  found and fixed" below, each for a separate PR.
 - The French, Italian, Spanish and Chinese wording, the short forms included, still needs a native speaker's review.
+
+## Upstream issues found and fixed
+
+The review rounds also found problems in upstream's own code, older than the GUI work. Fixed on the branch (each with
+a host test that fails without it):
+
+| Issue | Where | Fixed in |
+|---|---|---|
+| A confirmation whose text doesn't fit above its choices lets them act with the consequence never shown: Factory reset on a 128 x 64 screen hides "This can't be undone", and a long zone offer is cut on the narrow screens (25 of 55 language and screen runs). The original look now keeps its first frame and shows the whole text on a page before the choices take a key | `ui_app.c` (the list screen's keys), `ui_draw_list` | `fcccb3c1` |
+| A replacement zone offer read under its own banner can be imported or rejected by Back and a queued 1 or 3, its choices never seen uncovered | `ui_app.c`, `ui_menus.c` (`offer_select`) | `fcccb3c1` |
+| Keys queued faster than the frames pick a choice never drawn: two Downs and OK pick an unseen "Use anyway" (the next save then writes another firmware's codeplug without asking), and 3 rejects an offer whose Reject row was never on screen. Such a key now shows and focuses the row first | `ui_app.c` (`list_key`) | `efbb13b7` |
+| The crash report's question takes an OK queued before its first frame and sends the report | `ui_app.c` | `40deafc3` |
+| A second OK queued behind Import adds the channel to a zone whose list was never drawn (Add to zone writes the codeplug at once) | `ui_menus.c` (`offer_zone_screen`), `ui_app.c` | `40deafc3` |
+| Import and Reject act on the offer waiting when the key arrives, not the one the screen showed: a newer offer can be imported unread | `ui_menus.c` (`offer_select`, `offer_zone_select`) | `f9c7a60d` |
+| The offer's text is built in 128 bytes, so the longest offer (134 bytes in English, 143 in Spanish) loses its end ("system not set up") before it is drawn | `ui_menus.c` (`offer_body`) | `14e691ed` |
+
+Reported, not fixed here (each for a separate PR):
+
+| Issue | Where |
+|---|---|
+| The layout check undercounts the width of mixed Chinese and Latin text, so it can pass a clipped glyph (L-06) | `tests/host/sim/ui_sim.c` |
+| The call age's French word order comes out backwards ("5s il y a") wherever `sb_age` is used (L-10) | `core/ui/fmt.c` |
+| Word wrap counts the space after a word against the line's width, so a word that ends exactly at the line's end moves to the next line. Panels works around it where a reason would otherwise be cut; the shared function, and so the original look's wrapping, is unchanged | `ui_screens.c` (`ui_wrap_line`) |
+| The original look's dual watch lines and the "Can't transmit" headline aren't fitted to the screen, so Spanish, Italian and French run off it on 160 x 128 and 240 x 320 (L-02, N-03; panels fits its own) | `ui_screens.c` |
+| The GPS status page's satellite count runs off the original look's 160 x 128 and 160 x 120 screens in Chinese (L-05) | `ui_gps.c` |
+| Add to zone stores the zone's index: a zone deleted by another task between the list's draw and OK shifts the index, so the channel can join the zone below it | `ui_svc_zone.c` |
 
 ## Radios and display sizes
 
