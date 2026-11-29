@@ -188,15 +188,14 @@ static uint16_t rows_top;
 static uint8_t rows_n;
 
 // Whether something is drawn over the screen on top: a banner, a toast on two lines (its first over the screen's last
-// line: ui_overlay_drawn, of the last frame), or the knob's volume bar (off the volume screen, which shows the level
-// itself). A frame drawn so doesn't count as seen: a confirmation's page under it isn't read, and its rows can't be
-// picked from it
+// line: ui_overlay_drawn, of the last frame), or the knob's volume bar. A frame drawn so doesn't count as seen: a
+// confirmation's page under it isn't read, and its rows can't be picked from it
 static bool covered(void)
 {
 	if (ui_st.banner.kind != UI_BANNER_NONE || ui_overlay_drawn)
 		return true;
 #if CONFIG_VOLUME_BAR
-	return ui_st.volbar >= 0 && stack[sp].scr != SCR_VOLUME;
+	return ui_st.volbar >= 0;	// the volume screen draws no bar, and it decides nothing
 #else
 	return false;
 #endif
