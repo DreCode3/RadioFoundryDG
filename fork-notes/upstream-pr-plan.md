@@ -5,7 +5,7 @@
 
 How `feat/gd88-gui` splits into reviewable pull requests for `radiofoundry/radiofoundry`, after the Discussion post
 ([discussion-ui-themes.md](discussion-ui-themes.md)) has the maintainers' answers. Facts as of Nov 28, 2026 (branch
-at `bdb27553`; the review fixes placed up to the second round's); the design is in [gui-plan.md](gui-plan.md).
+at `bdb27553`; the review fixes placed through Codex's seventh round, Nov 29); the design is in [gui-plan.md](gui-plan.md).
 
 ## Rules that shape the split
 
@@ -78,7 +78,7 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 | 9a | `feat/md380-panels-theme` | `MD-380: the panels theme in Settings > Display > Theme` | 8 |
 | 9b | `feat/db25d-panels-theme` | `DB25-D PRO: the panels theme in Settings > Display > Theme` | 8 |
 | 9c | `feat/mduv380-panels-off` | `MD-UV380: the panels theme stays out of the default image` | 8 |
-| 9d | `feat/gd88-panels-theme` | `GD-88: the panels theme by default` | 4b, 8, `feature/gd88_bringup` |
+| 9d | `feat/gd88-panels-theme` | `GD-88: the panels theme by default` | 1, 4b, 8, `feature/gd88_bringup` |
 | 10 | `tools/ui-live-sim` (optional) | `Tools: the UI simulator in a browser` | 7 |
 
 PR 4b needs none of 1 to 4. It is numbered 4b so that the later numbers stay the ones the external review
@@ -88,12 +88,14 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
 
 ### 1. Build: maximal builds with LTO for the third-party code
 
-- **Scope:** `487576a5` (`MAXIMAL_VARS := LTO=1 LTO_3P=1` in `boards/dm1701/config.mk` and `boards/mduv380/config.mk`).
+- **Scope:** `487576a5` (`MAXIMAL_VARS := LTO=1 LTO_3P=1` in `boards/dm1701/config.mk` and `boards/mduv380/config.mk`),
+  and the `LTO=3p` mode with its rebuild fix (`68aec729`, `b932e550`; row below), which PR 9d's maximal build uses.
 - **Why:** 3,720 / 3,692 B in those maximal builds, no change to any default image.
 - **Not here:** the MD-UV380's `FONT_AA` skip (`e5104c5e`/`cee9bbcd`) moves to PR 9c. On upstream `main` that board has
   no panels theme and its maximal build fits with `FONT_AA`, so the skip's reason ("only panels would draw these") would
   be false and it would only drop `FONT_AA` from a maximal build that covers it today.
-- **Tests:** none (build configuration); `tools/ci.sh --board dm1701,mduv380 --steps firmware`, `make stack-check`.
+- **Tests:** none (build configuration); `tools/ci.sh --board dm1701,mduv380 --steps firmware`, `make stack-check`;
+  for `LTO=3p`, a full LTO build then `LTO=3p` in one build directory, and back, each matching a clean build.
 - **Gallery:** none. **Translations:** none.
 
 ### 2. i18n: an offset every 16 strings
@@ -276,7 +278,7 @@ original look as a numbered list.
 | 9a MD-380 | `boards/md380/config.mk`: panels on, original look by default (`CONFIG_UI_THEME_DEFAULT ?= 1`), `FONT_AA` with it and `FONT_AA_THEME_ONLY`, UI stack 548 words; `docs/user/23-radios.md`; part of `aeb73816` | MD-380 default and `no-UI_THEME_PANELS` builds, `make stack-check` (about 200 B free) | none (the class exists from PR 8) |
 | 9b DB25-D PRO | `boards/db25d/config.mk` as the MD-380's, `7e6aa89e`; `23-radios.md` | DB25-D builds (C-SKY), stack check | none |
 | 9c MD-UV380 | `boards/mduv380/config.mk`: panels off by default, `UI_THEME_PANELS` and `FONT_AA` in `MAXIMAL_SKIP` (`e5104c5e`/`cee9bbcd`: its default image draws no anti-aliased font; 6,080 B, without which the maximal build was 272 B short after PRs 1 to 3), the UI stack for a custom build that turns panels on; `23-radios.md`. The PR says the maximal build stops covering `FONT_AA` on this board (the MD-380, DB25-D, DM-32UV and GD-88 builds still do). If the maximal build overflows earlier in the series, this skip moves to the PR that overflows it, with that reason | MD-UV380 default and maximal | none |
-| 9d GD-88 | `boards/gd88/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)`: on where the panels theme fits, `f702fdae`), `23-radios.md`; `boards/gd88/board.c`'s right soft key as a Home key (`home_keys`, from `7fa07ae1`) and its key row, unless 4b carried them. Its look's gallery class (`320x240iR10-panels`) comes with PR 7; the plain `320x240` class stays its Original look | GD-88 default, maximal and switch-off builds, stack check | none |
+| 9d GD-88 | `boards/gd88/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)`: on where the panels theme fits, `f702fdae`; the maximal build's `LTO=3p` and `BACKLIGHT_TEST` skip, `47600c62`, `17125544`), `23-radios.md`; `boards/gd88/board.c`'s right soft key as a Home key (`home_keys`, from `7fa07ae1`) and its key row, unless 4b carried them. Its look's gallery class (`320x240iR10-panels`) comes with PR 7; the plain `320x240` class stays its Original look | GD-88 default, maximal and switch-off builds, stack check | none |
 
 Translations: none in 9a to 9c; 9d none.
 
@@ -289,7 +291,7 @@ Translations: none in 9a to 9c; 9d none.
 ### Where the review fixes go (`ae986483`..HEAD)
 
 The review rounds' commits (Codex at `59f54ac8`, its re-review and QA at `20a8bce1`, its final check at
-`d4fd26f3`, its narrow check at `ae990310`, its verifications at `030d0135` and `4b200bca`, and the Fable checks
+`d4fd26f3`, its narrow check at `ae990310`, its verifications at `030d0135`, `4b200bca` and `128909a6`, and the Fable checks
 between them) are re-cut with the PR whose code they fix. A commit that spans two PRs is split by file area as the rest of the re-cut is; its test goes with the
 code it checks. The `fork-notes:` commits stay fork-only.
 
@@ -366,11 +368,17 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `a3b4239d`, `bed42388` | A full-layout hint footer wraps to two lines (`panels_hint_row`, `panels_hint_two_lines`, Home's pane above both); `expect:onepaper`. `bed42388`'s expectation is replaced by `a3b4239d`'s: re-cut as one, after `b870fe42` | 7 |
 | `3f99ef47` | The full layout's least height makes room for a two-line footer (`ui_layout_regions` drops the zone line where the activity row would be left under a line; the shared function's condition is unchanged where the bottom row isn't raised) and the footer's lines from one left edge; `expect:sameleft`: with `a3b4239d` | 7 |
 | `eed6a909` | The simulator fails a script token it would cut (`copy_whole`), `queued:` 127 bytes, and the burst test checks its last key is pressed: the simulator part with the first PR that adds `queued:` (`816f3a49`), the burst checks with `efbb13b7` | 8 |
-| `80eef517` | Add to zone's first frame after a queued Down (`uiPrototypeTest.py`): with `40deafc3`, its panels case in 8 | 7, 8 |
+| `80eef517` | Add to zone's first frame after a queued Down (`uiPrototypeTest.py`). It checks `40deafc3`'s first-frame guard, but its script uses the simulator's `rows` and `queued:` tokens, which arrive with `816f3a49` and `37f8d381` in PR 8 (cut onto the upstream base, it stops at "unknown key rows"; Codex round 7, R7-06). So the whole test goes in 8, after that harness; in PR 7, `uiFlowTest`'s three flows test `40deafc3` | 8 |
 | `aba64a7b` | `expect:joined` and the narrow original look's Chinese ending checked whole: with `fcccb3c1` | 8 |
 | `b694e36c` | task-flows.md: where a confirmation's text pages and which test runs it: with `9398f43b` | 8 |
 | `03954118`, `7b794a1b` | `ui_overlay_top` marks the frame (`ui_overlay_drawn`), a one-byte focus clear, one measure in `panels_bottom`, `covered()` without the volume screen's test: re-cut into `1bf56108`, `1b006126`, `a3b4239d` and `7fd6188e` (the GD-88 maximal build's 48 B). Nearly no behavior of their own: since a banner's frame is marked too, after Back hides a waiting banner a pick key in the same burst waits one frame, the safe direction, deciding nothing (Fable round 3, note 2) | 7, 8 |
 | `77ef7e8d` | The DM-1701's clean overflow (544 B) in its `FONT_AA` note: with `cfa6fef1` | 8 |
+| `68aec729`, `b932e550` | `LTO=3p`, link-time optimization of the third-party code alone (the same build as `LTO=1 LTO_3P=1 LTO_EXCLUDE=$(APP_SRC)`; `Makefile`, build-config.md's LTO rows), then the flags stamp naming the `-fno-lto` sources, so a change of LTO mode rebuilds, and a rebuild for new flags removing the old call graphs (`.ci`) with the objects (Codex round 7, R7-02, R7-04). Build rules: no host test; the PR shows MD-380 full LTO then `LTO=3p` in one build directory (300 objects compiled, UI 224 B free as from clean) and GD-88 plain then `LTO=3p` (12 tasks, no duplicate rows) | 1 |
+| `47600c62`, `17125544` | The GD-88's maximal build: `MAXIMAL_VARS := LTO=3p` (776 B) and `MAXIMAL_SKIP += BACKLIGHT_TEST` (about 1.8 KB of headroom; it fits with the pages, 816 B free), after `68aec729`. If the bring-up branch is in `main` earlier and PR 7 or 8 overflows that build, they move to that PR | 9d |
+| `0efaf4a5`, `f5b7848f` | A choice acts only if nothing covers its screen as the key acts (`row_shown` also requires `!covered()`, both looks), and the volume bar covers until a frame without it is drawn (the volume painter marks `ui_overlay_drawn`; `capture:<ms>` in `ui_sim.c`): an upstream fix (Discussion, Upstream issues), after `efbb13b7`, `7fd6188e` and `1bf56108`. `test_choice_acts_only_when_uncovered` (10 subtests fail without `0efaf4a5`, 6 without `f5b7848f`); stack-checked on the GD-88, MD-380 and MD-9600 | 8 |
+| `cec6a813`, `3823ba10` | ui.md and the manual: a two-line notice is a cover, a row acts only uncovered, and a key pressed under a cover does nothing, so the user presses it again: with `0efaf4a5` | 8 |
+| `f80a4fd9`, `48778a93`, `8eb27970` | Add to zone imports into the zone picked (`expect:zs_into` in `ui_sim.c`, `uiPrototypeTest.py`), the service hands `zone_import_channel` that zone (`uiSvcZoneTest`, zones 0, 1 and 2), and zone-share.md on Add to zone opened twice for one offer (R7-03): with `7f1ba105`; `uiSvcZoneTest`'s part with `ed62414c` | 8 |
+| `b2704049` | task-flows.md and ui.md: a full-layout confirmation pages where its text doesn't fit, with the classes measured (R7-07), and ui.md's measure at the draw only (`7d7121bf`): with `b694e36c` | 8 |
 
 ## Side PRs that came up
 
