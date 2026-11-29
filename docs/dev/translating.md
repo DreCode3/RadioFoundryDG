@@ -65,6 +65,7 @@ going stale, and a translator who reads the key in a catalog knows what kind of 
 | `LABEL` | The name beside a value: a settings row, a field, a caption |
 | `VALUE` | A value shown for a setting or field |
 | `HINT` | The hint row: what the keys do |
+| `KEY` | A soft key's label: what OK or Back does on the screen, one or two words (`KEY_SELECT`, `KEY_KEEP_EDITING`) |
 | `TOAST` | A short message after a key press |
 | `BANNER` | A line of a banner (an event from outside) |
 | `BODY` | Running text on a page, or a piece of it |
@@ -152,6 +153,7 @@ msgstr "Retroiluminación"
 | Keep `{a\|b}` groups as groups, with the same number of choices | A text alternate: the radio shows the first choice that fits, longest first. Write each choice shorter than the one before |
 | Use only ASCII and Latin-1 letters (á é í ó ú ñ ü ç ß ...) and `… · → ° ⤒ ⤓` | The radio draws one byte a character; `--check` rejects anything else. A CJK catalog is the exception, and says so ([below](#chinese-and-other-cjk-languages)) |
 | Start every hint group that names the Back key with exactly your translation of `"Back"` | Hints keep the Back group at the right edge by matching that word: change it and every Back group must change with it |
+| Keep a hint's groups as the English has them, two spaces apart: as many groups, the OK key's starting with `OK`, the Back key's with your `"Back"` | A soft key bar that names OK's and Back's actions takes those two groups out of the hint and shows the rest; `--check` rejects a hint that merges or drops one |
 | Status strip words (IDLE, NO TX, SCAN, DUAL, ROAM) and chips (Lock, DMon, Priv) no longer than the English; keep the English when nothing fits | They sit in fixed slots of the status strip |
 | Don't translate the standard abbreviations the source leaves unmarked (TG, TS, CC, RX, TX, VFO, DMR, FM) | Radio operators know them; they aren't in the catalog |
 

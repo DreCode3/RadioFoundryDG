@@ -669,6 +669,55 @@ def check_translation(en, tr, where, wide=False):
     return errs
 
 
+def alt_level(text, level):
+    """A text's form at level (as gfx_text_alt: each {a|b|...} group gives its level-th choice, or its last)"""
+    out, i = [], 0
+    while i < len(text):
+        if text[i] == "{":
+            end = text.index("}", i)
+            choices = text[i + 1:end].split("|")
+            out.append(choices[min(level, len(choices) - 1)])
+            i = end + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def hint_keys(form, back):
+    """The soft keys a hint's form declares by its groups (two spaces apart): one starting with OK, which no catalog
+    translates, and one starting with the catalog's word for Back (HINT_BACK), as the panels theme reads them"""
+    groups = [g for g in re.split(r"  +", form.strip(" ")) if g]
+    ok = any(g == "OK" or g.startswith("OK ") for g in groups)
+    return ok, any(g.startswith(back) for g in groups)
+
+
+def check_hint_groups(key, en, tr, back, where):
+    """A translated hint keeps the English's OK group and Back group as groups of their own: the soft key bar takes them
+    out of the hint by structure, never by its words (docs/dev/translating.md)"""
+    if "  " not in en.strip(" ") and "HINT" not in key.split("_"):
+        return []
+    try:
+        alt_groups(en)
+        alt_groups(tr)
+    except ValueError:
+        return []	# check_translation reports it
+    levels = max([len(m.split("|")) for m in re.findall(r"\{([^}]*)\}", en)] or [1])
+    errs = []
+    groups = lambda form: len([g for g in re.split(r"  +", form.strip(" ")) if g])
+    for level in range(levels):
+        e, t = alt_level(en, level), alt_level(tr, level)
+        e_ok, e_back = hint_keys(e, "Back")
+        t_ok, t_back = hint_keys(t, back)
+        what = "OK group" if e_ok and not t_ok else "Back group" if e_back and not t_back else \
+            "groups" if (e_ok or e_back) and groups(e) != groups(t) else None
+        if what is not None:
+            errs.append("%s: %r: keep the English's %s, each a group of its own two spaces apart (OK's starting with "
+                        "OK, Back's with %r)" % (where, tr, what, back))
+            break
+    return errs
+
+
 def pending(rel, entries):
     """The strings still to do in a catalog: untranslated, or marked fuzzy (in doubt, not used). A pull request leaves
     none (docs/dev/translating.md)"""
@@ -1034,9 +1083,11 @@ def main():
                     _, old = read_po(path)
                     if old != entries:
                         errs.append("%s: out of date with the source: run tools/i18n.py --sync" % rel)
-                    for _, msgid, msgstr, fz in entries:
+                    back = next((s for k, _, s, f in entries if k == "HINT_BACK" and s and not f), "Back")
+                    for key, msgid, msgstr, fz in entries:
                         if msgstr and not fz:
                             errs += check_translation(msgid, msgstr, "%s: %r" % (rel, msgid), wide)
+                            errs += check_hint_groups(key, msgid, msgstr, back, "%s: %r" % (rel, msgid))
                     errs += check_switches(code)
                     if "--allow-pending" not in sys.argv:
                         errs += pending(rel, entries)
