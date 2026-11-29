@@ -838,6 +838,30 @@ resources spent on diminishing returns):
      from `5f89c26f`; GD-88 default 804,908 B, maximal 2,664 B free; ui 204 free, MD-380 316, MD-9600 96; 59, 59, 80
      unresolved; DM-1701 maximal 5,456 B and MD-UV380 4,192 B free; i18n, doc links, generic check, reuse lint clean.
 
+   - Codex verification at `128909a6` ([report](reports/codex-review/r7-findings.md)): not ready. R7-01 (blocker): a
+     volume bar held on the screen by a screen capture outlasted its timer, so OK reset the radio or 1 imported under
+     it. R7-02 (major): a build directory reused across a change of LTO mode linked the other mode's objects. R7-03 to
+     R7-09 minor or open: the same offer's Add to zone opened twice restarts the import (R7-03), a press under a cover
+     is dropped, which the prompt didn't ask for (R7-05), stale call graphs after a mode change (R7-04), five
+     product commits unplaced and `80eef517` ahead of its harness (R7-06), full-layout paging described too narrowly
+     (R7-07), the post's reader RAM, fixed-upstream list and the GD-88 backlight comment (R7-08), and the zone
+     assertion stopping before the storage job (R7-09). Claude's R7 prompt wrongly said a key pressed under a cover acts
+     once the cover goes; the decided and implemented behavior is that it is dropped (below).
+   - Decided Nov 29 (user): (a) a key pressed while a cover (a message banner, the volume bar, a notice on two lines)
+     is over a choice is dropped, not deferred, and the user presses again once the cover has gone; (b) R7-03, the
+     same-offer nested Add to zone restart, is accepted and documented, not fixed; (c) the zone list changing from the
+     computer while Add to zone's list is open goes on the post's "Reported, not fixed" list, not fixed.
+   - Done in `f5b7848f`..`a987e503`: the volume bar marks its frame as an overlay does, so it covers until
+     a frame without it is drawn (R7-01, `f5b7848f`; the simulator's `capture:<ms>`; 6 subtests fail without it); the
+     real service gets the zone the UI passed (R7-09, `48778a93`; `uiSvcZoneTest`, 2 checks fail with a fixed zone);
+     the flags stamp names the `-fno-lto` sources and a rebuild drops old call graphs (R7-02, R7-04, `b932e550`); the
+     manual and spec say a covered key does nothing and is pressed again (R7-05, `3823ba10`); zone-share.md and the PR
+     plan document R7-03 (`8eb27970`); full-layout paging by fit, with the classes measured (R7-07, `b2704049`); the
+     post's RAM as linker figures, two fixed-upstream rows (a seen choice under a later cover, `0efaf4a5`; the CJK
+     space break, `32ed616f`) and the zone index under "Reported, not fixed" (R7-08, (c), `78bcbdc8`); the GD-88
+     backlight skip described as headroom (`17125544`); every product commit placed, `80eef517` in PR 8 after its
+     harness (R7-06, `a987e503`); the report copied (`2e941ebe`). Host suite: see below.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
