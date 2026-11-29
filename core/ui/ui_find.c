@@ -54,6 +54,9 @@ static const struct {
 	{ TRN(SET_ROW_DATA_SERVICES, "Data services"), "ARS registration presence server IP gateway off-net",
 		SCR_DATA_SERVICES },
 #endif
+#if CONFIG_DSTAR
+	{ TRX(WORD_DSTAR, "D-STAR"), "dstar dv reflector echo link unlink urcall mycall callsign suffix message", SCR_DSTAR },
+#endif
 };
 #define PLACES_N	((uint8_t)(sizeof places / sizeof places[0]))
 
