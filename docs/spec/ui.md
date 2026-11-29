@@ -129,9 +129,10 @@ list whose OK writes at once (`SF_DRAWN_FIRST`: Add to zone). A key queued while
 user hasn't seen; the screen is drawn and the next key acts. BACK still leaves. Such a screen's OK and digits also
 pick only a row its last frame with nothing over it drew (`ui_list_shown` from the frame's top), and only while
 nothing covers the screen as the key acts: a Down queued past the rows on screen, or a digit for a row below them (3
-for Reject under Import and Preview), focuses that row and shows it, and the next key picks it; a key that comes
-while a cover is up picks nothing until a frame without it has been drawn. Ordinary lists act on the row reached at
-once.
+for Reject under Import and Preview), focuses that row and shows it, and the next key picks it. A key that comes
+while a cover is on the screen is dropped, not kept for later: it picks nothing, and the user presses again once a
+frame without the cover has been drawn. A cover is on the screen until that frame, also a volume bar whose time ran
+out while the frames were held (a screen capture). Ordinary lists act on the row reached at once.
 
 A confirmation's text is read whole before its choices take a key, in every theme. Where it fits above them
 (`ui_list_body_fits`) it is drawn with them. Where it doesn't, a theme with `UI_THEME_OPT_BODY_FIRST` shows it on pages
@@ -1182,9 +1183,10 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
   over the confirmation is followed, so a cut text never sits over choices that take a key) shows it first on a text
   page (`ui_draw_confirm_page`, as the message screen's Full message page).
   Up and Down scroll; OK turns to the next page, a page's worth of lines at a time, and from the last page shows the
-  choices; Back leaves as on the choices; another key shows "Not used here". OK turns nothing until the page it leaves
-  was drawn with nothing over it (a key queued before the page was painted, or pressed under a message banner, the
-  knob's volume bar or a notice on two lines), so every line is shown before the choices. The choices take a key only
+  choices; Back leaves as on the choices; another key shows "Not used here". OK turns a page only once the page it
+  leaves was drawn with nothing over it, so every line is shown before the choices. An OK queued before the page was
+  painted, or pressed under a message banner, the knob's volume bar or a notice on two lines, is dropped, and the user
+  presses OK again. The choices take a key only
   once they were drawn with nothing over them and while nothing covers them, also where the text fits above them from
   the start, so a key queued while the screen opened picks nothing; Back leaves at once. Each draw reads what the
   confirmation decides on once and draws the page or the choices from that read: one gone (a zone offer withdrawn)
