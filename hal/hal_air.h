@@ -148,7 +148,7 @@ typedef struct {
 // After the provider's poll, atomic against every other task (the stats reset and the view run in others; a lock
 // that masks only the modem's sources is not enough): true when copy_restarts rose since the last note, keeping
 // regs and the time when it is the first
-static inline bool air_lost_note(air_lost_rec_t *r, uint32_t restarts, const uint32_t regs[4], uint32_t now_ms)
+static inline bool air_lost_note(air_lost_rec_t *r, uint32_t restarts, const uint32_t snap[4], uint32_t at_ms)
 {
 	if (restarts == r->seen) {
 		return false;
@@ -156,9 +156,9 @@ static inline bool air_lost_note(air_lost_rec_t *r, uint32_t restarts, const uin
 	r->seen = restarts;
 	if (r->ms == 0) {
 		for (unsigned i = 0; i < 4u; i++) {
-			r->regs[i] = regs[i];
+			r->regs[i] = snap[i];
 		}
-		r->ms = now_ms | 1u;
+		r->ms = at_ms | 1u;
 	}
 	return true;
 }

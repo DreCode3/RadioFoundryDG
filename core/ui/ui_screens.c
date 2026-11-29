@@ -1417,9 +1417,11 @@ static void draw_last_heard_dstar(const radio_view_t *v, const ui_state_t *s, in
 	sb_chr(&b, ' ');
 	sb_age(&b, s->now_ms - d->heard_ms);
 	sb_init(&b, line2, sizeof line2);
+	bool msg = false;	// line2 is the caller's message: cut at its end, as any preview
 	if (why != NULL) {
 		sb_str(&b, why);
 	} else if (d->msg[0] != '\0') {
+		msg = true;
 		sb_chr(&b, '"');
 		sb_str(&b, d->msg);
 		sb_chr(&b, '"');
@@ -1430,7 +1432,10 @@ static void draw_last_heard_dstar(const radio_view_t *v, const ui_state_t *s, in
 	if (two) {
 		gfx_text_fit(sm, who, w, fit, sizeof fit);
 		gfx_text(sm, 0, y, fit, ui_col.fg);
-		gfx_text_fit(sm, line2, w, fit, sizeof fit);
+		if (msg)
+			ui_fit_end(sm, line2, w, fit, sizeof fit);
+		else
+			gfx_text_fit(sm, line2, w, fit, sizeof fit);
 		gfx_text(sm, 0, y + sm->h, fit, why != NULL ? ui_col.warn : ui_col.dim);
 		return;
 	}
@@ -2693,7 +2698,7 @@ static void draw_dstar_call(const radio_view_t *v, const ui_state_t *s)
 		sb_str(&b, d->msg);
 		sb_chr(&b, '"');
 		int room = (L->hint_y - y) / L->small->h - 1;	// the signal line stays
-		int n = wrap_lines(L->small, buf, w, room >= 2 ? 2 : 1, lines, false);
+		int n = wrap_lines(L->small, buf, w, room >= 2 ? 2 : 1, lines, true);	// a message: cut at its end
 		for (int i = 0; i < n; i++)
 			y = call_line(L->small, y, lines[i], ui_col.fg);
 	}

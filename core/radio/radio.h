@@ -69,8 +69,8 @@ typedef enum {
 	TXDENY_CEASED,	// the system stopped the over (DMR reverse channel)
 	TXDENY_BENCH, TXDENY_TRUNK, TXDENY_AIR_NO_TX, TXDENY_AES_KEY,
 	TXDENY_AES_WAIT,	// AES: the MI reservation is not saved yet (dmrAesSeq_t)
-	TXDENY_NO_CALL,		// D-STAR: no MY callsign (Settings > My radio > D-STAR, the codeplug, the radio name)
 	TXDENY_NOT_DMR, TXDENY_DATA_ENCRYPTED,
+	TXDENY_NO_CALL,		// D-STAR: no MY callsign (Settings > My radio > D-STAR, the codeplug, the radio name)
 } tx_deny_t;
 
 // Busy channel lockout (FM): CARRIER refuses PTT while anything is heard on the channel; WRONG_TONE only while a
