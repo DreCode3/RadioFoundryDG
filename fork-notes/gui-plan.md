@@ -913,6 +913,15 @@ resources spent on diminishing returns):
        every group, places, channels and contacts.
      - Any setting with exactly two values switches on OK, in place (Display profile, Day/Night, Theme, FM broadcast
        step, USB address, SFR receive where it has two). Language always opens its list.
+   - Decided Nov 29 (user), fonts: never smaller than the original look's font for the same element on that display,
+     and slightly larger where it fits. On the 240 px class (GD-88, DM-32) the original look draws lists, labels, the
+     hint row and Quick's names in 9x18 (8x16 without FONT_BIG), Quick's values and titles in 12x24, small extras in
+     8x16. So: list rows in 12x24 where label and value fit, else that row in 9x18 (no new short forms needed; existing
+     ones first); the bar's labels 16x32, else 12x24 (also to keep a middle group); its middle 12x24, else 9x18, then
+     dropping trailing groups (never 8x16); grid labels 9x18 (Menu 3x3, Settings 3x2), Quick's names 9x18 and values
+     12x24 as the original look's; Large text: 16x32 labels, else 12x24. Applies to the whole full layout (DM-32
+     portrait and 220 x 200 included, where most rows stay 9x18). The soft key words: Select for choosing in lists,
+     menus and confirmations, Change on settings rows.
    - Process: hold the Discussion post and the PR plan until this lands, then refresh them from one more full CI.
 
 ## Planned, not now
