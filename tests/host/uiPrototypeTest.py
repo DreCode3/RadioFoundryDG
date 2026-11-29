@@ -1132,6 +1132,16 @@ class PrototypeTest(unittest.TestCase):
                                 "expect:dlfocus=Preview 1 expect:confirmpage=1 expect:hides=Preview expect:dlfocus= "
                                 "rows expect:confirmpage=0 expect:shows=Preview expect:dlfocus=Preview", geometry)
 
+    def test_add_to_zone_takes_no_key_before_its_first_frame(self):
+        # A Down queued behind Import, before Add to zone was drawn, moves nothing: its first frame focuses the first
+        # zone (Local repeaters), and only a Down pressed on that frame focuses the next (Simplex). The first-frame
+        # guard does this alone; the rows cleared on push stop only a pick, not a move
+        for geometry in ("320x240", "160x128-panels", "128x64", GEOMETRY):
+            with self.subTest(geometry=geometry):
+                self.run_script("zoneoffer:9991234,c ctx rows queued:1,down expect:depth=2 "
+                                "expect:dlfocus=Local_repeaters expect:zs_imports=0 down expect:dlfocus=Simplex",
+                                geometry)
+
     def test_two_line_toast_covers_like_a_banner(self):
         # A toast too long for one line takes a second above it, over the screen's last line: a confirmation's page or
         # rows drawn under it aren't seen, as under a banner or the volume bar. The 128 x 64 original look with the M
