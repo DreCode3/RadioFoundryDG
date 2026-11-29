@@ -337,11 +337,19 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `40deafc3` | A screen that decides takes no key before it is drawn, in every look (`top_drawn`, `SF_DRAWN_FIRST` on Add to zone; `SF_CONFIRM` defined in every build): the shared part (`ui_nav.h`, `ui_push`, `ui_pop`, the key guard, `uiFlowTest`'s three flows) goes with the first PR that carries a confirmation flag, the panels cases of its test with PR 8 | 7, 8 |
 | `71bcef63` | A confirmation's page or rows follows the theme at each draw (`confirm_on`, `CF_READ`): with `f2209888` | 8 |
 | `e85f66c6`, `159677d0`, `c1b73263` | A repeater channel's refused PTT inside the screen in panels' frame (`ui_screens.c` under `CONFIG_UI_THEME_PANELS`); re-cut as one change, without the wrapped line the middle commit sized and the last removed. `c1b73263` also corrects the offer text's byte counts | 8 |
-| `14e691ed` | An offer's longest text whole (192 bytes), `zoneoffer:<src>,long`: a side fix to zone sharing, its own small PR before the series | side |
+| `14e691ed` | An offer's longest text whole (192 bytes), `zoneoffer:<src>,long`: a side fix to zone sharing, its own small PR before the series, re-cut onto the base. Its test there is `666306e4`'s `uiFlowTest` flow (no panels: the longest offer on the original look's 240 x 320 and 320 x 240, where it fits above the choices; it fails with the 128-byte buffer), with the `zoneoffer:<src>,long` hunk of `ui_sim.c`. `test_longest_offer_text_is_whole` (`uiPrototypeTest.py`, five panels classes and the paged reader) is panels' regression and goes in 8 | side |
 | `ed62414c` | The flows step through every choice; the offer guards' checks; `uiSvcZoneTest` (its Makefile entry and stub): the flow and prototype tests with PR 8, `uiSvcZoneTest` with `8b05e0fc`'s `ui_svc_zone_offer_serial` | 8 |
 | `d87e36ed` | ui.md, zone-share.md, task-flows.md, with the code above | 7, 8 |
 | `065f05b4` | Panels' short forms for the repeater and hotspot refusals on the compact line (`ui_deny_short`, two panels keys with their translations, `pttrefuse:<n>`): with `bda1473d`'s reason keys; superseded by the next row: re-cut without the two keys | 8 |
 | `fa1812ba`, `7bf10936` | On the compact layout a refused PTT's reason wraps onto two lines (`panels_why_line` in both layouts, `home_deny_wrap` in the reference body; the short forms of `065f05b4` removed); `pttrefuse:<n>` and its test | 8 |
+| `b2bcbaf6` | The refused PTT's wrap only on the 160 px classes (`UI_DENY_WRAP_W`): with `fa1812ba` | 8 |
+| `d1f49706` | A full-layout refusal too wide for 8x16 wraps (`ui_screens.c` under `CONFIG_UI_THEME_PANELS`, tall displays); `uiSimFr` with P25 trunking for its test: with `e85f66c6` | 8 |
+| `9c877485` | A wrapped reason keeps a word that ends at the line's end (`panels_why_line`): with `fa1812ba` | 8 |
+| `b95a8f40` | The longest offer's last word compared whole: with `test_longest_offer_text_is_whole` | 8 |
+| `014d070c` | The confirmation flows check the focus as drawn (`dlfocus`), on the choice acted on too: with `fe7e79d9` | 8 |
+| `fcccb3c1` | The original look reads a cut warning before its choices take a key, and a replacement offer's approval is its own (the reader in every look, `CF_PREVIEW`): shared code, an upstream fix (Discussion, Upstream issues). It builds on the reader of `f2209888`, `8b05e0fc`, `71bcef63` and `fee50840`, so it goes with them in 8, its `uiFlowTest` flows and `ui_sim.c`'s `confirmpage` in every build included; cut alone onto `main` it would carry the reader's shared parts with it (an open item below) | 8 |
+| `efbb13b7` | A confirmation acts only on lines and rows it drew (`confirm_read`, `row_shown`, `ui_list_shown`; `focusrow`, `focusdrawn`, `shownrow<N>` in `ui_sim.c`): with `fcccb3c1`; the row check is shared and fixes the original look too | 8 |
+| `666306e4` | `uiFlowTest`'s longest-offer flow: the side PR's test (row `14e691ed`) | side |
 
 ## Side PRs that came up
 
@@ -357,6 +365,10 @@ code it checks. The `fork-notes:` commits stay fork-only.
 - `docs/ux/wireframes/gd88-home-profiles.html` (the earlier prototype; the step 2 renders are the visual reference).
 
 ## Open items to settle before PR 7
+
+- The confirmation reader is now shared behavior that fixes upstream's own consent gaps (`fcccb3c1`, `efbb13b7`). Offer
+  it as a fix PR onto `main` ahead of the theme series (the reader's shared parts with it, `uiFlowTest`'s flows as its
+  test), or keep it in PR 8 as planned above? Ask in the Discussion.
 
 - The gallery's light and high-contrast pages in a panels class repeat the Day frame, since panels ignores Colors (the
   night pages draw panels' Night since `cbae19f3`). Skip them in panels classes? (Discussion question 9.)
