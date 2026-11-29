@@ -163,7 +163,10 @@ how many are not in this radio's bands, with three choices:
 Import and Reject act on the offer the screen last read, by its serial: where a newer offer is waiting by then, the
 key does nothing and the screen shows the newer one. The choices take a key only once the screen was drawn with no
 banner over it (ui.md 2), so the offer acted on is one whose text was shown. Add to zone takes only the offer whose
-Import opened it, and goes back to the offer screen for a newer one.
+Import opened it, and goes back to the offer screen for a newer one. Where Add to zone was opened again for the same
+waiting offer from another screen (Messages > Zone offers) and left with Back, OK in the first list also goes back to
+the offer screen and imports nothing (`offer_chosen_at` holds the depth of the list opened last); Import there opens
+Add to zone again, and its OK imports the channel. This errs toward importing nothing, never toward the wrong offer.
 
 A one-channel offer asks which zone to add the channel to. That list takes OK only once it was drawn, as the offer's
 choices: a second OK queued behind Import adds the channel to no zone.
