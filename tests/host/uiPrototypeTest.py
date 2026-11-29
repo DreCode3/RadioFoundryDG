@@ -617,6 +617,19 @@ class PrototypeTest(unittest.TestCase):
         self.run_sim(SIM.with_name("uiSimIt"), "it", "240x320i10x5", "sfrrpt pttdown expect:shows=Scegli_un_canale "
                      "expect:shows=parlare expect:onepaper=Scegli_un_canale expect:onepaper=parlare expect:layout=0")
         self.run_script("pttrefuse:18 pttdown expect:shows=Settings>Programming>Hardware", GEOMETRY)
+        # From one left edge, the wider line's ("Scegli un canale utente per" across the screen, "parlare" under it)
+        self.run_sim(SIM.with_name("uiSimIt"), "it", "240x320i10x5", "sfrrpt pttdown "
+                     "expect:sameleft=Scegli_un_canale|parlare")
+        # At the full layout's least height (220 x 200..202) the body makes room for both lines: its zone line goes,
+        # as on any short display, so the reason above them doesn't overlap the first
+        panels = "ok 8 1 row:Theme ok row:Panels ok long:back "
+        for height in (200, 201, 202):
+            geometry = "220x%d" % height
+            with self.subTest(geometry=geometry, least=True):
+                self.run_sim(SIM.with_name("uiSimIt"), "it", geometry, panels + "sfrrpt pttdown expect:layout=0 "
+                             "expect:shows=parlare")
+                self.run_script(panels + "sfrrpt hwopt pttrefuse:18 pttdown expect:layout=0 expect:shows=Hardware",
+                                geometry)
 
     @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
     def test_original_gps_text_is_not_cut(self):

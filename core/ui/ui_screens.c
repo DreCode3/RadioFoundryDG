@@ -178,7 +178,9 @@ UI_THEME_SHARED void ui_layout_regions(ui_layout_t *L, int strip_h, int hint_y)
 	int y = L->strip_h;
 	// Rows that are dropped when the display is short: the zone line, then the separator
 	int need = L->small->h + L->large->h + L->medium->h + L->small->h + 2 + L->small->h;
-	bool zone = L->strip_h + need + L->small->h <= h;
+	// ... and where the bottom row starts higher (panels' hint footer on two lines), the zone line also goes when the
+	// activity row would be left less than a line above it
+	bool zone = L->strip_h + need + L->small->h <= h && L->strip_h + need - 2 <= hint_y;
 	L->zone_y = zone ? y : -1;
 	if (zone)
 		y += L->small->h;

@@ -3541,6 +3541,27 @@ static bool check(const char *kv, char *err, size_t len)
 			snprintf(got, sizeof got, "%d px off center", off);
 		}
 	}
+	else if (strcmp(key, "sameleft") == 0) {	// sameleft=A|B: the texts containing A and B start at one x
+		char *bar = strchr(want, '|');
+		snprintf(got, sizeof got, "bad sameleft expect");
+		if (bar != NULL) {
+			*bar = 0;
+			int xa = -1, xb = -1;
+			for (int i = 0; i < live_n; i++) {
+				if (xa < 0 && strstr(live[i].s, want) != NULL)
+					xa = live[i].x0;
+				else if (xb < 0 && strstr(live[i].s, bar + 1) != NULL)
+					xb = live[i].x0;
+			}
+			if (xa < 0 || xb < 0)
+				snprintf(got, sizeof got, "not shown");
+			else if (xa != xb)
+				snprintf(got, sizeof got, "x %d and %d", xa, xb);
+			else
+				snprintf(got, sizeof got, "%s|%s", want, bar + 1);
+			*bar = '|';
+		}
+	}
 	else if (strcmp(key, "onepaper") == 0) {	// a text's box is on one ground: its top and bottom rows' most common
 							// colors match (no pane edge runs through it)
 		snprintf(got, sizeof got, "not shown");

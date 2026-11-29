@@ -1197,11 +1197,12 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 			panels_pane(y - 2, panels_hint_top() - y + rf->h + 4, ui_col.bg);
 			ink = ui_col.fg;
 		}
-		for (const char *line = fit; line[0]; line = line == fit ? form : "", y += rf->h) {
-			int lw = gfx_text_width(rf, line);
-			gfx_text(rf, lw <= gfx_width() - 2 * m->margin ? m->margin : lw <= gfx_width() - 12 ? 6 : 2, y, line,
-				 ink);
-		}
+		// Both lines from one left edge, the wider one's
+		int lw = gfx_text_width(rf, fit), lw2 = gfx_text_width(rf, form);
+		lw = lw2 > lw ? lw2 : lw;
+		int x = lw <= gfx_width() - 2 * m->margin ? m->margin : lw <= gfx_width() - 12 ? 6 : 2;
+		for (const char *line = fit; line[0]; line = line == fit ? form : "", y += rf->h)
+			gfx_text(rf, x, y, line, ink);
 	}
 	const char *left = (flags & (PANELS_BAR_MENU | PANELS_BAR_IDLE)) ? TR(FIND_CHIP_MENU, "Menu") :
 		(keys & 1u) || (flags & PANELS_BAR_KEYS) || ((flags & UI_BAR_LIST) && (flags & UI_BAR_NUMBERED)) ? "OK" : NULL;
