@@ -1478,6 +1478,16 @@ static const flow_t satellite_small_detail_flows[] = {
 #endif
 
 // GD-77 key map on its 128x64 monochrome screen only (it has the Left / Right arrow keys)
+#if CONFIG_ZONE_SHARE
+// An offer's longest text (two 16-character names, an 8-digit ID, both counts: 134 bytes in English) reaches the
+// screen to its last word where it fits above the choices (the original look's 240 x 320 and 320 x 240): nothing of it
+// is lost before it is drawn
+static const flow_t long_offer_flows[] = {
+	{ "zone offer: the longest text whole", "zoneoffer:9991234,long", "ctx", "shows=not_set_up", 1,
+	  false },
+};
+#endif
+
 static const flow_t flows_mono[] = {
 	LONG_MESSAGE_FLOWS
 	{ "2 Right steps to the next zone on Home", "", "right", "zone=1 screen=home", 1, false },
@@ -2906,6 +2916,12 @@ int main(void)
 	const sim_geom_t *satellite_small_geom = sim_geom_find("128x64");
 	for (size_t i = 0; i < sizeof satellite_small_detail_flows / sizeof satellite_small_detail_flows[0]; i++)
 		run_flow(&satellite_small_detail_flows[i], satellite_small_geom, SIM_MAP_M, "M GD-77 satellite");
+#endif
+#if CONFIG_ZONE_SHARE
+	for (size_t i = 0; i < sizeof long_offer_flows / sizeof long_offer_flows[0]; i++) {
+		run_flow(&long_offer_flows[i], sim_geom_find("240x320"), SIM_MAP_K, "K 240x320");
+		run_flow(&long_offer_flows[i], sim_geom_find("320x240"), SIM_MAP_K, "K 320x240");
+	}
 #endif
 	for (size_t i = 0; i < sizeof flows_mono / sizeof flows_mono[0]; i++)
 		run_flow(&flows_mono[i], sim_geom_find("128x64"), SIM_MAP_M, "M GD-77");
