@@ -3877,9 +3877,12 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	return draw_text_page(v, s, title, text, first, labels, NULL, NULL);
 }
 
+static void focus_drawn(const char *label);
+
 int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, const char *hint, uint8_t *page)
 {
+	focus_drawn("");	// the confirmation's text page: no row on it is focused (the debug link's ui.focus_label)
 	return draw_text_page(v, s, title, text, first, false, hint, page);
 }
 

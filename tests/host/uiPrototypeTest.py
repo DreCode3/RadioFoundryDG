@@ -1109,6 +1109,15 @@ class PrototypeTest(unittest.TestCase):
                                  "expect:zs_imports=0 expect:depth=1 expect:zs_pending=2 rows 1 expect:depth=2 ok "
                                  "expect:zs_imports=1")
 
+    def test_focus_label_is_empty_on_a_confirmation_text_page(self):
+        # The debug link's rendered focus (ui.focus_label) follows the frame: Preview focused on the cut original
+        # offer's first frame, nothing on the text page 1 opens (no row is drawn there), Preview again on the choices
+        for geometry in ("128x64", "160x128"):
+            with self.subTest(geometry=geometry):
+                self.run_script("zoneoffer:9991234,long ctx down expect:confirmpage=2 expect:shows=Preview "
+                                "expect:dlfocus=Preview 1 expect:confirmpage=1 expect:hides=Preview expect:dlfocus= "
+                                "rows expect:confirmpage=0 expect:shows=Preview expect:dlfocus=Preview", geometry)
+
     def test_two_line_toast_covers_like_a_banner(self):
         # A toast too long for one line takes a second above it, over the screen's last line: a confirmation's page or
         # rows drawn under it aren't seen, as under a banner or the volume bar. The 128 x 64 original look with the M
