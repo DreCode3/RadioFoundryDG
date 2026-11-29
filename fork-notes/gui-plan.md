@@ -774,6 +774,13 @@ resources spent on diminishing returns):
      1,664 deepest, 204 free; MD-380 ui 316 free (308 before); MD-9600 96 (88); 59, 59 and 80 unresolved. i18n, doc
      links, generic check, reuse lint clean.
    - Decided Nov 28 (user): a full-layout hint footer wraps to two lines where one doesn't hold it.
+   - The verifier's confirmation of that round (`../rf-port-out/fable-verify/round2-confirm.md`) left four items, done in
+     `d36ba9b9`..`3bbddfb3`: the choices' seen flag under the volume bar tested (R-1; 4 subtests fail without it); the
+     spec and the manual say a page or choices count only with no banner or volume bar over them (R-2); the full-layout
+     hint footer on two lines, broken at a space or after a '>', Home's pane above both, `expect:onepaper` (R-3,
+     `a3b4239d`; Italian's repair hint whole again); the post's margins at `761de68d` (R-4). Host suite exit 0,
+     `uiPrototypeTest.py` 86 tests, `uiSim --layout` 0 problems, 271 ellipses, gallery unchanged, `cc.sh` 162 differ and
+     0 of 2,939 from `5f89c26f`; GD-88 804,832 B, ui 204 free; MD-380 316, MD-9600 96; 59, 59, 80 unresolved.
 
 ## Planned, not now
 
