@@ -922,6 +922,11 @@ resources spent on diminishing returns):
      12x24 as the original look's; Large text: 16x32 labels, else 12x24. Applies to the whole full layout (DM-32
      portrait and 220 x 200 included, where most rows stay 9x18). The soft key words: Select for choosing in lists,
      menus and confirmations, Change on settings rows.
+   - Decided Nov 29 (user), the DM-32 and the red: on the portrait full layout (220 px wide) the grids change shape to
+     hold labels the size of the landscape ones (9x18, Programming whole on one line) comfortably, for example two
+     columns where three leave 7 characters; the digits keep opening their entries. The bright red for negative choices
+     and changed values applies on every panels screen, the compact layout included (the original look keeps its
+     colors).
    - Process: hold the Discussion post and the PR plan until this lands, then refresh them from one more full CI.
 
 ## Planned, not now
