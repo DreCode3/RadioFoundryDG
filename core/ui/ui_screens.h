@@ -143,6 +143,9 @@ typedef struct {
 #if CONFIG_UI_THEME_PANELS
 	uint8_t gui_profile;	// 0 Commercial, 1 Amateur
 	bool gui_night;
+#if CONFIG_KEY_ASSIGN
+	bool home_soft_key_back;	// Home's assignable soft key does Back's own job: a bar that names it says what
+#endif					// Back does there (end reply, stop scan, ...), not the key's label
 	bool gps_clock;		// show the GPS date and time while idle
 	bool gps_fix;
 	uint32_t gps_utc_ymd;	// YYYYMMDD, 0 without a valid GPS date and time

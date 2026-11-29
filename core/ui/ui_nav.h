@@ -297,6 +297,9 @@ bool ui_diag_key(const input_event_t *ev);
 void ui_home_draw(void);
 #if CONFIG_KEY_ASSIGN
 const char *ui_home_soft_key_label(void);
+#if CONFIG_UI_THEME_PANELS
+bool ui_home_soft_key_back(void);	// ... it does Back's own job (its function the default)
+#endif
 #endif
 bool ui_home_key(const input_event_t *ev);
 #if CONFIG_DMR

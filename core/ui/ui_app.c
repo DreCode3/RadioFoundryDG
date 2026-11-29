@@ -1339,6 +1339,9 @@ static void update_home_hint(void)
 {
 #if CONFIG_KEY_ASSIGN
 	ui_st.home_soft_key_label = ui_home_soft_key_label();
+#if CONFIG_UI_THEME_PANELS
+	ui_st.home_soft_key_back = ui_home_soft_key_back();
+#endif
 #endif
 	ui_target_t t;
 	char name[12];

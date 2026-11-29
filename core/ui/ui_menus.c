@@ -7047,6 +7047,23 @@ const char *ui_home_soft_key_label(void)
 	return NULL;
 }
 
+#if CONFIG_UI_THEME_PANELS
+bool ui_home_soft_key_back(void)
+{
+	for (uint8_t i = 0; i < board.home_key_count; i++) {
+		if (home_key_action(i, false) != ACT_BACK)
+			continue;
+		int32_t fn = ui_svc_setting_get(UI_SET_KEY_FIRST + 2 * (board.side_key_count + i));
+		for (unsigned k = 1; k < sizeof v_keyfn_press / sizeof v_keyfn_press[0]; k++) {
+			if (v_keyfn_press[k] == fn)
+				return false;
+		}
+		return fn != KEYFN_NONE;
+	}
+	return false;
+}
+#endif
+
 #endif
 
 #if CONFIG_UI_SETTINGS
