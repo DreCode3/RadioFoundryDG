@@ -123,7 +123,8 @@ typedef struct ui_theme_ops {
 // ui_draw_list call the bottom op then too, with UI_BAR_NO_HINTS); only the hints go
 #define UI_THEME_OPT_SOFT_KEYS	0x80u
 // Not a row: a confirmation (SF_CONFIRM, ui_nav.h) whose text doesn't fit whole above its choices shows it on a page
-// of its own first, then the choices (a theme that never draws text smaller to fit it: the compact panels layout)
+// of its own first, then the choices (a theme that never draws text smaller to fit it: the compact panels layout).
+// Without it the choices under the cut text come first, and OK shows the same page before they take a key
 #define UI_THEME_OPT_BODY_FIRST	0x100u
 // The palettes of a theme with UI_THEME_OPT_DAY_NIGHT
 enum { UI_PALETTE_DAY, UI_PALETTE_NIGHT };

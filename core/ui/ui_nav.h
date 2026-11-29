@@ -74,8 +74,9 @@ typedef enum {
 #define SF_BACK_ACTS	0x100u
 // A confirmation: its body names the thing and the consequence (P7). In every theme its rows take a key only once the
 // screen was drawn with no banner over it since it came on top (Back still leaves): a key queued while it opened picks
-// nothing unseen. With a theme that has UI_THEME_OPT_BODY_FIRST, a body that doesn't fit whole above the rows is shown
-// on a page of its own first (decided as it is drawn, so a theme or layout change under it is followed), OK then the
+// nothing unseen. A body that doesn't fit whole above the rows is read whole on a page
+// of its own before they take a key: first with a theme that has UI_THEME_OPT_BODY_FIRST, else after the first frame's
+// rows under the cut text (decided as it is drawn, so a theme or layout change under it is followed), OK then the
 // rows. SF_CONFIRM_ASK: the same where the screen is opened to ask (its frame's arg 1: the crash report's question
 // after a restart); opened from a menu it is a list
 #define SF_CONFIRM	0x200u
@@ -91,9 +92,7 @@ typedef enum {
 
 typedef struct {
 	uint8_t scr;
-#if CONFIG_UI_THEME_PANELS
 	uint8_t confirm;	// a confirmation's body on its page before the rows, or its rows (SF_CONFIRM; ui_app.c)
-#endif
 	uint16_t focus, top;
 	uint16_t arg;		// zone index, settings group, message index, info page
 } ui_frame_t;
@@ -226,14 +225,12 @@ void ui_menus_save_failed(void);	// a codeplug write failed: what waited for it 
 #ifdef UI_SET_TRACE
 void ui_set_trace(void);		// host builds: a settings row's visibility checked (ui_menus.c, the simulator counts)
 #endif
-#if CONFIG_UI_THEME_PANELS
 // The serial of what confirmation scr decides on where its text alone doesn't say it (a zone offer's), else 0: of the
 // body last read (its draw's), or now (a cheap look, no record read)
 #if CONFIG_ZONE_SHARE
 uint32_t ui_menus_confirm_serial(uint8_t scr, bool now);
 #else
 #define ui_menus_confirm_serial(scr, now)	((void)(scr), (void)(now), 0u)
-#endif
 #endif
 #if CONFIG_ZONE_EDIT
 // A list shows again, or the codeplug changed under it (ui_menus.c): the zone editor's focus follows its change

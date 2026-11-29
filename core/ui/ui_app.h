@@ -34,10 +34,9 @@ bool ui_app_take_wake(void);
 // the supply stays on, it queues UI_EV_POWER_OFF_FAILED (ui_notify) and the UI waits a whole period again. Any task
 bool ui_app_power_off_due(void);
 
-#if CONFIG_UI_THEME_PANELS
-// A confirmation's body is on its page before the rows (SF_CONFIRM, ui_nav.h): for the simulator
-bool ui_app_confirm_page(void);
-#endif
+// A confirmation's body is on its page before the rows (1), or under them cut, its rows not yet taking a key (2;
+// SF_CONFIRM, ui_nav.h): for the simulator
+uint8_t ui_app_confirm_page(void);
 
 // For the debug link and the simulator: what is on screen
 typedef struct {

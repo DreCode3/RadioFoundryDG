@@ -1958,9 +1958,9 @@ static const ui_scr_def_t share_to_screen = {
 
 // --- An offer from another radio ---
 static ui_zone_offer_t offer;	// read on each pass: it may go (imported, rejected, expired)
-// The offer offer_body last read (0: none waited): at a draw, and where the panels theme checks the confirmation as it
-// opens or before a key. Import and Reject take only that one; that its text and choices were also drawn before the key
-// is the confirmation's own rule (ui_app.c: drawn first, in every theme)
+// The offer offer_body last read (0: none waited): at a draw, and where the confirmation is checked as it opens or
+// before a key. Import and Reject take only that one; that its text and choices were also drawn uncovered before the
+// key, since it became the one waiting, is the confirmation's own rule (ui_app.c, in every theme)
 static uint32_t offer_read;
 static uint32_t offer_chosen;	// the offer whose Import opened Add to zone: a newer one is read before it is taken
 
@@ -2178,7 +2178,6 @@ static const ui_scr_def_t offer_zone_screen = {
 	.count = offer_zone_count, .item = offer_zone_item, .select = offer_zone_select,
 };
 
-#if CONFIG_UI_THEME_PANELS
 // The serial of what a confirmation decides on, where its text alone doesn't say it: a newer zone offer can read the
 // same as the one before (ui_app.c reads it from its first page). 0: its text says
 uint32_t ui_menus_confirm_serial(uint8_t scr, bool now)
@@ -2187,7 +2186,6 @@ uint32_t ui_menus_confirm_serial(uint8_t scr, bool now)
 		return 0;
 	return now ? ui_svc_zone_offer_serial() : offer.serial;
 }
-#endif
 
 // Messages: the offer waiting, while it lasts (the banner may have gone unseen)
 static bool offer_waiting(void)

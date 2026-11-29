@@ -429,18 +429,22 @@ both looks.
 | Filled status bar off | up to 6 | 6 |
 | Colors night, the last | up to 8 | 8 |
 
-## Confirmations on the compact panels layout
+## Confirmations whose text doesn't fit above their choices
 
 A confirmation (factory reset, another firmware's codeplug, deleting a zone, unsaved changes, a zone offer, the crash
 report's question) is counted in its task's flow and budget like any other screen. On the compact panels layout
 (under 220 pixels wide or 200 high), where a confirmation's text doesn't fit above its choices, the text first shows
 on pages of its own, and each page takes one `SELECT` before the choices, so a consequence is read
-before the choice. That is an exception to the budgets above: such a flow takes its budget plus one press per page.
-The full layouts and the original look show the text above the choices, and their budgets hold as they are.
+before the choice. The original look keeps its first frame there, the choices under the cut text, and its `SELECT`
+shows the same pages first: one press more, then one per page. That is an exception to the budgets above: such a flow
+takes its budget plus those presses. The full layouts, and the original look where the text fits, show the text above
+the choices, and their budgets hold as they are.
 
-`uiFlowTestPanels` checks each flow below on each compact class: the text is on a page before each of these presses,
-the choices show after the last one (every choice shown and focused in its turn as Down reaches it, in a run of its
-own), the press count is exact, and the outcome (a write, a send, an import, a reset) happens. The pages in English:
+`uiFlowTestPanels` checks each flow below on each compact class, and in the original look on every class where its
+text is cut (`uiFlowTest` too, on 128 x 64 with its key maps): the first frame and the pages before each of these
+presses, the choices after the last one (every choice shown and focused in its turn as Down reaches it, the focus as
+drawn, in a run of its own), the press count is exact, and the outcome (a write, a send, an import, a reset) happens.
+The pages in English, panels:
 
 | Flow | Budget | 220 x 176 | 160 x 128 | 158 x 127 |
 |---|---|---|---|---|
@@ -450,6 +454,14 @@ own), the press count is exact, and the outcome (a write, a send, an import, a r
 | Factory reset: No, keep settings or Yes, reset | 1, 2 | +0 | +1 | +1 |
 | Discard a channel's changes | 2 | +0 | +0 | +1 |
 | Delete a zone (Local repeaters): No, keep it | 1 | +0 | +1 | +1 |
+
+The original look, where its text is cut (other confirmations and classes fit, +0):
+
+| Flow | Budget | 128 x 64 | 160 x 120 | 160 x 128, 158 x 127 |
+|---|---|---|---|---|
+| Another firmware's codeplug: Start new, Use anyway or Cancel | 2, 3, 1 | +2 | +2 | +0 |
+| A zone offer: Import | 1 | +2 | +2 | +2 |
+| Factory reset: No, keep settings or Yes, reset | 1, 2 | +2 | +0 | +0 |
 
 A translation, or the status strip during a call, can add a page.
 

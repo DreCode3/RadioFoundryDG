@@ -176,9 +176,7 @@ static void left(uint8_t from)
 #define ON_BL_TEST()	false
 #endif
 
-#if CONFIG_UI_THEME_PANELS
 static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d);
-#endif
 
 // A screen that decides (a confirmation in any theme, a pick list that writes at once: SF_DRAWN_FIRST) takes a key
 // only once it was drawn with no banner over it since it came on top, by a push or by the screen above it leaving: a
@@ -230,9 +228,7 @@ void ui_push(uint8_t scr, uint16_t arg)
 			stack[sp].focus = dim < n ? dim : 0;
 	}
 	update_focus_target();
-#if CONFIG_UI_THEME_PANELS
 	confirm_enter(d);
-#endif
 	dirty = true;
 }
 
@@ -2022,25 +2018,34 @@ static void list_draw(const ui_scr_def_t *d)
 	list_draw_body(d, body);
 }
 
-#if CONFIG_UI_THEME_PANELS
-// A confirmation's body on a page of its own before its rows (SF_CONFIRM, UI_THEME_OPT_BODY_FIRST): the decided
-// presentation where the body doesn't fit whole above the rows, so its consequence is read before the choice. OK turns
-// one page at a time, and the rows come only after the last page was drawn uncovered: a key queued before a page was
-// painted, or pressed while a banner lies over it, turns nothing. The rows then take a key only once they were drawn
-// uncovered too, also where the body fits above them from the start, so a key queued before the first frame or behind
-// the last page picks nothing unseen (Back still leaves).
+// A confirmation's body read whole before its rows take a key (SF_CONFIRM), in every theme: its consequence ("This
+// can't be undone") is never picked past unseen. Where the body fits above the rows it is drawn with them. Where it
+// doesn't, a theme with UI_THEME_OPT_BODY_FIRST shows it on pages of its own first; the other (the original look) keeps
+// its first frame, the rows under the cut text, and a key that would pick (OK, a digit) shows the text on the same
+// pages instead (CF_PREVIEW), then the rows. OK turns one page at a time, and the rows come only after the last page was
+// drawn uncovered: a key queued before a page was painted, or pressed while a banner lies over it, turns nothing. The
+// rows then take a key only once they were drawn uncovered too, also where the body fits above them from the start, so
+// a key queued before the first frame or behind the last page picks nothing unseen (Back still leaves).
 // The page and its rows belong to what the confirmation decides on: its body and, where the text alone doesn't say it
 // (a newer zone offer can read the same), its serial (ui_menus_confirm_serial). A draw reads the body once and draws
 // its page or its rows from that read; a key looks at the serial alone where there is one (a body only where it moved).
-// One gone shows the screen's empty state, another (a newer offer) is read from its first page. The state is one
-// frame's (confirm_level): a confirmation opened above it since, and back, is read again from its first page too.
+// One gone shows the screen's empty state, another (a newer offer) is read from its first page and its rows drawn
+// uncovered before they take a key. The state is one frame's (confirm_level): a confirmation opened above it since,
+// and back, is read again from its first page too.
 // Page or rows is decided again at every draw, from the theme and the layout then in use (confirm_on, confirm_measure):
 // a theme chosen or a text size changed on a screen above it never leaves a cut body over rows that take a key
-enum { CF_NONE, CF_ROWS, CF_READING, CF_READ };	// ui_frame_t.confirm: the rows (the body fits), its pages, the rows after them
+#if UI_THEME_SELECT
+#define confirm_paging()	ui_theme_has(UI_THEME_OPT_BODY_FIRST)
+#else
+#define confirm_paging()	false	// the reference theme alone: the rows under the cut text first
+#endif
+enum { CF_NONE, CF_ROWS, CF_READING, CF_READ, CF_PREVIEW };	// ui_frame_t.confirm: the rows (the body fits), its pages,
+								// the rows after them, the rows before them (the cut text)
 static uint16_t confirm_first, confirm_max;	// the page's first line, its largest first line (from the last draw)
 static uint8_t confirm_rows;			// the lines a page shows (from the last draw)
 static bool confirm_seen;			// the page at confirm_first (or the rows) drawn with no banner over it
 static bool confirm_known;			// confirm_sum and confirm_serial are a body's (not gone, not entered yet)
+static bool confirm_paged;			// the theme the state is of has UI_THEME_OPT_BODY_FIRST
 static uint32_t confirm_sum;			// the body being decided on
 static uint32_t confirm_serial;			// and its serial
 static uint8_t confirm_level;			// the stack level the above are of
@@ -2058,8 +2063,16 @@ static uint32_t confirm_hash(const char *t)
 	return h;
 }
 
-// The page or the rows for a confirmation confirm_new found new: the page where the body doesn't fit whole above the
-// rows, measured as ui_draw_list draws them
+// From the first page, nothing of it read
+static void confirm_unread(void)
+{
+	confirm_first = confirm_max = 0;
+	confirm_rows = 0;
+	confirm_seen = false;
+}
+
+// The page or the rows for a confirmation confirm_new found new: where the body doesn't fit whole above the rows,
+// measured as ui_draw_list draws them, its pages (UI_THEME_OPT_BODY_FIRST) or the rows under the cut text
 static inline __attribute__((always_inline)) void confirm_measure(const ui_scr_def_t *d, const char *body)
 {
 	ui_list_t l;
@@ -2069,18 +2082,19 @@ static inline __attribute__((always_inline)) void confirm_measure(const ui_scr_d
 	l.body = body;
 	l.count = d->count();
 	l.hint = confirm_hint(d);
+#if CONFIG_UI_THEME_PANELS
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
 	l.ok_acts = (d->flags & SF_OK_ACTS) != 0;
 	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
+#endif
 	if (ui_list_body_fits(&ui_st, &l)) {
-		if (stack[sp].confirm == CF_READING)
+		if (stack[sp].confirm == CF_READING || stack[sp].confirm == CF_PREVIEW)
 			confirm_seen = false;	// it fits now (the layout changed): its rows, drawn before they take a key
 		stack[sp].confirm = CF_ROWS;
 	} else if (stack[sp].confirm == CF_ROWS) {
-		stack[sp].confirm = CF_READING;	// not read yet, or it no longer fits above the rows: from its first page
-		confirm_first = confirm_max = 0;
-		confirm_rows = 0;
-		confirm_seen = false;
+		// not read yet, or it no longer fits above the rows: from its first page
+		stack[sp].confirm = confirm_paging() ? CF_READING : CF_PREVIEW;
+		confirm_unread();
 	}
 }
 
@@ -2105,9 +2119,7 @@ static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const c
 	confirm_level = sp;
 	confirm_sum = sum;
 	confirm_serial = serial;
-	confirm_first = confirm_max = 0;
-	confirm_rows = 0;
-	confirm_seen = false;
+	confirm_unread();
 	dirty = true;
 	return true;
 }
@@ -2131,19 +2143,21 @@ static void confirm_check(const ui_scr_def_t *d)
 		confirm_fit(d, body);
 }
 
-// Whether the screen on top is a confirmation the theme in use pages (the crash report's question is one when it asks,
-// opened with arg 1, not as Crash log's list), with its frame's state made to agree: none in a theme that doesn't
-// page; and where the frame was opened in such a theme and this one pages, its rows until its next draw measures it
-// (a key waits for that draw: top_drawn)
+// Whether the screen on top is a confirmation (the crash report's question is one when it asks, opened with arg 1,
+// not as Crash log's list), with its frame's state made to agree: its rows until its next draw measures it (a key
+// waits for that draw: top_drawn), also where the frame was decided in a theme that pages and this one doesn't, or
+// the other way round
 static bool confirm_on(const ui_scr_def_t *d)
 {
 	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
-	if (!confirm || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST)) {
+	if (!confirm || d->body == NULL) {
 		stack[sp].confirm = CF_NONE;
 		return false;
 	}
-	if (stack[sp].confirm == CF_NONE)
+	bool paged = confirm_paging();
+	if (stack[sp].confirm == CF_NONE || paged != confirm_paged)
 		stack[sp].confirm = CF_ROWS;
+	confirm_paged = paged;
 	return true;
 }
 
@@ -2153,8 +2167,9 @@ static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def
 {
 	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
 	stack[sp].confirm = CF_NONE;
-	if (!confirm || d->body == NULL || !ui_theme_has(UI_THEME_OPT_BODY_FIRST))
+	if (!confirm || d->body == NULL)
 		return;
+	confirm_paged = confirm_paging();
 	const char *body = d->body();
 	if (confirm_new(d, body, true))
 		confirm_measure(d, body);
@@ -2182,14 +2197,27 @@ static void confirm_draw(const ui_scr_def_t *d)
 	confirm_seen = ui_st.banner.kind == UI_BANNER_NONE;
 }
 
-// On the page: Up / Down (the knob) scroll it; OK turns to the next page, then from the last one shows the rows; Back
-// is the confirmation's (it leaves). The other keys do nothing yet: a digit would pick a row unseen. On the rows not yet
-// drawn uncovered only Back. True: the key is used
+// On the page: Up / Down (the knob) scroll it; OK turns to the next page, then from the last one shows the rows; Back is the confirmation's (it leaves). The other keys do nothing yet: a
+// digit would pick a row unseen. On the rows not yet drawn uncovered only Back. On the rows under the cut text (the
+// original look), a key that would pick shows the text's first page; Up / Down move the focus. True: the key is used
 static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 {
 	confirm_check(d);
 	if (ev->action == ACT_BACK)
 		return false;
+	bool press = ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_REPEAT;
+	if (stack[sp].confirm == CF_PREVIEW) {
+		bool pick = (ev->action == ACT_SELECT || digit_of(ev) >= 0) &&
+			(ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_LONG);
+		if (!pick)
+			return false;	// as on any list
+		if (confirm_seen && ui_st.banner.kind == UI_BANNER_NONE) {
+			stack[sp].confirm = CF_READING;	// the text whole first: its pages, then the rows
+			confirm_unread();
+		}
+		dirty = true;
+		return true;
+	}
 	if (stack[sp].confirm != CF_READING) {
 		if (confirm_seen)
 			return false;
@@ -2198,7 +2226,6 @@ static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 	}
 	int dir = ev->action == ACT_NAV_UP ? -1 : ev->action == ACT_NAV_DOWN ? 1 :
 		ev->action == ACT_ENC_STEP ? (ev->value > 0 ? 1 : -1) : 0;
-	bool press = ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_REPEAT;
 	if (dir != 0 && (press || ev->action == ACT_ENC_STEP)) {
 		int n = ev->action == ACT_ENC_STEP ? (ev->value < 0 ? -ev->value : ev->value) : 1;
 		int f = confirm_first + dir * n;
@@ -2225,7 +2252,6 @@ static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 	}
 	return true;
 }
-#endif
 
 // --- the app ---
 
@@ -2708,10 +2734,8 @@ void ui_app_key(const input_event_t *ev)
 		dirty = true;	// not drawn since it came on top: nothing seen to pick from
 		return;
 	}
-#if CONFIG_UI_THEME_PANELS
 	if (stack[sp].confirm != CF_NONE && confirm_key(d, ev))	// as its last draw left it (confirm_on)
 		return;
-#endif
 	if (d->key != NULL && d->key(ev))
 		return;
 	if (d->flags & SF_LIST) {
@@ -3187,12 +3211,9 @@ static void draw_screen(void)
 	}
 #endif
 	const ui_scr_def_t *d = ui_scr[stack[sp].scr];
-#if CONFIG_UI_THEME_PANELS
 	if (confirm_on(d))
 		confirm_draw(d);
-	else
-#endif
-	if (d->draw != NULL)
+	else if (d->draw != NULL)
 		d->draw();
 	else
 		list_draw(d);
@@ -3219,12 +3240,10 @@ const char *ui_app_focus_label(void)
 	return focus_label();
 }
 
-#if CONFIG_UI_THEME_PANELS
-bool ui_app_confirm_page(void)
+uint8_t ui_app_confirm_page(void)
 {
-	return stack[sp].confirm == CF_READING;
+	return stack[sp].confirm == CF_READING ? 1 : stack[sp].confirm == CF_PREVIEW ? 2 : 0;
 }
-#endif
 
 void ui_app_status(ui_app_status_t *s)
 {

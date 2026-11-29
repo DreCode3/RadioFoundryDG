@@ -852,7 +852,9 @@ class PrototypeTest(unittest.TestCase):
                                 "expect:shows=undone", geometry)
         for geometry in ("160x128-panels", "160x128iL2T1-panels", "220x176iR10-panels"):
             with self.subTest(geometry=geometry, offer=True):
-                self.run_script(to_original + "zoneoffer:9991234 ctx expect:confirmpage=0 " + to_panels +
+                # In the original look the 160 px classes cut its text above the choices: their first frame (2)
+                cut = 0 if geometry == "220x176iR10-panels" else 2
+                self.run_script(to_original + "zoneoffer:9991234 ctx expect:confirmpage=%d " % cut + to_panels +
                                 "expect:confirmpage=1 1 expect:depth=1 expect:zs_imports=0 rows 1 "
                                 "expect:zs_imports=1", geometry)
                 # The keys queued behind the last Back reach the confirmation before its first frame in panels
@@ -868,7 +870,7 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("crash:ask queuedopen:ok,1 expect:screen=crash expect:crash_sends=0 ok "
                                 "expect:crash_sends=1", geometry)
                 self.run_script("crash:ask queuedopen:back expect:screen=home expect:crash_sends=0", geometry)
-                self.run_script("zoneoffer:9991234 queued:ctx,1 expect:depth=1 expect:zs_imports=0 1 "
+                self.run_script("zoneoffer:9991234 queued:ctx,1 expect:depth=1 expect:zs_imports=0 rows 1 "
                                 "expect:zs_imports=1", geometry)
                 self.run_script("ok 8 9 row:Factory_reset queued:ok,down,ok expect:screen=confirm "
                                 "expect:factoryreset=0", geometry)
@@ -886,6 +888,57 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script(offer + "1 quick queued:back,ok expect:zs_imports=0 ok expect:zs_imports=1", geometry)
                 self.run_script(offer + "msg:9991234,Hi queued:1 ok expect:depth=2 expect:zs_imports=0 "
                                 "wait:9000 ok expect:zs_imports=1", geometry)
+
+    def test_original_look_reads_a_cut_warning_before_its_choices(self):
+        # In the original look a confirmation whose text doesn't fit above its choices keeps its first frame, the
+        # choices under the cut text, but they take no key yet: OK or a digit shows the text whole on the pages panels'
+        # compact layout reads it on, and from the last one the choices take a key (decided Nov 28). The longest offer on
+        # the narrow original classes (native, and the 160 px panels classes switched to it), five languages: the first
+        # frame hides its last word and 1 imports nothing; the pages show it; then 1 imports
+        sims = (("en", SIM, b"not_set_up"), ("es", SIM, b"configurar"), ("it", SIM.with_name("uiSimIt"), b"configurato"),
+                ("fr", SIM.with_name("uiSimFr"), "configuré".encode("latin-1")), ("zh", SIM_ZH, "置".encode()))
+        original = "ok 8 1 row:Theme ok row:Original ok long:back "
+        # (Chinese's last word, 设置, wraps over two lines on some of these pages: its last character)
+        for lang, binary, end in sims:
+            for geometry, look in (("128x64", ""), ("160x128", ""), ("160x120i5", ""), ("160x128-panels", original),
+                                   ("160x128iL2T1-panels", original)):
+                with self.subTest(lang=lang, geometry=geometry):
+                    script = (look + "zoneoffer:9991234,long ctx expect:confirmpage=2 expect:hides=").encode() + end + \
+                        b" 1 expect:depth=1 expect:zs_imports=0 expect:confirmpage=1 " + b"down " * 12 + \
+                        b"expect:shows=" + end + b" rows 1 expect:zs_imports=1"
+                    self.run_sim(binary, lang, geometry, script)
+        # Factory reset on 128 x 64 hid "This can't be undone" under its choices: now it shows before they act. A digit
+        # on the first frame opens the text too; the full classes keep the text above the choices, as before
+        self.run_script("ok 8 9 row:Factory_reset ok expect:confirmpage=2 expect:hides=undone 2 expect:factoryreset=0 "
+                        "expect:confirmpage=1 expect:shows=undone ok expect:confirmpage=0 down ok "
+                        "expect:factoryreset=1", "128x64")
+        for lang, binary in (("es", SIM), ("it", SIM.with_name("uiSimIt"))):
+            self.run_sim(binary, lang, "128x64", "ok 8 9 row:Factory_reset ok expect:confirmpage=2 queued:ok,ok,down,ok "
+                         "expect:factoryreset=0 expect:confirmpage=1 rows down ok expect:factoryreset=1")
+        for geometry in ("160x128", "160x120i5", "220x176", "240x320", "320x240"):
+            with self.subTest(geometry=geometry, fits=True):
+                self.run_script("ok 8 9 row:Factory_reset ok expect:confirmpage=0 expect:shows=undone down ok "
+                                "expect:factoryreset=1", geometry)
+        # Back leaves from the first frame and from a page
+        self.run_script("ok 8 9 row:Factory_reset ok back expect:screen=group", "128x64")
+        self.run_script("ok 8 9 row:Factory_reset ok ok back expect:screen=group", "128x64")
+
+    def test_covered_replacement_offer_takes_no_key(self):
+        # An offer withdrawn and replaced under the new one's banner: the frames drawn under the banner don't make its
+        # choices seen, so Back (the banner) and a 1 or 3 queued with it import or reject nothing, in both looks; drawn
+        # uncovered, the replacement is read and takes them (decided Nov 28)
+        original = "ok 8 1 row:Theme ok row:Original ok long:back "
+        for geometry in ("320x240", "240x320", "220x176", "160x128", "128x64", GEOMETRY, "240x320i10x5",
+                         "220x176iR10-panels", "160x128-panels"):
+            looks = ("",) if "panels" not in geometry and not geometry.endswith("i10x5") else ("", original)
+            for look in looks:
+                with self.subTest(geometry=geometry, look=look or "native"):
+                    # Withdrawn first (its empty state drawn), or replaced while its choices were on screen
+                    for swap in (look + "zoneoffer:9991234 ctx rows zoneexpire wait:1500 zoneoffer:9995678 ",
+                                 look + "zoneoffer:9991234 ctx rows zoneoffer:9995678 "):
+                        self.run_script(swap + "queued:back,1 expect:depth=1 expect:zs_imports=0 rows 1 "
+                                        "expect:zs_imports=1", geometry)
+                        self.run_script(swap + "queued:back,3 expect:depth=1 expect:zs_pending=2", geometry)
 
     def test_offer_guards_each_have_their_check(self):
         # The lines of the offer's guards a wrong version of which the other tests let through (the adversarial check's

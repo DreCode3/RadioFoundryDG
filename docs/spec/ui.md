@@ -127,6 +127,15 @@ by the screen above it leaving): a confirmation (`SF_CONFIRM`, and `SF_CONFIRM_A
 and a pick list whose OK writes at once (`SF_DRAWN_FIRST`: Add to zone). A key queued while the screen opened picks
 nothing the user hasn't seen; the screen is drawn and the next key acts. BACK still leaves.
 
+A confirmation's text is read whole before its choices take a key, in every theme. Where it fits above them
+(`ui_list_body_fits`) it is drawn with them. Where it doesn't, a theme with `UI_THEME_OPT_BODY_FIRST` shows it on pages
+of its own first (9.12); the original look keeps its first frame, the choices under the cut text, and OK or a digit
+there shows the text on the same pages (`ui_draw_confirm_page`), then the choices: Factory reset on 128 x 64, whose
+"This can't be undone" is cut there, and a long zone offer on the narrow displays. OK turns a page only once it was
+drawn uncovered. The reading and the choices belong to what the confirmation decides on (its text and,
+for a zone offer, its serial): a newer offer, also one that arrives under its own banner, is read again and its choices
+drawn uncovered before Import or Reject acts on it.
+
 A filtered list's rows are raw rows (`raw_count`, `raw_label`) that have a label and, with keys typed, match them.
 With keys typed the list is the first `UI_FILTER_MAX` (128) matches. With none it is every row: the first 126 are kept
 in an index, and in a longer list its last two slots are a cursor (its row and raw row) stepped over the raw rows, so a list of 1024 contacts
@@ -908,7 +917,7 @@ function is there in every theme.
 | `UI_THEME_OPT_GPS_CLOCK` | GPS clock (`UI_SET_GPS_CLOCK`; the row only with a board GPS, `UI_FEAT_GPS`). The UI then keeps the fix, UTC date and time in `ui_state_t` | | yes |
 | `UI_THEME_OPT_NAME_FIRST` | Not a row: a radio that starts in this theme starts with Talkgroup name first on (9.5) | | yes |
 | `UI_THEME_OPT_SOFT_KEYS` | Not a row: the bottom row names the soft keys, so it stays with Hint row off; the shared code calls the `bottom` op then too, with `UI_BAR_NO_HINTS` | | yes |
-| `UI_THEME_OPT_BODY_FIRST` | Not a row: a confirmation (`SF_CONFIRM`) whose text doesn't fit whole above its choices shows it on a page first (9.12) | | yes |
+| `UI_THEME_OPT_BODY_FIRST` | Not a row: a confirmation (`SF_CONFIRM`) whose text doesn't fit whole above its choices shows it on a page first (9.12); without it, the choices under the cut text come first and OK shows the page (2) | | yes |
 
 The names in the code are older than the Settings names: the palette row Colors is `UI_SET_THEME` with the palettes
 `UI_THEME_DARK` .. `UI_THEME_NIGHT` (the reference theme's only), and the theme choice is `UI_SET_GUI_THEME`.
@@ -1176,7 +1185,7 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
   and its choices are their screen's: back on a confirmation after another one was opened above it, its text is read
   again from its start. The page's bottom row is the confirmation's own hint once its last line shows. The
   compact layout needs it; the full layout's confirmations fit. Each page adds one press before the choices
-  ([task-flows.md](../ux/task-flows.md#confirmations-on-the-compact-panels-layout)).
+  ([task-flows.md](../ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 - **The focused row slides** in the compact layout: where its label, in its shortest form, doesn't fit beside the
   value (in its shortest form), it rests shortened for 1 s, slides left 2 px every 100 ms until its end shows, rests
   1 s and starts again. The other rows stay shortened. The `animate` op asks for each step's frame; only the changed

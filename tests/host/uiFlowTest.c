@@ -9,6 +9,7 @@
 // - long presses keep their one meaning on every screen: long BACK Home, long QUICK lock, long CONTEXT the talk target picker on DMR (P3);
 // - the Transmitting screen names a private call's contact and tells it apart from a group call (P2).
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "sim/ui_sim.h"
 #include "ui/ui_app.h"
@@ -436,7 +437,7 @@ static const flow_t flows[] = {
 	// Trunked channels whose system isn't set up here: dimmed in the preview, said after the import (and in the offer's
 	// text, where the screen has room for it)
 	{ "zone offer preview marks a trunked channel", "zoneoffer:9991234 ctx 2", "up", "shows=ystem", 1, false },
-	{ "zone import result names trunked channels", "zoneoffer:9991234 ctx", "1", "shows=trunked", 1, false },
+	// Import from the offer and its result: confirm_flows
 	// The offer's choices and Add to zone take a key only once drawn (keys queued while the screen opened pick
 	// nothing: a second OK behind Import would add the channel to a zone never shown); drawn, the same keys act
 	{ "zone offer: a key queued as it opens imports nothing", "zoneoffer:9991234", "queued:ctx,1",
@@ -940,14 +941,9 @@ static const flow_t flows[] = {
 	// Another firmware's codeplug: the first write asks first, Cancel the default (codeplug-native.md 2)
 	{ "20 save over another firmware's codeplug asks", "foreign quick 2", "long:ok",
 	  "screen=codeplug-foreign shows=Start_new writes=0", 1, false },
-	{ "20 foreign codeplug: Cancel saves nothing", "foreign quick 2 long:ok", "ok", "writes=0 toast=Not_saved", 1, false },
+	// Its answers (Cancel, Start new, Use anyway and the next save after it) are confirm_flows', with the presses of the
+	// original look's first frame and pages where its text is cut
 	{ "20 foreign codeplug: Back cancels", "foreign quick 2 long:ok", "back", "writes=0 toast=Not_saved", 1, false },
-	{ "20 foreign codeplug: Start new saves", "foreign quick 2 long:ok", "down ok", "writes=1 toast=New_codeplug", 2,
-	  true },
-	{ "20 foreign codeplug: Use anyway keeps it", "foreign quick 2 long:ok", "down down ok",
-	  "writes=0 toast=Old_codeplug_kept", 3, false },
-	{ "20 foreign codeplug: after Use anyway a save writes", "foreign quick 2 long:ok down down ok", "long:ok",
-	  "writes=1", 1, true },
 	{ "20 VFO Quick save explains itself", "ok 4 up ok", "quick 1 long:ok",
 	  "vfo=1 toast=VFO_settings_save_automatically writes=0", 3, false },
 	// Settings the radio core acts on reach it (ui_svc_apply), key presses ask for a key beep
@@ -1495,6 +1491,14 @@ static const flow_t flows_mono[] = {
 	  "shows=Main_Ops hides=TG_201_Main toast=Talkgroup_name_first", 1, false },
 	{ "4 pressed again: the number first", "labelkey call:3101234,201,g", "labelkey",
 	  "shows=TG_201_Main toast=Talkgroup_number_first", 1, false },
+	// Factory reset's text is cut above its choices here ("This..."): they take no key until it was read whole on its
+	// page, a digit on the first frame included (decided Nov 28)
+	{ "Factory reset hides its consequence under the choices at first", "ok 8 9 up", "ok",
+	  "screen=confirm confirmpage=2 hides=undone", 1, false },
+	{ "Factory reset: 2 on the first frame shows the whole text, resets nothing", "ok 8 9 up ok", "2",
+	  "screen=confirm factoryreset=0 confirmpage=1 shows=undone", 1, false },
+	{ "Factory reset: Yes, reset after the text was read", "ok 8 9 up ok 2", "ok down ok",
+	  "screen=home factoryreset=1", 3, false },
 #if CONFIG_UI_COLOR
 	{ "S colors on a monochrome screen: dimmed", "", "ok 8 1 row:Colors ok", "toast=Colors_are_for set7=0", 13, false },
 	{ "S highlight color on a monochrome screen: dimmed", "", "ok 8 1 row:Highlight_color ok",
@@ -1768,11 +1772,11 @@ static void panels_expect(char *exp)
 }
 #endif
 
-#if CONFIG_UI_THEME_PANELS
 // The look a run of the panels build is in: NULL the one the display class starts in, else the script (not counted)
-// that picks the other in Settings > Display > Theme before each flow's setup
+// that picks the other in Settings > Display > Theme before each flow's setup. NULL in a build with one look
 static const char *look_setup;
 
+#if CONFIG_UI_THEME_PANELS
 // The flow reaches a row the look in use leaves out of Settings > Display: the other theme's appearance option
 // (ui_theme_shows). Such a flow is the other look's
 static bool look_lacks_row(const flow_t *f)
@@ -1802,23 +1806,26 @@ static bool display_flow(const flow_t *f)
 }
 #endif
 
-#if CONFIG_UI_THEME_PANELS
-// The confirmations' task flows (docs/ux/task-flows.md, "Confirmations on the compact panels layout"): on the compact
-// panels layout a confirmation whose text doesn't fit above its choices shows it on pages first, and each page takes
-// one OK before the choices (decided Nov 28). Each flow's script is its budget's presses, with "%s" where the
-// confirmation opens; there the run puts the OKs of its pages, stated here for each compact class, each checked to be
-// on a page (confirmpage=1) before it and the choices after the last (confirmpage=0), and the presses must be the budget
+// The confirmations' task flows (docs/ux/task-flows.md, "Confirmations whose text doesn't fit above their choices"): on
+// the compact panels layout a confirmation whose text doesn't fit above its choices shows it on pages first, and each
+// page takes one OK before the choices (decided Nov 28); the original look keeps its first frame, the choices under the
+// cut text, and its OK there shows the same pages first, then the choices: one OK more, then one a page. Each flow's
+// script is its budget's presses, with "%s" where the confirmation opens; there the run puts those OKs, stated here for
+// each compact class and each original class whose text is cut, each checked to be on the first frame (confirmpage=2)
+// or a page (confirmpage=1) before it and the choices after the last (confirmpage=0), and the presses must be the budget
 // plus those exactly. After the last page the choices are drawn: the first is shown and has the focus, and a run of
 // its own before the counted one steps Down through every choice, each shown and focused in its turn, the focus as
 // drawn too (dlfocus; a long text leaves room for two rows: the third scrolls in). The counted run checks the drawn
 // focus on the choice it acts on as its key is pressed. Each flow's expect
 // checks its outcome in both looks (a write, a send, an import, a reset), and
 // where two answers leave the same state (Use anyway and Cancel both write nothing yet) its follow-up tells them apart
-// by what the next step does, outside the counted presses. The full layouts and the original look have no pages: the
-// budget as it is
+// by what the next step does, outside the counted presses. The full layouts, and the original look where the text fits,
+// have no pages: the budget as it is. Run by uiFlowTestPanels on every color class in both looks and by uiFlowTest on
+// its classes (128 x 64 included) with their key maps
 typedef struct {
 	flow_t f;
 	uint8_t pages[5];	// on compact_geoms[], in the panels look
+	const char *orig;	// "<class>:<pages> ...": the original look's classes whose text is cut, each with its pages
 	bool first_look;	// at start-up (the crash report's question): only in the look the class starts in
 	const char *choices;	// every choice's label in order ('_' a space, a space between them): the first is shown and
 				// focused after the last page, each of the others once Down reaches it
@@ -1828,35 +1835,37 @@ static const char *const compact_geoms[5] = { "220x176iR10-panels", "220x176", "
 	"160x128iL2T1-panels" };
 static const confirm_flow_t confirm_flows[] = {
 	{ { "20 foreign codeplug: Start new saves", "foreign quick 2 long:ok", "%sdown ok", "writes=1 toast=New_codeplug",
-	    2, true }, { 0, 0, 1, 1, 2 }, false, "Cancel Start_new Use_anyway", NULL },
+	    2, true }, { 0, 0, 1, 1, 2 }, "128x64:1 160x120i5:1", false, "Cancel Start_new Use_anyway", NULL },
 	// Use anyway: the next change is written without the question (Cancel would ask it again)
 	{ { "20 foreign codeplug: Use anyway keeps it", "foreign quick 2 long:ok", "%sdown down ok",
-	    "writes=0 toast=Old_codeplug_kept", 3, false }, { 0, 0, 1, 1, 2 }, false, "Cancel Start_new Use_anyway",
+	    "writes=0 toast=Old_codeplug_kept", 3, false }, { 0, 0, 1, 1, 2 }, "128x64:1 160x120i5:1", false, "Cancel Start_new Use_anyway",
 	  "long:ok expect:screen=quick expect:writes=1" },
 	{ { "20 foreign codeplug: Cancel saves nothing", "foreign quick 2 long:ok", "%sok", "writes=0 toast=Not_saved", 1,
-	    false }, { 0, 0, 1, 1, 2 }, false, "Cancel Start_new Use_anyway", "long:ok expect:screen=codeplug-foreign expect:writes=0" },
+	    false }, { 0, 0, 1, 1, 2 }, "128x64:1 160x120i5:1", false, "Cancel Start_new Use_anyway", "long:ok expect:screen=codeplug-foreign expect:writes=0" },
 	{ { "C crash: send from the prompt", "crash:ask wait:2500", "%sok", "screen=home crash_sends=1", 1, false },
-	  { 0, 0, 1, 1, 1 }, true, "Send_report Not_now", NULL },
+	  { 0, 0, 1, 1, 1 }, NULL, true, "Send_report Not_now", NULL },
 	{ { "C crash: not now from the prompt", "crash:ask wait:2500", "%sdown ok",
-	    "screen=home crash_sends=0 crash_seen=1", 2, false }, { 0, 0, 1, 1, 1 }, true, "Send_report Not_now", NULL },
+	    "screen=home crash_sends=0 crash_seen=1", 2, false }, { 0, 0, 1, 1, 1 }, NULL, true, "Send_report Not_now", NULL },
 #if CONFIG_ZONE_SHARE
 	{ { "zone import result names trunked channels", "zoneoffer:9991234 ctx", "%s1", "shows=trunked zs_imports=1", 1,
-	    false }, { 1, 1, 2, 2, 2 }, false, "Import Preview Reject", NULL },
+	    false }, { 1, 1, 2, 2, 2 }, "128x64:1 160x120i5:1 160x128:1 160x128-panels:1 160x128iL2T1-panels:1", false,
+	  "Import Preview Reject", NULL },
 #endif
 	{ { "Factory reset: No, keep settings", "ok 8 9 up ok", "%sok", "screen=group factoryreset=0", 1, false },
-	  { 0, 0, 1, 1, 1 }, false, "No,_keep_settings Yes,_reset", NULL },
+	  { 0, 0, 1, 1, 1 }, "128x64:1", false, "No,_keep_settings Yes,_reset", NULL },
 	{ { "Factory reset: Yes, reset", "ok 8 9 up ok", "%sdown ok", "screen=home factoryreset=1", 2, false },
-	  { 0, 0, 1, 1, 1 }, false, "No,_keep_settings Yes,_reset", NULL },
+	  { 0, 0, 1, 1, 1 }, "128x64:1", false, "No,_keep_settings Yes,_reset", NULL },
 #if CONFIG_CHANNEL_EDIT
 	{ { "21 discard goes back to Channels", "ok 8 9 ok ok down down down down down down down down ok back",
-	    "%sdown ok", "screen=channels", 2, false }, { 0, 0, 0, 0, 1 }, false, "No,_keep_editing Yes,_discard", NULL },
+	    "%sdown ok", "screen=channels", 2, false }, { 0, 0, 0, 0, 1 }, NULL, false,
+	  "No,_keep_editing Yes,_discard", NULL },
 #endif
 #if CONFIG_ZONE_EDIT
 	{ { "26 delete: No keeps it", "ok 4 ctx up up up up ok " ZO_DELETE_KEY, "%sok", "screen=zoneedit writes=0", 1,
-	    false }, { 0, 0, 1, 1, 1 }, false, "No,_keep_it Yes,_delete", NULL },
+	    false }, { 0, 0, 1, 1, 1 }, NULL, false, "No,_keep_it Yes,_delete", NULL },
 	{ { "26 delete a zone ahead of the zone in use: the radio follows", "ok 4 down down ok",
 	    "ok 4 up ctx up ok " ZO_DELETE_KEY " %sdown ok", "screen=zones count=4 zone=1 writes=1 toast=Deleted_Simplex",
-	    9, true }, { 0, 0, 0, 0, 0 }, false, "No,_keep_it Yes,_delete", NULL },
+	    9, true }, { 0, 0, 0, 0, 0 }, NULL, false, "No,_keep_it Yes,_delete", NULL },
 #endif
 };
 
@@ -1864,15 +1873,21 @@ static void run_flow(const flow_t *f, const sim_geom_t *g, sim_map_t map, const 
 
 // A confirmation flow with the pages of the class and look in use (panels: the run's look is panels)
 static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool panels, const sim_geom_t *g,
-	const char *mapname)
+	sim_map_t map, const char *mapname)
 {
-	int pages = 0;
+	int pages = 0, cut = 0;
 	if (c->first_look && look_setup != NULL)
 		return;
 	for (int k = 0; k < 5; k++)
 		if (panels && strcmp(geom, compact_geoms[k]) == 0)
 			pages = c->pages[k];
+	size_t gl = strlen(geom);
+	for (const char *o = c->orig; !panels && o != NULL && *o; o += strcspn(o, " "), o += *o == ' ')
+		if (strncmp(o, geom, gl) == 0 && o[gl] == ':')
+			pages = atoi(o + gl + 1), cut = 1;
 	char oks[224] = "", script[480], name[96], first[40];
+	if (cut)
+		strcat(oks, "expect:confirmpage=2 ok ");	// the original look's first frame: OK shows the text whole
 	for (int k = 0; k < pages; k++)
 		strcat(oks, "expect:confirmpage=1 ok ");
 	strcat(oks, "expect:confirmpage=0 ");
@@ -1898,7 +1913,7 @@ static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool pan
 	f.expect = "";
 	f.budget = 100;
 	int before = fails;
-	run_flow(&f, g, SIM_MAP_K, mapname);
+	run_flow(&f, g, map, mapname);
 	if (fails != before)
 		return;
 	snprintf(oks + strlen(oks), sizeof oks - strlen(oks), "expect:shows=%s expect:focus=%s expect:dlfocus=%s ", first,
@@ -1918,12 +1933,13 @@ static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool pan
 	snprintf(fmt, sizeof fmt, "%.*sexpect:dlfocus=%.*s %s", (int)(last - c->f.script), c->f.script,
 		 (int)strcspn(ch, " "), ch, last);
 	snprintf(script, sizeof script, fmt, oks);
-	snprintf(name, sizeof name, "%s, %d page%s", c->f.name, pages, pages == 1 ? "" : "s");
+	snprintf(name, sizeof name, "%s, %s%d page%s", c->f.name, cut ? "first frame and " : "", pages,
+		 pages == 1 ? "" : "s");
 	f = c->f;
 	f.name = name;
 	f.script = script;
-	f.budget += pages;
-	run_flow(&f, g, SIM_MAP_K, mapname);
+	f.budget += cut + pages;
+	run_flow(&f, g, map, mapname);
 	if (fails == before && sim_presses() != f.budget) {
 		printf("FAIL %s [%s]: %d presses, exactly %d with the pages\n", f.name, mapname, sim_presses(), f.budget);
 		fails++;
@@ -1934,7 +1950,6 @@ static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool pan
 		fails++;
 	}
 }
-#endif
 
 static void run_flow(const flow_t *f, const sim_geom_t *g, sim_map_t map, const char *mapname)
 {
@@ -2822,7 +2837,7 @@ int main(void)
 					if (display_flow(&sets[k].f[i]))
 						run_flow(&sets[k].f[i], g, SIM_MAP_K, name);
 			for (size_t i = 0; i < sizeof confirm_flows / sizeof confirm_flows[0]; i++)
-				run_confirm_flow(&confirm_flows[i], geoms[r], in_panels, g, name);
+				run_confirm_flow(&confirm_flows[i], geoms[r], in_panels, g, SIM_MAP_K, name);
 		}
 	}
 	look_setup = NULL;
@@ -2841,6 +2856,8 @@ int main(void)
 		const sim_geom_t *g = sim_geom_find(runs[r].geom);
 		for (size_t i = 0; i < sizeof flows / sizeof flows[0]; i++)
 			run_flow(&flows[i], g, runs[r].map, runs[r].name);
+		for (size_t i = 0; i < sizeof confirm_flows / sizeof confirm_flows[0]; i++)
+			run_confirm_flow(&confirm_flows[i], runs[r].geom, false, g, runs[r].map, runs[r].name);
 	}
 #if CONFIG_SATELLITE_TLE
 	const sim_geom_t *satellite_geom = sim_geom_find("240x320");

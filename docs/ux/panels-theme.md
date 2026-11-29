@@ -209,7 +209,7 @@ On a display under 220 pixels wide or under 200 high (down to 158 x 127) the pan
   on a page of its own, as a long message's Full message page does; OK turns to the next page, then from the last one
   shows the choices. A consequence such as "This can't be undone" is read before the choice, never cut or skipped (P7).
   Each page adds one press before the choices, an exception to the confirmations' press budgets
-  ([task-flows.md](task-flows.md#confirmations-on-the-compact-panels-layout)).
+  ([task-flows.md](task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 - **The position stays a pair.** The GPS Status and Grid pages show latitude and longitude together, ahead of the
   satellite count where all three don't fit; the Signal page keeps its bars, its satellite numbers giving way first.
 - **A long value leaves its label room.** A value too long for its row is shortened at its end before it covers the

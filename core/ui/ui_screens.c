@@ -3799,15 +3799,10 @@ static size_t label_len(const char *t)
 	return 0;
 }
 
-#if CONFIG_UI_THEME_PANELS
 // ... end_hint: the bottom row's once the last line shows (a confirmation's: OK goes on to its rows), NULL: Back.
 // *page: the lines a page shows (NULL: not wanted)
 static int draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels, const char *end_hint, uint8_t *page)
-#else
-int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
-	uint16_t *first, bool labels)
-#endif
 {
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->tiny;
@@ -3821,10 +3816,8 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	int rows = (y_end - y) / f->h;
 	if (rows < 1)
 		rows = 1;
-#if CONFIG_UI_THEME_PANELS
 	if (page != NULL)
 		*page = (uint8_t)(rows < 255 ? rows : 255);
-#endif
 	int total = 0;
 	for (const char *t = text; *t; total++)
 		t = ui_wrap_line(f, t, w, line, sizeof line);
@@ -3863,16 +3856,13 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	if (*first < max_first)
 		gfx_fill(w - 3, y + rows * f->h - 2, 3, 2, ui_col.dim);
 	ui_draw_banner(s);
-#if CONFIG_UI_THEME_PANELS
 	if (end_hint != NULL && *first >= max_first)
 		ui_draw_bottom(s, end_hint);
 	else
-#endif
-	ui_draw_bottom(s, max_first > 0 ? TR(PAGE_HINT_MORE, "Up/Dn more  Back") : TR(HINT_BACK, "Back"));
+		ui_draw_bottom(s, max_first > 0 ? TR(PAGE_HINT_MORE, "Up/Dn more  Back") : TR(HINT_BACK, "Back"));
 	return max_first;
 }
 
-#if CONFIG_UI_THEME_PANELS
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
 {
@@ -3884,7 +3874,6 @@ int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char 
 {
 	return draw_text_page(v, s, title, text, first, false, hint, page);
 }
-#endif
 
 // s shortened at the end, at a word if one ends late enough, with an ellipsis: for a preview of longer text (a
 // message), where the start is what matters
