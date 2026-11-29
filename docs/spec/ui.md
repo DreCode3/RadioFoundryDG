@@ -130,8 +130,9 @@ user hasn't seen; the screen is drawn and the next key acts. BACK still leaves. 
 pick only a row its last frame with nothing over it drew (`ui_list_shown` from the frame's top), and only while
 nothing covers the screen as the key acts: a Down queued past the rows on screen, or a digit for a row below them (3
 for Reject under Import and Preview) while nothing covers the screen, focuses that row and shows it, and the next key
-picks it. A key that comes while a cover is on the screen is dropped, not kept for later: it picks nothing, a digit
-leaves the focus where it was, and the user presses again once a frame without the cover has been drawn. A cover is
+picks it. An OK or a digit that comes while a cover is on the screen is dropped, not kept for later: it picks
+nothing, a digit leaves the focus where it was, and the user presses again once a frame without the cover has been
+drawn. Up, Down and the knob still move the focus under a cover. A cover is
 on the screen until that frame, also a volume bar whose time ran out while the frames were held (a screen capture).
 Ordinary lists act on the row reached at once.
 
@@ -139,7 +140,7 @@ A confirmation's text is read whole before its choices take a key, in every them
 (`ui_list_body_fits`) it is drawn with them. Where it doesn't, a theme with `UI_THEME_OPT_BODY_FIRST` shows it on pages
 of its own first (9.12); the original look keeps its first frame, the choices under the cut text, and OK or a digit
 there shows the text on the same pages (`ui_draw_confirm_page`), then the choices: Factory reset on 128 x 64, whose
-"This can't be undone" is cut there, and a long zone offer on the narrow displays. Up and Down scroll a page no further
+"This can't be undone" is cut there, and a zone offer on the narrow displays. Up and Down scroll a page no further
 than the first line not yet drawn uncovered, so keys queued faster than the frames never skip a line; OK turns a page
 only once it was drawn uncovered. The reading and the choices belong to what the confirmation decides on (its text and,
 for a zone offer, its serial): a newer offer, also one that arrives under its own banner, is read again and its choices
@@ -536,7 +537,7 @@ position in the list is its role. Each role has a press and a long press, and ea
 | Copy to VFO (14) | COPY_VFO: copy the channel in effect to the VFO and open it (`dmr-voice.md` 2.2). In the VFO: "Already in VFO". A channel the VFO can't hold gets a "VFO: ..." toast and nothing changes. Offered in builds with a VFO (`CONFIG_VFO_FM` or `CONFIG_VFO_DMR`) | yes | yes |
 | VFO/Channel (17) | VFO_TOGGLE: between the channel and the VFO, as a VFO / MR key does ("VFO", "Back to channels"; in dual watch, the selected side). Offered in builds with a VFO | yes | yes |
 | Tone burst (18) | TONE_BURST raw edges: FM repeater access, at least 1 s; offered with `CONFIG_FM_TX_TONES` | yes | no |
-| TG name / number (19) | TALK_LABEL: Home's talk line puts the talkgroup's name first, or back to its number first; the same as Settings > Display > Talkgroup name first, and saved; in every theme (the panels theme's talk line leads with the number by default, as the reference theme's does). Toast "Talkgroup name first" / "Talkgroup number first". Offered in builds with DMR | yes | yes |
+| TG name / number (19) | TALK_LABEL: Home's talk line puts the talkgroup's name first, or back to its number first; the same as Settings > Display > Talkgroup name first, and saved; in every theme (a radio that starts in the panels theme starts with the name first, 9.5; one that starts in the reference theme starts with the number first). Toast "Talkgroup name first" / "Talkgroup number first". Offered in builds with DMR | yes | yes |
 | Scan skip (20) | SCAN_SKIP: what the scan action's "Skip channel for now" does, without the menu: the nuisance delete of the channel that stopped the scan, until the scan stops. Toast "Skipped until the scan stops", "Nothing to skip yet" when the radio has no channel to skip, "Not scanning" (and nothing else) when no scan is running. Allowed on a home key like Scan: it is a plain press or long press function | yes | yes |
 | Monitor toggle (21) | MONITOR_TOGGLE: what quick tile 5 does, on one key: on an FM channel it latches the squelch open (status line MON) or closes it again; on a DMR channel it turns digital monitor on or off (toast "Digital monitor on" / "Digital monitor off"). It is not the Monitor key: that one still opens the squelch only while held, and the retired values 9 and 10 stay retired. Allowed on a home key like Scan: it is a plain press or long press function, and works in the VFO too | yes | yes |
 | Quick (22) | QUICK: opens Quick settings from Home. Offered on Home keys | yes | no |
@@ -1019,7 +1020,8 @@ layout shows 3 on 158 x 127 and on 160 x 128, and 4 on 160 x 128 when the hint r
   more keeps its shortest for where two lines of the first don't fit (the compact bar). `tools/i18n.py` checks that a
   translation has as many `{...}` groups as the English; the number of forms in a group is not checked.
 - **Shortening.** The full layout shortens with `gfx_text_fit` (a middle ellipsis for names, as elsewhere). The
-  compact layout shortens a title, a list label and a hint group at its end (`ui_fit_end`).
+  compact layout shortens a title, a list label and a hint group at its end (`ui_fit_end`). The hint row is cut at
+  its end on the full layout too (9.10).
 
 ### 9.9 Panels status strip
 
@@ -1059,7 +1061,7 @@ has no mode word, because Home's mode bar shows the mode; this is the one differ
 - **A hint declares its keys by structure.** A hint is groups two spaces apart (`ui_hint_split`); a group that starts
   with "OK" (which no catalog translates) is the OK key's, one that starts with `HINT_BACK` the Back key's. Nothing
   compares text a translation chose, so the bar and the hint row are the same in every language; `uiPrototypeTest`
-  checks that every catalog keeps each hint's groups and keys.
+  checks that every catalog keeps the groups and keys of each hint whose key names it a hint (`*HINT*`).
 - **The hint row** (8x16, above the bar, with Settings > Display > Hint row on) shows only what the bar can't: the
   other keys' groups (#, \*, the digits, PTT, Up and Down, a key held), sentences, and OK and Back groups where they
   aren't the usual jobs. In a list OK opens or picks the focused row and Back leaves, so a plain "OK open", "OK
@@ -1071,8 +1073,12 @@ has no mode word, because Home's mode bar shows the mode; this is the one differ
   - An open value editor sets both: "OK save  Back cancel".
   - Outside a list both keys' groups stay ("Back undo", "Back stop scan").
   - `UI_BAR_NO_HINTS`: Hint row off. The bar stays with its two labels and only the hint row goes.
-- The row takes the longest form that fits, from the title's left edge or across the panes' width where it needs that;
-  its last groups go whole before it is shortened. A screen that draws its hint itself (text entry, emergency, the
+- The row takes the longest form that fits, from the title's left edge or across the panes' width where it needs
+  that, and its last groups go whole while it doesn't fit. A row with one group left that is still too wide is drawn
+  across the screen where that holds it. On the full layout a row too wide even so takes two lines, both from one left
+  edge, with Home's pane ending above the first. Anything still too wide is cut at its end, never in its middle, on
+  either layout. At the full layout's least height (200 to 202 px) Home's zone line gives way to the second line. A
+  screen that draws its hint itself (text entry, emergency, the
   hotspot screen) keeps it with Hint row off. In the compact layout a list takes the hint row's height for one more row
   when the row has nothing to show (Hint row off, or a hint the bar says whole); the full layout keeps the row's room
   either way. The flags of the list being drawn or measured are in `ui_list_bar`, set by `ui_draw_list` and
@@ -1199,7 +1205,8 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
   the drawable. The compact layout pages most of them. Measured on the full layout: on 310 x 240 and 220 x 310 the
   simulator's longest zone offer (`zoneoffer:<src>,long`) pages in English, Spanish, French and Italian and fits in
   Chinese, and a shorter English offer pages too (17 channels for "County repeaters" from "Regional club"); near the
-  layout's smallest size (220 x 200) the simulator's ordinary English offer ("Club net") pages as well. Each page adds
+  layout's smallest size (220 x 200) the simulator's ordinary English offer ("Club net") pages as well. These two
+  examples were measured by hand, not in the suite. Each page adds
   one press before the choices
   ([task-flows.md](../ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 - **The focused row slides** in the compact layout: where its label, in its shortest form, doesn't fit beside the
@@ -1231,18 +1238,18 @@ the same condition as its callers. Shared behavior written alongside it (the men
 alternates, the fit helpers) is in every build and is not part of its cost. With the reference theme alone the ops table
 is folded away (direct calls in its place gave an image of byte-identical size); what the framework's split still costs
 is its structure, about 200 B against the code it replaced (measured on a maximal build). The panels theme costs about
-17.4 to 18.9 KB of flash with one layout and its icon set, and about 23.4 KB on a board that builds both layouts; on a
+21.0 to 22.9 KB of flash with one layout and its icon set, and about 27.7 KB on a board that builds both layouts; on a
 board whose original look keeps the bitmap fonts, the anti-aliased fonts panels draws add about 17.4 KB. Figures from
-`tools/ci.sh` image sizes; the cost on each radio is in [feature-matrix.md](../feature-matrix.md).
+`tools/ci.sh` image sizes (Nov 2026); the cost on each radio is in [feature-matrix.md](../feature-matrix.md).
 
 ### 9.15 Tests
 
 | Test | Checks |
 |---|---|
-| `uiThemeTest` (`UI_THEME_SELECT` with themes of the test's own) | A theme with no op draws every frame as the reference theme does; a palette without a colors op stays as it is; a theme's own ops are the ones called; a strip of its own is measured where it is drawn; `ui_draw_list` scrolls and places a two-column geometry, also one out of bounds (under AddressSanitizer); a theme without a palette is refused; the theme picked for each display and its fallbacks; Talkgroup name first by the theme a radio starts in |
-| `uiThemeTestPanels` (with `CONFIG_UI_THEME_PANELS`, `GFX_FIT_TRACE`) | The same, plus the panels theme's frames by structure (every text drawn and shortened is seen): the scroll position before the cells, the soft key bar's two labels whole inside the pane, no text under 8x16, a crowded strip without overlaps, Quick's typed TX frequency, the rows and grids at 310 x 240 and 220 px wide, the compact layout against the full one (rows with and without the hint row, Home, a call, the reference Home body, grids, the sliding row), dual watch's calls heard on each display (2, 3 or 2, 2, 1 and 1 rows, the panes' offsets at 310 x 240) and Commercial naming a caller, and the bottom row's flags of a measured list |
+| `uiThemeTest` (`UI_THEME_SELECT` with themes of the test's own) | A theme with no op draws eight sample frames pixel for pixel as the reference theme does; a palette without a colors op stays as it is; a theme's own ops are the ones called; a strip of its own is measured where it is drawn; `ui_draw_list` scrolls and places a two-column geometry, also one out of bounds (under AddressSanitizer); a theme without a palette is refused; the theme picked for each display and its fallbacks |
+| `uiThemeTestPanels` (with `CONFIG_UI_THEME_PANELS`, `GFX_FIT_TRACE`) | The same, plus the panels theme's frames by structure (every text drawn and shortened is seen): the scroll position before the cells, the soft key bar's two labels whole inside the pane, no text under 8x16, a crowded strip without overlaps, Quick's typed TX frequency, the rows and grids at 310 x 240 and 220 px wide, the compact layout against the full one (rows with and without the hint row, Home, a call, the reference Home body, grids, the sliding row), dual watch's calls heard on each display (2, 3 or 2, 2, 1 and 1 rows, the panes' offsets at 310 x 240) and Commercial naming a caller, the bottom row's flags of a measured list, and Talkgroup name first by the theme a radio starts in |
 | `uiThemeTestPanelsOriginal` (`CONFIG_UI_THEME_DEFAULT=1`, `GFX_MIN_ROWS=320`, `FONT_AA_THEME_ONLY`) | The original theme as the build's default, name first off, no compact layout, each theme's own font set |
-| `uiFlowTestPanels` (with `CONFIG_UI_THEME_PANELS`) | The task flows through Settings > Display and their press budgets, with the K map, on every color display class (the five panels classes and the reference classes where the Theme row offers panels) in both looks: the look the class starts in and the other, picked through the Theme row before the flow. A flow that reaches a row of the other look's (Colors in panels) runs in that look only. It checks where each flow ends and what it sets (the original look's text is `uiFlowTest`'s) |
-| `uiPrototypeTest.py` | The panels theme at 310 x 240 (`320x240iR10`) through `uiSim`: Home's call lines (P25, NXDN, a DMR call not played, data sent, the DMR transmit states, DTMF, a private call), readable contrast (`expect:contrast`) of the typed frequency trim and the emergency instructions, the SFR and trunked Home's bar, compact confirmations, compact GPS pages, the GPS clock row by layout, long values and dual watch lines in translation, both profiles and palettes, the strip's marks, icons inside their tiles in the ink, the hint row's rule, every catalog keeping each hint's groups and keys, Chinese bar labels at their height (`uiSimZh`), Hint row off, the clock's ranking and its move to the mode bar, the settings rows across a restart, dual watch's calls heard in every panels class, each frame with `expect:layout=0`. `run-ui` also runs `uiSimFr` scripts for French words the panels theme picks by key |
+| `uiFlowTestPanels` (with `CONFIG_UI_THEME_PANELS`) | The task flows through Settings > Display and their press budgets, with the K map, on ten display classes (the five panels classes, and `320x240`, `240x320`, `220x176`, `160x128` and `160x120i5`) in the look each class starts in and, where the Theme row offers the other look, in that one too, picked through the Theme row before the flow (`160x120i5` runs in the original look only). A flow that reaches a row of the other look's (Colors in panels) runs in that look only. It checks where each flow ends and what it sets (the original look's text is `uiFlowTest`'s). It also runs each confirmation of task-flows.md's table: its pages one by one, the choices drawn and focused in turn, the exact count and the outcome, and a choice reached by queued keys |
+| `uiPrototypeTest.py` | The panels theme at 310 x 240 (`320x240iR10`) through `uiSim`: Home's call lines (P25, NXDN, a DMR call not played, data sent, the DMR transmit states, DTMF, a private call), readable contrast (`expect:contrast`) of the typed frequency trim and the emergency instructions, the SFR and trunked Home's bar, compact confirmations, compact GPS pages, the GPS clock row by layout, long values and dual watch lines in translation, both profiles and palettes, the strip's marks, icons inside their tiles in the ink, the hint row's rule, every catalog keeping the groups and keys of each hint whose key names it a hint (`*HINT*`), Chinese bar labels at their height (`uiSimZh`), Hint row off, the clock's ranking and its move to the mode bar, the settings rows across a restart, dual watch's calls heard in every panels class, and `expect:layout=0` on many of its frames. `run-ui` also runs `uiSimFr` scripts for French words the panels theme picks by key |
 | `uiSim --layout` (the layout check, section 7) | Every gallery class in the theme the class is set to (`sim_geom_t.panels`): `240x320i10x5` and the `-panels` classes in panels, the others in the reference theme |
-| The gallery | `docs/ux/screens/<class>/`: `240x320i10x5` (the full layout, 220 x 310), `160x128-panels`, `160x128iL2T1-panels` (158 x 127), `220x176iR10-panels` (210 x 176, compact) and `320x240iR10-panels` (the full layout, 310 x 240, the frames of `docs/ux/profile-samples/`). The gallery's palette pages (`__light`, `__high_contrast`) are the reference theme's palettes, so in a panels class they show the Day palette; `__night` also sets Day/Night, so there it shows the Night palette |
+| The gallery | `docs/ux/screens/<class>/`: `240x320i10x5` (the full layout, 220 x 310), `160x128-panels`, `160x128iL2T1-panels` (158 x 127), `220x176iR10-panels` (210 x 176, compact) and `320x240iR10-panels` (the full layout, 310 x 240; `docs/ux/profile-samples/` holds four renders of it, of which only `menu.png` is a gallery frame). The gallery's palette pages (`__light`, `__high_contrast`) are the reference theme's palettes, so in a panels class they show the Day palette; `__night` also sets Day/Night, so there it shows the Night palette |
