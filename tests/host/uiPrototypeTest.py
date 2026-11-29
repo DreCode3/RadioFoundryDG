@@ -912,9 +912,10 @@ class PrototypeTest(unittest.TestCase):
         # An offer's text with the longest names and counts (two 16-character names, an 8-digit ID, 80 channels, both
         # counts) is 134 bytes in English and 143 in Spanish: all of it reaches the screen, to its last word, on the
         # pages the panels theme reads it on in every class (the full layouts page it too: it doesn't fit above the
-        # choices)
-        ends = (("en", SIM, "set_up"), ("es", SIM, "configurar"), ("it", SIM.with_name("uiSimIt"), "configurato"),
-                ("fr", SIM.with_name("uiSimFr"), "configur"), ("zh", SIM_ZH, "设置"))
+        # choices). Each last word is compared whole, in the simulator's encoding: Latin-1 for French ("configuré",
+        # whose last letter a shortened text would lose), UTF-8 for Chinese
+        ends = (("en", SIM, b"not_set_up"), ("es", SIM, b"configurar"), ("it", SIM.with_name("uiSimIt"), b"configurato"),
+                ("fr", SIM.with_name("uiSimFr"), "configuré".encode("latin-1")), ("zh", SIM_ZH, "设置".encode()))
         for lang, binary, end in ends:
             for geometry in ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5"):
                 with self.subTest(lang=lang, geometry=geometry):
@@ -922,7 +923,7 @@ class PrototypeTest(unittest.TestCase):
                         script = "zoneoffer:9991234,long ctx expect:confirmpage=0"  # it fits above the choices
                     else:
                         script = "zoneoffer:9991234,long ctx expect:confirmpage=1 " + "down " * 12
-                    self.run_sim(binary, lang, geometry, script + " expect:shows=" + end)
+                    self.run_sim(binary, lang, geometry, (script + " expect:shows=").encode() + end)
 
     def test_crossed_key_is_only_a_receive_warning(self):
         plain = "rx:9991234,3100,g"
