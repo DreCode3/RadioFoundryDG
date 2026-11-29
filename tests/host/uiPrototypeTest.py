@@ -556,9 +556,8 @@ class PrototypeTest(unittest.TestCase):
         sims = (("en", SIM), ("es", SIM), ("it", SIM.with_name("uiSimIt")), ("fr", SIM.with_name("uiSimFr")),
                 ("zh", SIM_ZH))
         heads = {"en": "Can't_transmit", "es": "No_se_puede_transmitir", "it": "Non_puoi_trasmettere"}
-        # The one text cut there: Italian's repair hint "Scegli un canale utente per parlare" (280 px) on 220 x 310's
-        # hint row, at its end (it was cut in its middle before, which cuts=0 didn't count)
-        cut = {("it", "240x320i10x5"): 1}
+        # Italian's repair hint "Scegli un canale utente per parlare" (280 px) takes two lines on 220 x 310's hint row
+        cut = {}
         for lang, binary in sims:
             for geometry in ("240x320i10x5", "320x240iR10-panels", "220x176iR10-panels", "160x128-panels",
                              "160x128iL2T1-panels"):
@@ -598,6 +597,26 @@ class PrototypeTest(unittest.TestCase):
                     with self.subTest(geometry=geometry, state=state, reason=n):
                         self.run_script(state + "pttrefuse:%d pttdown expect:midcuts=0" % n, geometry)
         self.run_script("sfrrpt pttdown expect:shows=Pick_a_user_channel_to_talk expect:layout=0", "240x320i10x5")
+
+    def test_full_layout_hint_footer_wraps_to_two_lines(self):
+        # On panels' full layouts a hint that one 8x16 line doesn't hold, even across the screen, takes two lines,
+        # broken at a space or after a '>', and Home's pane ends above both (decided Nov 28): the settings path of a
+        # radio whose hardware isn't set ("Settings>Programming>Hardware", 232 px) shows whole on 220 x 310, and on
+        # one line on 310 x 240. Five languages
+        sims = (("en", SIM, "Hardware"), ("es", SIM, "Hardware"), ("it", SIM.with_name("uiSimIt"), "Hardware"),
+                ("fr", SIM.with_name("uiSimFr"), "riel"), ("zh", SIM_ZH, "Hardware"))
+        for lang, binary, end in sims:
+            for geometry in ("240x320i10x5", GEOMETRY):
+                with self.subTest(lang=lang, geometry=geometry):
+                    self.run_sim(binary, lang, geometry, "pttrefuse:18 pttdown expect:layout=0 expect:midcuts=0 "
+                                 "expect:cuts=0 expect:shows=" + end)
+        # Both lines on the screen's ground, below Home's pane (no pane edge through the first)
+        self.run_script("pttrefuse:18 pttdown expect:shows=Settings>Programming> expect:shows=Hardware "
+                        "expect:hides=Settings>Programming>Hardware expect:onepaper=Settings>Programming> "
+                        "expect:onepaper=Hardware", "240x320i10x5")
+        self.run_sim(SIM.with_name("uiSimIt"), "it", "240x320i10x5", "sfrrpt pttdown expect:shows=Scegli_un_canale "
+                     "expect:shows=parlare expect:onepaper=Scegli_un_canale expect:onepaper=parlare expect:layout=0")
+        self.run_script("pttrefuse:18 pttdown expect:shows=Settings>Programming>Hardware", GEOMETRY)
 
     @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
     def test_original_gps_text_is_not_cut(self):

@@ -3541,6 +3541,31 @@ static bool check(const char *kv, char *err, size_t len)
 			snprintf(got, sizeof got, "%d px off center", off);
 		}
 	}
+	else if (strcmp(key, "onepaper") == 0) {	// a text's box is on one ground: its top and bottom rows' most common
+							// colors match (no pane edge runs through it)
+		snprintf(got, sizeof got, "not shown");
+		for (int i = 0; i < live_n; i++) {
+			if (strstr(live[i].s, want) == NULL)
+				continue;
+			color_t row_paper[2];
+			for (int r = 0; r < 2; r++) {
+				int y = r ? live[i].y1 - 1 : live[i].y0, best = 0;
+				row_paper[r] = gfx_get_pixel(live[i].x0, y);
+				for (int x = live[i].x0; x < live[i].x1; x++) {
+					color_t c = gfx_get_pixel(x, y);
+					int n = 0;
+					for (int x2 = live[i].x0; x2 < live[i].x1; x2++)
+						n += gfx_get_pixel(x2, y) == c;
+					if (n > best) {
+						best = n;
+						row_paper[r] = c;
+					}
+				}
+			}
+			snprintf(got, sizeof got, "%s", row_paper[0] == row_paper[1] ? want : "two grounds");
+			break;
+		}
+	}
 	else if (strcmp(key, "contrast") == 0) {	// contrast=Text>=4.5: a text's ink against its paper (the most common color
 							// in its box) has at least that WCAG contrast ratio
 		char *ge = strstr(want, ">=");

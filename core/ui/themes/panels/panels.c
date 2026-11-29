@@ -1038,6 +1038,70 @@ static void panels_bar_labels(const char *left, const char *right, int top, colo
 	}
 }
 
+// A full layout's hint row too wide for one line in two: the first ends at the last space, or after the last '>' (a
+// menu path such as "Settings>Programming>Hardware"), that leaves it within w. Fills first and returns where the rest
+// starts, or NULL where no such break exists
+static const char *panels_hint_wrap(const font_t *f, const char *row, int w, char *first, size_t cap)
+{
+	const char *rest = NULL;
+	for (size_t n = 1; row[n] != 0 && n < cap; n++) {
+		size_t end = row[n] == ' ' ? n : row[n - 1] == '>' ? n : 0;
+		if (end == 0)
+			continue;
+		memcpy(first, row, end);
+		first[end] = 0;
+		if (gfx_text_width(f, first) > w)
+			break;
+		rest = row + n;
+	}
+	if (rest == NULL)
+		return NULL;
+	size_t end = (size_t)(rest - row);
+	memcpy(first, row, end);
+	first[end] = 0;
+	while (*rest == ' ')
+		rest++;
+	return rest;
+}
+
+// The hint row's text in row as panels_bottom draws it: the longest form that fits room, its last groups dropped,
+// whole, while it doesn't. form and names are scratch (64 bytes each). Returns the keys the whole hint declares
+static unsigned panels_hint_row(const char *text, unsigned flags, int room, char *row, char *form, char *names)
+{
+	const font_t *rf = &font_aa_8x16;
+	unsigned keys = 0;
+	bool more = true;
+	for (int level = 0; more; level++) {
+		gfx_text_alt(text, level, form, 64, &more);
+		unsigned k = panels_hint_parts(ui_key_names(form, names, 64, true), flags, row, 64);
+		if (level == 0)
+			keys = k;	// the keys the whole hint declares; a shorter form may leave one out
+		if (gfx_text_width(rf, row) <= room)
+			break;
+	}
+	while (gfx_text_width(rf, row) > room) {
+		char *cut = NULL;
+		for (char *p = strstr(row, "  "); p != NULL; p = strstr(p + 1, "  "))
+			cut = p;
+		if (cut == NULL)
+			break;
+		*cut = 0;
+	}
+	return keys;
+}
+
+// The hint row takes two lines (panels_bottom): a full layout's row too wide for one line even across the screen,
+// with a break that leaves its first line within it
+static bool panels_hint_two_lines(const char *text, unsigned flags)
+{
+	char form[64], names[64], row[64];
+	if (panels_small())
+		return false;
+	panels_hint_row(text, flags, gfx_width() - 12, row, form, names);
+	return gfx_text_width(&font_aa_8x16, row) > gfx_width() - 4 &&
+		panels_hint_wrap(&font_aa_8x16, row, gfx_width() - 4, form, sizeof form) != NULL;
+}
+
 // The bottom row: the soft key bar and the hint row (above), or a toast in the small font, centered on the bar, with a
 // second line above it when it is too long for one. soft_key: Home's assigned soft key, its label on the right. The
 // buffers are the size of the reference theme's (ui_screens.c): the UI task's deepest chain runs through here
@@ -1109,39 +1173,34 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 	const font_t *rf = &font_aa_8x16;
 	// From the title's left edge, or across the panes' width where a row needs it before it would lose a group
 	int room = gfx_width() - 12;
-	unsigned keys = 0;
-	bool more = true;
-	for (int level = 0; more; level++) {
-		gfx_text_alt(text, level, form, sizeof form, &more);
-		unsigned k = panels_hint_parts(ui_key_names(form, fit, sizeof fit, true), flags, row, sizeof row);
-		if (level == 0)
-			keys = k;	// the keys the whole hint declares; a shorter form may leave one out
-		if (gfx_text_width(rf, row) <= room)
-			break;
-	}
-	while (gfx_text_width(rf, row) > room) {
-		char *cut = NULL;
-		for (char *p = strstr(row, "  "); p != NULL; p = strstr(p + 1, "  "))
-			cut = p;
-		if (cut == NULL)
-			break;
-		*cut = 0;
-	}
+	unsigned keys = panels_hint_row(text, flags, room, row, form, fit);
 	if (row[0]) {
 		// A row with no group left to drop: across the screen where it fits there ("Pick a user channel to talk", 216 px
-		// on 220 px), else cut at its end, never in its middle, as the compact row is
-		if (gfx_text_width(rf, row) > room && gfx_text_width(rf, row) <= gfx_width() - 4)
-			room = gfx_width() - 4;
-		ui_fit_end(rf, row, room, fit, sizeof fit);
+		// on 220 px); on the full layouts, too wide even so, on two lines, the first above the hint row's; else cut at
+		// its end, never in its middle, as the compact row is. form holds the second line
+		const int across = gfx_width() - 4;
+		const char *rest = NULL;
+		form[0] = 0;
+		if (gfx_text_width(rf, row) > room && gfx_text_width(rf, row) <= across)
+			room = across;
+		else if (gfx_text_width(rf, row) > across && !panels_small())
+			rest = panels_hint_wrap(rf, row, across, fit, sizeof fit);
+		if (rest != NULL)
+			ui_fit_end(rf, rest, across, form, sizeof form);
+		else
+			ui_fit_end(rf, row, room, fit, sizeof fit);
 		color_t ink = ui_col.dim;
+		int y = panels_hint_top() - (form[0] ? rf->h : 0);
 		if (flags & UI_BAR_ALERT) {
 			// Over the alarm color (the emergency screen): on the pane's own ground, in the body text's ink
-			panels_pane(panels_hint_top() - 2, rf->h + 4, ui_col.bg);
+			panels_pane(y - 2, panels_hint_top() - y + rf->h + 4, ui_col.bg);
 			ink = ui_col.fg;
 		}
-		int fw = gfx_text_width(rf, fit);
-		gfx_text(rf, fw <= gfx_width() - 2 * m->margin ? m->margin : fw <= gfx_width() - 12 ? 6 : 2, panels_hint_top(),
-			 fit, ink);
+		for (const char *line = fit; line[0]; line = line == fit ? form : "", y += rf->h) {
+			int lw = gfx_text_width(rf, line);
+			gfx_text(rf, lw <= gfx_width() - 2 * m->margin ? m->margin : lw <= gfx_width() - 12 ? 6 : 2, y, line,
+				 ink);
+		}
 	}
 	const char *left = (flags & (PANELS_BAR_MENU | PANELS_BAR_IDLE)) ? TR(FIND_CHIP_MENU, "Menu") :
 		(keys & 1u) || (flags & PANELS_BAR_KEYS) || ((flags & UI_BAR_LIST) && (flags & UI_BAR_NUMBERED)) ? "OK" : NULL;
@@ -1703,10 +1762,17 @@ static bool panels_home_row(const ui_state_t *s, const char *hint)
 		panels_hint_has_row(hint, panels_home_bar(s, hint)));
 }
 
+// The top of Home's hint row while it is in use, a line higher where the hint takes two (panels_hint_two_lines)
+static int panels_home_hint_top(const ui_state_t *s, const char *hint)
+{
+	return panels_hint_top() - (s->toast == NULL && s->hints && !s->locked && hint != NULL &&
+		panels_hint_two_lines(hint, panels_home_bar(s, hint)) ? font_aa_8x16.h : 0);
+}
+
 // Where Home's channel pane ends: above the hint row while it is in use
 static int panels_home_bottom(const ui_state_t *s, const char *hint)
 {
-	return panels_home_row(s, hint) ? panels_hint_top() - 2 : panels_footer_top() - panels_m()->home_gap;
+	return panels_home_row(s, hint) ? panels_home_hint_top(s, hint) - 2 : panels_footer_top() - panels_m()->home_gap;
 }
 
 static void panels_home_footer(const ui_state_t *s, const char *hint, int bottom)
@@ -1869,7 +1935,8 @@ static void __attribute__((noinline)) panels_home_operational(const radio_view_t
 {
 	const char *hint = ui_home_hint(v, s);
 	int bottom = panels_home_bottom(s, hint);
-	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_home_row(s, hint) ? panels_hint_top() : panels_footer_top());
+	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_home_row(s, hint) ? panels_home_hint_top(s, hint) :
+		panels_footer_top());
 #if CONFIG_DMR
 	if (ui_dmr_call_screen(v)) {
 		ui_reference_call_body(v, s);

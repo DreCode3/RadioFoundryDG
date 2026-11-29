@@ -773,6 +773,7 @@ resources spent on diminishing returns):
      unchanged; `cc.sh` against `rf-base-step8` 162 differ, 0 of 2,939 differ from `5f89c26f`. GD-88 804,428 B, ui
      1,664 deepest, 204 free; MD-380 ui 316 free (308 before); MD-9600 96 (88); 59, 59 and 80 unresolved. i18n, doc
      links, generic check, reuse lint clean.
+   - Decided Nov 28 (user): a full-layout hint footer wraps to two lines where one doesn't hold it.
 
 ## Planned, not now
 
