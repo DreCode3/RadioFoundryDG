@@ -756,6 +756,22 @@ resources spent on diminishing returns):
      `FONT_AA_THEME_ONLY`, so with `FONT_AA` the original look itself would draw the anti-aliased fonts. Their maximal
      builds no longer cover that option there; the font code is still built for the other color boards.
    - Decided Nov 28 (user): the FONT_AA skip stays on both boards, with its reason corrected.
+   - Adversarial check by a Fable subagent at `5f89c26f` ([report](reports/codex-review/fable-round2.md)): the product
+     behavior holds in both looks; not correct for P-01..P-07. Remediation (`76619b2f`..`bed42388`): burst tests for a
+     replacement offer (P-01) and for a choice drawn only under a banner (P-02), each failing with the verifier's
+     mutant; the FONT_AA reason (P-03, above); `covered()`, a banner or the volume bar off the Volume screen, in place
+     of the five banner tests, so a confirmation under the bar isn't read, both looks (P-04, `7fd6188e`; its test fails
+     7 subtests without it; `confirm_draw` out of line in `6825d991`, as inlined it cost the UI task's frame 8 B);
+     the post's overlapping guards (P-05) and nits (P-07); panels' hint row whole across the screen where it fits,
+     else cut at its end on every layout, with the simulator's `expect:midcuts` (P-06, `b870fe42`; 8 failures without
+     it, 3 with only the end cut undone). Of `covered()`'s five sites, the reader page's measure, the first frame's
+     OK and the first-frame guard each fail the suite alone; the preview's seen flag and the reading OK's test are
+     covered by the others. Logged for the native-speaker list: Italian's repair hint on 220 x 310 is now cut at its
+     end ("Scegli un canale utente..."), not in its middle. uiSim 0 warnings; host suite (host-cc, -j16) exit 0;
+     `uiPrototypeTest.py` 85 tests; `uiSim --layout` 0 problems (English, 17,056 screens), 271 ellipses; gallery
+     unchanged; `cc.sh` against `rf-base-step8` 162 differ, 0 of 2,939 differ from `5f89c26f`. GD-88 804,428 B, ui
+     1,664 deepest, 204 free; MD-380 ui 316 free (308 before); MD-9600 96 (88); 59, 59 and 80 unresolved. i18n, doc
+     links, generic check, reuse lint clean.
 
 ## Planned, not now
 
