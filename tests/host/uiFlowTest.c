@@ -1809,8 +1809,9 @@ static bool display_flow(const flow_t *f)
 // confirmation opens; there the run puts the OKs of its pages, stated here for each compact class, each checked to be
 // on a page (confirmpage=1) before it and the choices after the last (confirmpage=0), and the presses must be the budget
 // plus those exactly. After the last page the choices are drawn: the first is shown and has the focus, and a run of
-// its own before the counted one steps Down through every choice, each shown and focused in its turn (a long text
-// leaves room for two rows: the third scrolls in), so no key acts on a choice the user can't see. Each flow's expect
+// its own before the counted one steps Down through every choice, each shown and focused in its turn, the focus as
+// drawn too (dlfocus; a long text leaves room for two rows: the third scrolls in). The counted run checks the drawn
+// focus on the choice it acts on as its key is pressed. Each flow's expect
 // checks its outcome in both looks (a write, a send, an import, a reset), and
 // where two answers leave the same state (Use anyway and Cancel both write nothing yet) its follow-up tells them apart
 // by what the next step does, outside the counted presses. The full layouts and the original look have no pages: the
@@ -1885,8 +1886,8 @@ static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool pan
 		size_t at = strlen(script);
 		if (!first[0])
 			snprintf(first, sizeof first, "%.*s", len, p);
-		snprintf(script + at, sizeof script - at, "%sexpect:shows=%.*s expect:focus=%.*s ", p == c->choices ? "" :
-			 "down ", len, p, len, p);
+		snprintf(script + at, sizeof script - at, "%sexpect:shows=%.*s expect:focus=%.*s expect:dlfocus=%.*s ",
+			 p == c->choices ? "" : "down ", len, p, len, p, len, p);
 		p += len;
 		p += *p == ' ';
 	}
@@ -1900,8 +1901,23 @@ static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool pan
 	run_flow(&f, g, SIM_MAP_K, mapname);
 	if (fails != before)
 		return;
-	snprintf(oks + strlen(oks), sizeof oks - strlen(oks), "expect:shows=%s expect:focus=%s ", first, first);
-	snprintf(script, sizeof script, c->f.script, oks);
+	snprintf(oks + strlen(oks), sizeof oks - strlen(oks), "expect:shows=%s expect:focus=%s expect:dlfocus=%s ", first,
+		 first, first);
+	// The choice the counted run acts on is drawn with the focus as its key is pressed (dlfocus: the focused row's
+	// label as drawn, not only the focus kept): the digit's row, else the one Down reached from the first
+	const char *after = strstr(c->f.script, "%s") + 2, *last = strrchr(after, ' ');
+	last = last != NULL ? last + 1 : after;
+	int downs = 0;
+	for (const char *p = after; (p = strstr(p, "down")) != NULL; p += 4)
+		downs++;
+	int acted = last[0] >= '1' && last[0] <= '9' ? last[0] - '1' : downs;
+	const char *ch = c->choices;
+	for (int k = 0; k < acted && strchr(ch, ' ') != NULL; k++)
+		ch = strchr(ch, ' ') + 1;
+	char fmt[300];
+	snprintf(fmt, sizeof fmt, "%.*sexpect:dlfocus=%.*s %s", (int)(last - c->f.script), c->f.script,
+		 (int)strcspn(ch, " "), ch, last);
+	snprintf(script, sizeof script, fmt, oks);
 	snprintf(name, sizeof name, "%s, %d page%s", c->f.name, pages, pages == 1 ? "" : "s");
 	f = c->f;
 	f.name = name;
