@@ -3724,7 +3724,11 @@ UI_THEME_SHARED const char *ui_wrap_line(const font_t *f, const char *t, int max
 			line[n] = 0;
 			break;
 		}
-		if (wrap_space(t + n - seq) || cp > 0xFF)
+		// As the build without Chinese: a line breaks before a space (the space isn't the line's), or after a CJK
+		// character
+		if (wrap_space(t + n - seq))
+			cut = n - seq;
+		else if (cp > 0xFF)
 			cut = n;
 	}
 	bool fits_all = t[n] == 0 || t[n] == '\n';

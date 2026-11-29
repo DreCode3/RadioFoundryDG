@@ -808,6 +808,21 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("zoneoffer:9991234 ctx zsreads:0 down down up expect:zs_extra=0 rows zsreads:0 down "
                                 "up queued:down,up expect:zs_extra=0", geometry)
 
+    def test_wrap_is_the_same_in_a_build_with_chinese(self):
+        # A build with Chinese wraps by character (ui_wrap_line's CJK path) but breaks an English or Italian line where
+        # the build without it does: before a space, so the two refusals that fit two lines only with the word ending
+        # at the line's end keep it there ("Encrypted channels" / "can't send text", "Canale ripetitore:" / "PTT off")
+        # on both 160 px classes, in the Chinese simulator (which has Italian too)
+        if not SIM_ZH.exists():
+            self.skipTest("uiSimZh not built")
+        for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+            with self.subTest(geometry=geometry, lang="en"):
+                self.run_sim(SIM_ZH, "en", geometry, "pttrefuse:27 pttdown expect:shows=Encrypted_channels "
+                             "expect:shows=can't_send_text expect:cuts=0 expect:layout=0")
+            with self.subTest(geometry=geometry, lang="it"):
+                self.run_sim(SIM_ZH, "it", geometry, "pttrefuse:17 pttdown expect:shows=Canale_ripetitore: "
+                             "expect:shows=PTT_off expect:cuts=0 expect:layout=0")
+
     def test_compact_refused_ptt_reason_wraps_onto_two_lines(self):
         # On the 160 px classes a refused PTT's reason too wide for the call line wraps onto the second one, which
         # gives way to it (decided Nov 28): every reason (pttrefuse:<n>, the view of a radio that refused for reason

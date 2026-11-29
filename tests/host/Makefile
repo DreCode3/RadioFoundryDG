@@ -871,9 +871,10 @@ uiSimIt: uiSim.c Makefile $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_LANG_IT=1 -DCONFIG_UI_THEME_PANELS=1 -o $@ uiSim.c $(UIAPP) -lz
 
 # The simulator with Chinese built in (CONFIG_LANG_ZH and its CJK face): uiPrototypeTest checks the panels theme's bars
-# with Chinese labels (their 8x16 height, the unlock sentence centered)
+# with Chinese labels (their 8x16 height, the unlock sentence centered). Italian too, so a test can check that English
+# and Italian wrap as in a build without Chinese (ui_wrap_line's CJK path)
 uiSimZh: uiSim.c Makefile $(UIDEPS) $(CJK)
-	$(CC) $(UIFLAGS) -DCONFIG_LANG_ZH=1 -DCONFIG_UI_THEME_PANELS=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_LANG_ZH=1 -DCONFIG_LANG_IT=1 -DCONFIG_UI_THEME_PANELS=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
 uiSim: uiSim.c Makefile $(UIDEPS) $(CJK)
 	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_SATELLITE_TLE=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 \
