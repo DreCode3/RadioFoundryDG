@@ -860,7 +860,7 @@ resources spent on diminishing returns):
      post's RAM as linker figures, two fixed-upstream rows (a seen choice under a later cover, `0efaf4a5`; the CJK
      space break, `32ed616f`) and the zone index under "Reported, not fixed" (R7-08, (c), `78bcbdc8`); the GD-88
      backlight skip described as headroom (`17125544`); every product commit placed, `80eef517` in PR 8 after its
-     harness (R7-06, `a987e503`); the report copied (`2e941ebe`). Host suite: see below.
+     harness (R7-06, `a987e503`); the report copied (`2e941ebe`). Host suite exit 0 (92 prototype tests), `uiSim --layout` 0 problems, 271 ellipses, `cc.sh` the same 162 paths differ from step 8 as in Codex's round-7 set; GD-88 default 804,916 B, maximal 2,656 B free; ui 204 free; `ci.sh --quick --steps firmware` on GD-88, DM-1701 (maximal 5,456 B free) and MD-UV380 (4,192 B) passed. LTO mode switch in one build directory: MD-380 LTO=1 then LTO=3p compiles 300 objects, UI 224 B free as from clean; GD-88 plain then LTO=3p, 12 tasks, no duplicate rows.
 
 ## Planned, not now
 
