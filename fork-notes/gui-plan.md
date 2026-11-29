@@ -686,6 +686,24 @@ resources spent on diminishing returns):
      "Broadcast:...", "This mode:...", "AES key or TX...", "AES: saving, try...", "Try again on a...",
      "Encrypted...", the band list, and a trunked channel's "This channel is..."). Short forms for them would be new
      English.
+   - Decided Nov 28 (user): on the compact layout a refused-PTT reason wraps onto two lines. The second call line's
+     own content gives way while the refusal shows; the long text wrapped takes precedence over the two short forms,
+     which stay only where even two lines don't hold it; 210 x 176, the full layouts and the original look unchanged.
+   - Done in `fa1812ba` and `7bf10936`: panels' call lines wrap a reason in both layouts (`panels_why_line`), and on a
+     repeater or trunked channel (the reference body in panels' frame, one activity line) the reason's first line
+     takes the details row (`home_deny_wrap`, `wrap_lines`); what two lines don't hold is cut at its end. **The two
+     short forms are removed** (keys, `ui_deny_short`, translations; the catalogs are as before `065f05b4`): wrapped,
+     the long text fits two lines in every catalog, so nothing used them. Test:
+     `test_compact_refused_ptt_reason_wraps_onto_two_lines`, every reason (`pttrefuse:<n>`) in five languages on both
+     160 px classes and both bodies; it fails with one line in either body and with a middle cut. Three texts need a
+     third line on panels' own 132 px lines and are cut at their end: English "Encrypted channels can't send text" (a
+     data refusal, not PTT's), Italian "La radio ha rifiutato di trasmettere", and Italian "Canale ripetitore: PTT
+     off" (which a repeater channel shows on the reference body's wider lines, whole). Host suite exit 0, `uiSim
+     --layout` 0 problems (English; the other languages' 239 unchanged), `cc.sh` against `rf-base-step8` 162 differ
+     and 0 of 2,939 differ from `48ce059e` (no gallery frame shows a refusal on a 160 px class), 1,248 original-look
+     runtime frames identical. GD-88 803,972 B, ui 1,664 deepest, 204 free; MD-380 623,252 B, ui 1,548, 308 free
+     (the call lines' second buffer is 64 bytes for it: with 48 the LTO build lost 8 B on the deepest path); 59
+     unresolved on both.
 
 ## Planned, not now
 

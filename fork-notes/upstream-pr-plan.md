@@ -340,7 +340,8 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `14e691ed` | An offer's longest text whole (192 bytes), `zoneoffer:<src>,long`: a side fix to zone sharing, its own small PR before the series | side |
 | `ed62414c` | The flows step through every choice; the offer guards' checks; `uiSvcZoneTest` (its Makefile entry and stub): the flow and prototype tests with PR 8, `uiSvcZoneTest` with `8b05e0fc`'s `ui_svc_zone_offer_serial` | 8 |
 | `d87e36ed` | ui.md, zone-share.md, task-flows.md, with the code above | 7, 8 |
-| `065f05b4` | Panels' short forms for the repeater and hotspot refusals on the compact line (`ui_deny_short`, two panels keys with their translations, `pttrefuse:<n>`): with `bda1473d`'s reason keys | 8 |
+| `065f05b4` | Panels' short forms for the repeater and hotspot refusals on the compact line (`ui_deny_short`, two panels keys with their translations, `pttrefuse:<n>`): with `bda1473d`'s reason keys; superseded by the next row: re-cut without the two keys | 8 |
+| `fa1812ba`, `7bf10936` | On the compact layout a refused PTT's reason wraps onto two lines (`panels_why_line` in both layouts, `home_deny_wrap` in the reference body; the short forms of `065f05b4` removed); `pttrefuse:<n>` and its test | 8 |
 
 ## Side PRs that came up
 
