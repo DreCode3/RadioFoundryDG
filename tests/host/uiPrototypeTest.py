@@ -991,9 +991,11 @@ class PrototypeTest(unittest.TestCase):
             for geometry, look in (("128x64", ""), ("160x128", ""), ("160x120i5", ""), ("160x128-panels", original),
                                    ("160x128iL2T1-panels", original)):
                 with self.subTest(lang=lang, geometry=geometry):
-                    script = (look + "zoneoffer:9991234,long ctx expect:confirmpage=2 expect:hides=").encode() + end + \
-                        b" 1 expect:depth=1 expect:zs_imports=0 expect:confirmpage=1 " + b"down " * 12 + \
-                        b"expect:shows=" + end + b" rows 1 expect:zs_imports=1"
+                    script = (look + "zoneoffer:9991234,long ctx expect:confirmpage=2 expect:layout=0 "
+                              "expect:hides=").encode() + end + \
+                        b" 1 expect:depth=1 expect:zs_imports=0 expect:confirmpage=1 expect:layout=0 " + \
+                        b"down " * 12 + b"expect:shows=" + end + b" expect:layout=0 rows expect:layout=0 1 " \
+                        b"expect:zs_imports=1"
                     self.run_sim(binary, lang, geometry, script)
         # Factory reset on 128 x 64 hid "This can't be undone" under its choices: now it shows before they act. A digit
         # on the first frame opens the text too; the full classes keep the text above the choices, as before
