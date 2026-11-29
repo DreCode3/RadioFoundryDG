@@ -1184,12 +1184,13 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
   was drawn with no banner or volume bar over it (a key queued before the page was painted, or pressed under a message
   banner or the knob's volume bar), so every line is shown before the choices. The choices take a key only once they
   were drawn with no banner or volume bar over them, also where the text fits above them from the start, so a key
-  queued while the screen opened picks nothing; Back leaves at once. Each draw reads what the confirmation decides on once and draws the page or the choices from that
-  read: one gone (a zone offer withdrawn) leaves the page for the screen's empty state ("No share waiting"), one whose
-  text or serial changed (a newer offer) is read again from its start. A key looks only at the offer's serial. The page
-  and its choices are their screen's: back on a confirmation after another one was opened above it, its text is read
-  again from its start. The page's bottom row is the confirmation's own hint once its last line shows. The
-  compact layout needs it; the full layout's confirmations fit. Each page adds one press before the choices
+  queued while the screen opened picks nothing; Back leaves at once. Each draw reads what the confirmation decides on
+  once and draws the page or the choices from that read: one gone (a zone offer withdrawn) leaves the page for the
+  screen's empty state ("No share waiting"), one whose text or serial changed (a newer offer) is read again from its
+  start. A key looks only at the offer's serial. The page and its choices are their screen's: back on a confirmation
+  after another one was opened above it, its text is read again from its start. The page's bottom row is the
+  confirmation's own hint once its last line shows. The compact layout needs it; the full layout's confirmations fit.
+  Each page adds one press before the choices
   ([task-flows.md](../ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 - **The focused row slides** in the compact layout: where its label, in its shortest form, doesn't fit beside the
   value (in its shortest form), it rests shortened for 1 s, slides left 2 px every 100 ms until its end shows, rests
