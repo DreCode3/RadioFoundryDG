@@ -772,6 +772,14 @@ static struct {
 	bool live, was_live;	// the frame being drawn has one; the one before had
 } panels_marquee;
 static uint32_t panels_now;	// the time of the frame being drawn (panels_draw_status)
+static bool panels_large;	// ... Large text is on for it: the full layout's list rows (panels_row_pitch)
+// The full layout's grid on screen (the Menu, Settings): its title, for the bar's middle, and its page of pages there
+// (panels_list_head, panels_grid_full); NULL from each frame's strip on (panels_draw_status) until a grid sets it
+static const char *panels_grid_title;
+static uint8_t panels_grid_page, panels_grid_pages;
+#ifdef GFX_FIT_TRACE
+char ui_bar_seen[96];	// the simulator's: the full layout's bar as the frame drew it (expect:bar)
+#endif
 #ifdef GFX_FIT_TRACE
 static bool panels_still;	// the simulator holds the label at its start (ui_state_t gui_sim_still)
 #endif
@@ -798,6 +806,11 @@ static int panels_marquee_pos(uint32_t now_ms)
 static bool panels_draw_status(const radio_view_t *v, radio_state_t st, const ui_state_t *s, color_t under, bool home)
 {
 	ui_strip_draws++;
+	panels_large = s->large_text;
+	panels_grid_title = NULL;
+#ifdef GFX_FIT_TRACE
+	ui_bar_seen[0] = 0;
+#endif
 	if (panels_small()) {
 		// Every frame starts with the strip: the focused row's sliding label is the list's, if it draws one
 		panels_now = s->now_ms;
@@ -918,8 +931,10 @@ static int panels_top(const radio_view_t *v, radio_state_t st, const ui_state_t 
 	return panels_title(prefix, name, 0, draw);
 }
 
-// The bottom of the screen: the soft key bar, a rounded pane with two labels, one over each soft key, and the hint row
-// above it in the 8x16 font. A hint (groups separated by two spaces, ui_hint_split) declares its keys by structure:
+// The bottom of the screen: the soft key bar, a rounded pane with two labels, one over each soft key. The full layout's
+// labels name what OK and Back do on the screen (UI_BAR_KEYS, panels_bar_full), with the hint's other groups between
+// them; the compact layout's say "OK" and "Back", with the hint row above the bar in the 8x16 font, as follows.
+// A hint (groups separated by two spaces, ui_hint_split) declares its keys by structure:
 // a group starting with the OK key's name ("OK", which no catalog translates) is the OK key's, one starting with the
 // Back key's name (HINT_BACK, as ui_hint_split finds it) the Back key's. The bar names the two soft keys, OK and
 // Back (Home: Menu and its assigned key), where the hint declares them; the bar stays with Hint row off
@@ -932,6 +947,48 @@ static int panels_top(const radio_view_t *v, radio_state_t st, const ui_state_t 
 #define PANELS_BAR_MENU 0x100u	// Home, where OK opens the menu (ui_home_ok_menu): Menu on the left
 #define PANELS_BAR_KEYS 0x200u	// ... a screen of the theme's own where OK and Back both act (Quick)
 #define PANELS_BAR_IDLE 0x400u	// ... Home's idle hint, whose first group is the menu's (the label says it)
+#define PANELS_BAR_TITLE 0x800u	// ... the full layout's grid: the text is its title, for the bar's middle
+
+// The words of the full layout's labels, by what the key does (ui_key_t): the theme's own, never compared. A word with
+// a shorter form ({a|b}) takes it where the bar has no room for the long one at 12x24
+static const tr_id_t panels_key_words[UI_KEY_COUNT] = {
+	[UI_KEY_OPEN] = TRN(KEY_OPEN, "Open"),
+	[UI_KEY_SELECT] = TRN(KEY_SELECT, "Select"),
+	[UI_KEY_CHANGE] = TRN(KEY_CHANGE, "Change"),
+	[UI_KEY_SAVE] = TRN(KEY_SAVE, "Save"),
+	[UI_KEY_TALK] = TRN(KEY_TALK, "Talk"),
+	[UI_KEY_GO] = TRN(KEY_GO, "Go"),
+	[UI_KEY_SEND] = TRN(KEY_SEND, "Send"),
+	[UI_KEY_ADD] = TRN(KEY_ADD, "Add"),
+	[UI_KEY_USE] = TRN(KEY_USE, "Use"),
+	[UI_KEY_EDIT] = TRN(KEY_EDIT, "Edit"),
+	[UI_KEY_NEXT] = TRN(KEY_NEXT, "Next"),
+	[UI_KEY_DONE] = TRN(KEY_DONE, "Done"),
+	[UI_KEY_SET] = TRN(KEY_SET, "Set"),
+	[UI_KEY_TUNE] = TRN(KEY_TUNE, "Tune"),
+	[UI_KEY_WATCH] = TRN(KEY_WATCH, "Watch"),
+	[UI_KEY_TRACK] = TRN(KEY_TRACK, "Track"),
+	[UI_KEY_STOP] = TRN(KEY_STOP, "Stop"),
+	[UI_KEY_ACKNOWLEDGE] = TRN(KEY_ACKNOWLEDGE, TEXT_ALT_OPEN "Acknowledge" TEXT_ALT_NEXT "Confirm" TEXT_ALT_CLOSE),
+	[UI_KEY_KEEP] = TRN(KEY_KEEP, "Keep"),
+	[UI_KEY_MENU] = TRN(FIND_CHIP_MENU, "Menu"),
+	[UI_KEY_BACK] = TRN(HINT_BACK, "Back"),
+	[UI_KEY_CANCEL] = TRN(KEY_CANCEL, "Cancel"),
+	[UI_KEY_DELETE] = TRN(KEY_DELETE, "Delete"),
+	[UI_KEY_KEEP_EDITING] = TRN(KEY_KEEP_EDITING, TEXT_ALT_OPEN "Keep editing" TEXT_ALT_NEXT "Resume" TEXT_ALT_CLOSE),
+	[UI_KEY_HIDE] = TRN(KEY_HIDE, "Hide"),
+	[UI_KEY_UNDO] = TRN(KEY_UNDO, "Undo"),
+	[UI_KEY_END_REPLY] = TRN(KEY_END_REPLY, "End reply"),
+	[UI_KEY_STOP_SCAN] = TRN(KEY_STOP_SCAN, "Stop scan"),
+	[UI_KEY_MONITOR_OFF] = TRN(KEY_MONITOR_OFF, TEXT_ALT_OPEN "Monitor off" TEXT_ALT_NEXT "Stop" TEXT_ALT_CLOSE),
+	[UI_KEY_DEFAULT] = TRN(KEY_DEFAULT, "Default"),
+};
+
+static const char *panels_key_word(unsigned key)
+{
+	tr_id_t id = key < UI_KEY_COUNT ? panels_key_words[key] : TR_NONE;
+	return id != TR_NONE ? tr(id) : NULL;
+}
 
 static bool panels_group_ok(const char *g, size_t n)
 {
@@ -987,6 +1044,13 @@ static int panels_hint_top(void)
 	return panels_footer_top() - panels_m()->bar_gap - font_aa_8x16.h;
 }
 
+// Where a screen's content ends above the bottom row (ui_layout_t.hint_y): the compact layout's hint row, or the full
+// layout's bar, which has no hint row above it
+static int panels_hint_y(void)
+{
+	return panels_small() ? panels_hint_top() : panels_footer_top() - panels_m()->bar_gap;
+}
+
 // Text with Chinese in it: the CJK face's glyphs fill their 16 px cell, the 8x16 font's height
 static bool panels_wide(const char *s)
 {
@@ -1009,27 +1073,16 @@ static bool panels_hint_has_row(const char *text, unsigned flags)
 	return (panels_hint_parts(ui_key_names(form, names, sizeof names, true), flags, NULL, 0) & 4u) != 0;
 }
 
-// The bar's text in the largest font that fits both labels (the compact bar's in the small one, 8x16), left at the left
-// soft key, right at the right one. Where either is Chinese, both at the Chinese text's height (the 8x16 font),
-// centered on the bar
+// The compact bar's labels in the small font (8x16), left at the left soft key, right at the right one; the full
+// layout's are panels_bar_full's
 static void panels_bar_labels(const char *left, const char *right, int top, color_t fg)
 {
-	const ui_layout_t *L = &ui_layout;
+	const font_t *f = ui_layout.small;
 	const panels_metrics_t *m = panels_m();
-	const int inset = m->inset, h = m->footer_h, margin = m->bar_margin;
+	const int inset = m->inset, margin = m->bar_margin;
 	int w = gfx_width() - 2 * inset;
-	const font_t *fonts[] = { FONT_AA_LARGEST, &font_aa_12x24, L->small };
-	bool wide = panels_wide(left) || panels_wide(right);
-	const font_t *f = wide ? &font_aa_8x16 : L->small;
-	for (unsigned i = panels_small() ? 2 : 0; !wide && i < sizeof fonts / sizeof fonts[0]; i++) {
-		int lw = left != NULL ? gfx_text_width(fonts[i], left) : 0, rw = right != NULL ? gfx_text_width(fonts[i], right) : 0;
-		if (lw + rw + fonts[i]->w <= w - 2 * margin) {
-			f = fonts[i];
-			break;
-		}
-	}
 	char fit[32];
-	int text_y = top + (h - f->h) / 2, rw = 0;
+	int text_y = top + (m->footer_h - f->h) / 2, rw = 0;
 	if (right != NULL) {
 		gfx_text_fit(f, right, w - 2 * margin, fit, sizeof fit);
 		rw = gfx_text_width(f, fit);
@@ -1039,32 +1092,6 @@ static void panels_bar_labels(const char *left, const char *right, int top, colo
 		gfx_text_fit(f, left, w - 2 * margin - (rw ? rw + f->w : 0), fit, sizeof fit);
 		gfx_text(f, inset + margin, text_y, fit, fg);
 	}
-}
-
-// A full layout's hint row too wide for one line in two: the first ends at the last space, or after the last '>' (a
-// menu path such as "Menu>Programming>Hardware"), that leaves it within w. Fills first and returns where the rest
-// starts, or NULL where no such break exists
-static const char *panels_hint_wrap(const font_t *f, const char *row, int w, char *first, size_t cap)
-{
-	const char *rest = NULL;
-	for (size_t n = 1; row[n] != 0 && n < cap; n++) {
-		size_t end = row[n] == ' ' ? n : row[n - 1] == '>' ? n : 0;
-		if (end == 0)
-			continue;
-		memcpy(first, row, end);
-		first[end] = 0;
-		if (gfx_text_width(f, first) > w)
-			break;
-		rest = row + n;
-	}
-	if (rest == NULL)
-		return NULL;
-	size_t end = (size_t)(rest - row);
-	memcpy(first, row, end);
-	first[end] = 0;
-	while (*rest == ' ')
-		rest++;
-	return rest;
 }
 
 // The hint row's text in row as panels_bottom draws it: the longest form that fits room, its last groups dropped,
@@ -1093,26 +1120,233 @@ static unsigned panels_hint_row(const char *text, unsigned flags, int room, char
 	return keys;
 }
 
-// The hint row takes two lines (panels_bottom): a full layout's row too wide for one line even across the screen,
-// with a break that leaves its first line within it
-static bool panels_hint_two_lines(const char *text, unsigned flags)
+// A hint's groups for the full layout's bar, between its labels (into mid): all but the OK key's and the Back key's,
+// whose actions the labels name, and Home's idle menu group; none with Hint row off
+static void panels_mid_groups(const char *form, unsigned flags, char *mid, size_t cap)
 {
-	char form[64], names[64], row[64];
-	if (panels_small())
-		return false;
-	panels_hint_row(text, flags, gfx_width() - 12, row, form, names);
-	return gfx_text_width(&font_aa_8x16, row) > gfx_width() - 4 &&
-		panels_hint_wrap(&font_aa_8x16, row, gfx_width() - 4, form, sizeof form) != NULL;
+	size_t mn = 0;
+	bool first = true;
+	for (const char *g = form; *g && !(flags & UI_BAR_NO_HINTS);) {
+		const char *end = strstr(g, "  ");
+		size_t n = end != NULL ? (size_t)(end - g) : strlen(g);
+		if (n && !panels_group_ok(g, n) && !panels_group_back(g, n) && !((flags & PANELS_BAR_IDLE) && first) &&
+		    mn + n + 3 < cap) {
+			if (mn) {
+				mid[mn++] = ' ';
+				mid[mn++] = ' ';
+			}
+			memcpy(mid + mn, g, n);
+			mn += n;
+		}
+		first = false;
+		g += n;
+		while (*g == ' ')
+			g++;
+	}
+	mid[mn] = 0;
 }
 
-// The bottom row: the soft key bar and the hint row (above), or a toast in the small font, centered on the bar, with a
-// second line above it when it is too long for one. soft_key: Home's assigned soft key, its label on the right. The
-// buffers are the size of the reference theme's (ui_screens.c): the UI task's deepest chain runs through here
-static void panels_bottom(const char *text, unsigned flags, const char *soft_key)
+// Where the middle's group n (from 0) ends: at the two spaces after it, or the text's end
+static char *panels_mid_end(char *mid, int n)
 {
-#if CONFIG_VOLUME_BAR
-	ui_hint_draws++;
+	char *p = mid;
+	for (int g = 0; g <= n && p != NULL; g++) {
+		p = strstr(g ? p + 2 : p, "  ");
+		if (p == NULL)
+			return mid + strlen(mid);
+		if (g == n)
+			return p;
+	}
+	return mid + strlen(mid);
+}
+
+// How many of the middle's groups fit room from its first (its last ones dropped, whole, while they don't), in
+// 12x24, else in the small font (9x18 where the build has it, never smaller), the font into *f; mid is left whole
+static int panels_mid_fit(char *mid, int room, const font_t **f)
+{
+	// Chinese: the 8x16 font's cell, the CJK glyphs' height, so they sit centered on the bar as the Latin text
+	const font_t *fonts[] = { panels_wide(mid) ? &font_aa_8x16 : &font_aa_12x24,
+		panels_wide(mid) ? &font_aa_8x16 : ui_layout.small };
+	int groups = mid[0] ? 1 : 0;
+	for (const char *p = strstr(mid, "  "); p != NULL; p = strstr(p + 2, "  "))
+		groups++;
+	for (int n = groups; n > 0; n--) {
+		char *end = panels_mid_end(mid, n - 1), was = *end;
+		*end = 0;
+		int i = gfx_text_width(fonts[0], mid) <= room ? 0 : gfx_text_width(fonts[1], mid) <= room ? 1 : -1;
+		*end = was;
+		if (i >= 0) {
+			*f = fonts[i];
+			return n;
+		}
+	}
+	return 0;
+}
+
+// The two labels in label font f, a character apart within room: the pair of their forms ({a|b}) that fits with the
+// most text, else their shortest forms, the right one shortened (into lab, widths into w; NULL: no label, width 0).
+// Returns whether they fit whole. cut false: only measure (nothing shortened). shorter false: only their first forms
+static bool panels_labels_fit(const font_t *f, const char *const word[2], int room, char lab[2][24], int w[2], bool cut,
+	bool shorter)
+{
+	char form[24];
+	int best = -1, pick[2] = { 0, 0 }, levels[2] = { 1, 1 };
+	for (int k = 0; k < 2 && shorter; k++) {
+		bool more = word[k] != NULL;
+		for (int level = 0; more; level++)
+			gfx_text_alt(word[k], level, form, sizeof form, &more), levels[k] = level + 1;
+	}
+	for (int a = 0; a < levels[0]; a++) {
+		for (int b = 0; b < levels[1]; b++) {
+			bool more;
+			int wa = 0, wb = 0;
+			if (word[0] != NULL)
+				gfx_text_alt(word[0], a, form, sizeof form, &more), wa = gfx_text_width(f, form);
+			if (word[1] != NULL)
+				gfx_text_alt(word[1], b, form, sizeof form, &more), wb = gfx_text_width(f, form);
+			if (wa + wb + (wa && wb ? f->w : 0) <= room && wa + wb > best) {
+				best = wa + wb;
+				pick[0] = a;
+				pick[1] = b;
+			}
+		}
+	}
+	if (best < 0) {
+		pick[0] = levels[0] - 1;
+		pick[1] = levels[1] - 1;
+	}
+	for (int k = 0; k < 2; k++) {
+		bool more;
+		lab[k][0] = 0;
+		if (word[k] != NULL)
+			gfx_text_alt(word[k], pick[k], lab[k], sizeof lab[k], &more);
+		w[k] = gfx_text_width(f, lab[k]);
+	}
+	if (cut && best < 0 && w[0] + w[1] + f->w > room) {
+		ui_fit_end(f, lab[1], room - w[0] - f->w, form, sizeof form);	// even the shortest don't: the right one cut
+		str_copy(lab[1], sizeof lab[1], form);
+		w[1] = gfx_text_width(f, lab[1]);
+	}
+	return best >= 0;
+}
+
+#define PANELS_BAR_GAP	8	// between a label and the middle
+
+// The full layout's bar: OK's action over the left soft key, Back's over the right one (UI_BAR_KEYS; Home's assigned
+// key's label there where it has one), in 16x32, else 12x24 where 16x32 doesn't fit or 12x24 keeps more of the middle,
+// then at 12x24 a label's shorter form ({Keep editing|Resume}). Between them the hint's other groups
+// (panels_mid_groups) in the largest font they fit, the last ones going first (panels_mid_fit), or a grid's title
+// (PANELS_BAR_TITLE: text) where it fits whole, centered on the bar where that is clear of the labels, else between
+// them. Called from panels_bottom alone, its frame beside the others'
+static void __attribute__((noinline)) panels_bar_full(const char *text, unsigned flags, const char *soft_key, int top)
+{
+	const panels_metrics_t *m = panels_m();
+	const int x0 = m->inset + m->bar_margin, room = gfx_width() - 2 * x0, h = m->footer_h;
+	uint16_t keys = UI_BAR_KEYS_OF(flags);
+	const char *word[2] = { panels_key_word(UI_KEYS_OK(keys)),	// (an assigned key that does nothing: no label)
+		soft_key == NULL ? panels_key_word(UI_KEYS_BACK(keys)) : soft_key[0] ? soft_key : NULL };
+	// Chinese labels both at the Chinese text's height, the 8x16 font's cell (a CJK glyph is 16 px in any font)
+	bool wide = panels_wide(word[0]) || panels_wide(word[1]);
+	const font_t *const labels[2] = { wide ? &font_aa_8x16 : FONT_AA_LARGEST, wide ? &font_aa_8x16 : &font_aa_12x24 };
+	char lab[2][24], mid[64], form[64];
+	int space[2], kept[2] = { 0, 0 };
+	const font_t *mf[2] = { &font_aa_12x24, &font_aa_12x24 };
+	// The room each label font leaves the middle (-1: 16x32 labels don't fit)
+	int lw[2];
+	for (int i = 0; i < 2; i++) {
+		bool whole = panels_labels_fit(labels[i], word, room, lab, lw, false, i == 1);
+		space[i] = i == 0 && !whole ? -1 :
+			room - lw[0] - lw[1] - (lw[0] ? PANELS_BAR_GAP : 0) - (lw[1] ? PANELS_BAR_GAP : 0);
+	}
+	mid[0] = 0;
+	if (flags & PANELS_BAR_TITLE) {
+		// The title and a grid's page of pages where it has more than one ("Settings 1/2"), else the title alone
+		// where that fits and the two don't (a narrow screen), else the title shortened: for each label font, how
+		// much of that fits (2, 1, 0), mid holding the title and its page
+		sbuf_t b;
+		sb_init(&b, mid, sizeof mid);
+		sb_str(&b, text);
+		size_t title_len = strlen(mid);
+		if (text == panels_grid_title && panels_grid_pages > 1) {
+			sb_chr(&b, ' ');
+			sb_u32(&b, panels_grid_page, 1);
+			sb_chr(&b, '/');
+			sb_u32(&b, panels_grid_pages, 1);
+		}
+		int level[2];
+		for (int i = 0; i < 2; i++) {
+			level[i] = space[i] < 0 ? -1 : panels_mid_fit(mid, space[i], &mf[i]) ? 2 : 0;
+			if (level[i] == 0) {
+				char was = mid[title_len];
+				mid[title_len] = 0;
+				level[i] = panels_mid_fit(mid, space[i], &mf[i]) ? 1 : 0;
+				mid[title_len] = was;
+			}
+			if (level[i] == 0)
+				mf[i] = panels_wide(mid) ? &font_aa_8x16 : ui_layout.small;
+		}
+		int i = space[0] >= 0 && level[0] >= level[1] ? 0 : 1;	// 16x32 unless 12x24 keeps more of it
+		if (level[i] < 2)
+			mid[title_len] = 0;
+		kept[0] = kept[1] = level[i] > 0;	// the title, or none where it doesn't fit whole (a cut word says little)
+		if (i == 1)
+			space[0] = -1;
+	} else if (text != NULL) {
+		// The longest form of the hint whose groups one of the label fonts leaves room for whole, else the last
+		bool more = true;
+		for (int level = 0; more; level++) {
+			// The form with the key names in, then its groups for the middle, each into the buffer the other
+			// doesn't hold, the groups left in mid
+			gfx_text_alt(text, level, mid, sizeof mid, &more);
+			const char *named = ui_key_names(mid, form, sizeof form, true);
+			char *groups = named == mid ? form : mid;
+			panels_mid_groups(named, flags, groups, sizeof mid);
+			if (groups != mid)
+				str_copy(mid, sizeof mid, groups);
+			int whole = mid[0] ? 1 : 0;
+			for (const char *p = strstr(mid, "  "); p != NULL; p = strstr(p + 2, "  "))
+				whole++;
+			for (int i = 0; i < 2; i++)
+				kept[i] = space[i] >= 0 ? panels_mid_fit(mid, space[i], &mf[i]) : -1;
+			if (kept[0] == whole || kept[1] == whole)
+				break;
+		}
+	}
+	int i = space[0] >= 0 && kept[0] >= kept[1] ? 0 : 1;	// 16x32 unless 12x24 keeps more of the middle
+	const font_t *lf = labels[i], *f = mf[i];
+	*panels_mid_end(mid, kept[i] > 0 ? kept[i] - 1 : 0) = 0;
+	if (kept[i] <= 0)
+		mid[0] = 0;
+	panels_labels_fit(lf, word, room, lab, lw, true, lf != labels[0]);	// shorter words only at 12x24
+	int ty = top + (h - lf->h) / 2;
+	if (lw[0])
+		gfx_text(lf, x0, ty, lab[0], panels_bar_fg);
+	if (lw[1])
+		gfx_text(lf, x0 + room - lw[1], ty, lab[1], panels_bar_fg);
+	if (mid[0]) {
+		int a = x0 + (lw[0] ? lw[0] + PANELS_BAR_GAP : 0), b = x0 + room - (lw[1] ? lw[1] + PANELS_BAR_GAP : 0);
+		ui_fit_end(f, mid, b - a, form, sizeof form);	// a title too long for the room (a translation)
+		int mw = gfx_text_width(f, form), mx = x0 + (room - mw) / 2;
+		if (mx < a || mx + mw > b)
+			mx = a + (b - a - mw) / 2;
+		gfx_text(f, mx, top + (h - f->h) / 2, form, panels_bar_fg);
+	}
+#ifdef GFX_FIT_TRACE
+	sbuf_t b;
+	sb_init(&b, ui_bar_seen, sizeof ui_bar_seen);
+	sb_str(&b, lab[0]);
+	sb_chr(&b, '|');
+	sb_str(&b, lab[1]);
+	sb_chr(&b, '|');
+	sb_str(&b, mid[0] ? form : "");
 #endif
+}
+
+// A toast in the small font, centered on the bar, with a second line above it when it is too long for one; or the
+// compact layout's bar and the hint row above it. soft_key: Home's assigned soft key, its label on the right. The
+// buffers are the size of the reference theme's (ui_screens.c): the UI task's deepest chain runs through here
+static void __attribute__((noinline)) panels_bar_rows(const char *text, unsigned flags, const char *soft_key)
+{
 	bool toast = flags & UI_BAR_TOAST;
 	const ui_layout_t *L = &ui_layout;
 	const panels_metrics_t *m = panels_m();
@@ -1160,7 +1394,12 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 			memcpy(second, rest, n);
 			second[n] = 0;
 			y -= f->h;
-			top = ui_overlay_top(y, inset + 5, inset + 5);
+			// Its top in a gap between lines of the screen under it: the full layout's in the gap between two rows
+			// (read from the screen's edges, where a row's panel doesn't reach), over the whole last row
+			int edge = panels_small() ? inset + 5 : 0;
+			top = ui_overlay_top(y, edge, edge);
+			if (!panels_small())
+				gfx_fill(0, top, gfx_width(), gfx_height() - top, ui_col.bg);	// the row it lies over, gone
 		}
 		panels_pane(top, gfx_height() - inset - top, ui_col.fg);
 		gfx_text(f, inset + (w - gfx_text_width(f, fit)) / 2, y, fit, ui_col.bg);
@@ -1179,38 +1418,48 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 	unsigned keys = panels_hint_row(text, flags, room, row, form, fit);
 	if (row[0]) {
 		// A row with no group left to drop: across the screen where it fits there ("Pick a user channel to talk", 216 px
-		// on 220 px); on the full layouts, too wide even so, on two lines, the first above the hint row's; else cut at
-		// its end, never in its middle, as the compact row is. form holds the second line
+		// on 220 px), else cut at its end, never in its middle
 		const int across = gfx_width() - 4, rw = gfx_text_width(rf, row);
-		const char *rest = NULL;
-		form[0] = 0;
 		if (rw > room && rw <= across)
 			room = across;
-		else if (rw > across && !panels_small())
-			rest = panels_hint_wrap(rf, row, across, fit, sizeof fit);
-		if (rest != NULL)
-			ui_fit_end(rf, rest, across, form, sizeof form);
-		else
-			ui_fit_end(rf, row, room, fit, sizeof fit);
+		ui_fit_end(rf, row, room, fit, sizeof fit);
 		color_t ink = ui_col.dim;
-		int lines = form[0] ? 2 : 1, y = panels_hint_top() - (lines - 1) * rf->h;
+		int y = panels_hint_top();
 		if (flags & UI_BAR_ALERT) {
 			// Over the alarm color (the emergency screen): on the pane's own ground, in the body text's ink
-			panels_pane(y - 2, lines * rf->h + 4, ui_col.bg);
+			panels_pane(y - 2, rf->h + 4, ui_col.bg);
 			ink = ui_col.fg;
 		}
-		// Both lines from one left edge, the wider one's
-		int lw = gfx_text_width(rf, fit), lw2 = gfx_text_width(rf, form);
-		lw = lw2 > lw ? lw2 : lw;
+		int lw = gfx_text_width(rf, fit);
 		int x = lw <= gfx_width() - 2 * m->margin ? m->margin : lw <= gfx_width() - 12 ? 6 : 2;
-		for (const char *line = fit; line[0]; line = line == fit ? form : "", y += rf->h)
-			gfx_text(rf, x, y, line, ink);
+		gfx_text(rf, x, y, fit, ink);
 	}
 	const char *left = (flags & (PANELS_BAR_MENU | PANELS_BAR_IDLE)) ? TR(FIND_CHIP_MENU, "Menu") :
 		(keys & 1u) || (flags & PANELS_BAR_KEYS) || ((flags & UI_BAR_LIST) && (flags & UI_BAR_NUMBERED)) ? "OK" : NULL;
 	const char *right = soft_key != NULL ? soft_key :
 		(keys & 2u) || (flags & (UI_BAR_LIST | PANELS_BAR_KEYS)) ? TR(HINT_BACK, "Back") : NULL;
 	panels_bar_labels(left, right != NULL && right[0] ? right : NULL, top, panels_bar_fg);
+}
+
+// The bottom row: a toast, or the soft key bar (the compact layout's with its hint row, panels_bar_rows; the full
+// layout's, panels_bar_full). Each in a frame of its own beside the others, not on this one
+static void panels_bottom(const char *text, unsigned flags, const char *soft_key)
+{
+#if CONFIG_VOLUME_BAR
+	ui_hint_draws++;
+#endif
+	if ((flags & UI_BAR_TOAST) || panels_small()) {
+		panels_bar_rows(text, flags, soft_key);
+		return;
+	}
+	int top = panels_footer_top();
+	panels_pane(top, panels_m()->footer_h, ui_col.hint_bg);
+	if ((flags & UI_BAR_LIST) && panels_grid_title != NULL) {
+		text = panels_grid_title;	// a grid's title in the middle, Hint row on or off
+		flags |= PANELS_BAR_TITLE;
+	}
+	panels_bar_full(text, flags, soft_key, top);
+	panels_grid_title = NULL;	// the grid's bar drawn: no other bottom row takes its title
 }
 
 // The bar with one sentence in place of the two labels (Home while the keys are locked: what unlocks them), in the
@@ -1749,37 +1998,90 @@ static int panels_home_frame(const radio_view_t *v, const ui_state_t *s, int bot
 	return y;
 }
 
-// The flags of Home's bar: Menu on the left where OK opens it (ui_home_ok_menu), and its idle hint (s->home_hint)
-// starts with the menu's group; Hint row off leaves out the hints, and so does the compact layout, whose Home has no
-// hint line (its pane keeps the room, so Commercial and Amateur fit whole)
-static unsigned panels_home_bar(const ui_state_t *s, const char *hint)
+// The flags of Home's bar: what OK and Back do (keys, from ui_home_hint), Menu on the compact bar's left where OK opens
+// it (ui_home_ok_menu), and its idle hint (s->home_hint) starts with the menu's group; Hint row off leaves out the hints,
+// and so does the compact layout, whose Home has no hint line (its pane keeps the room, so Commercial and Amateur fit
+// whole), and a note, which the full layout's Home has at its pane's foot (panels_home_note)
+static unsigned panels_home_bar(const ui_state_t *s, const char *hint, uint16_t keys)
 {
 	return (ui_home_ok_menu(s) ? PANELS_BAR_MENU : 0u) | (hint != NULL && hint == s->home_hint ? PANELS_BAR_IDLE : 0u) |
-		(s->hints && !panels_small() ? 0u : UI_BAR_NO_HINTS);
+		(s->hints && !panels_small() && !(keys & UI_KEYS_NOTE) ? 0u : UI_BAR_NO_HINTS) | UI_BAR_KEYS(keys);
 }
 
-// Home's hint row is in use: the bar has a hint row, or the knob's volume bar shows (ui_draw_volume_bar, in the rows
-// from the hint row's top)
-static bool panels_home_row(const ui_state_t *s, const char *hint)
+// Home's hint row is in use: the knob's volume bar shows (ui_draw_volume_bar, in the rows from the hint row's top) in
+// the compact layout, whose bar the hint row is above; the full layout's has none, and the volume bar lies over it
+static bool panels_home_row(const ui_state_t *s)
 {
-	return s->volbar >= 0 || (s->toast == NULL && s->hints && !s->locked && hint != NULL &&
-		panels_hint_has_row(hint, panels_home_bar(s, hint)));
-}
-
-// The top of Home's hint row while it is in use, a line higher where the hint takes two (panels_hint_two_lines)
-static int panels_home_hint_top(const ui_state_t *s, const char *hint)
-{
-	return panels_hint_top() - (s->toast == NULL && s->hints && !s->locked && hint != NULL &&
-		panels_hint_two_lines(hint, panels_home_bar(s, hint)) ? font_aa_8x16.h : 0);
+	return panels_small() && s->volbar >= 0;
 }
 
 // Where Home's channel pane ends: above the hint row while it is in use
-static int panels_home_bottom(const ui_state_t *s, const char *hint)
+static int panels_home_bottom(const ui_state_t *s)
 {
-	return panels_home_row(s, hint) ? panels_home_hint_top(s, hint) - 2 : panels_footer_top() - panels_m()->home_gap;
+	return panels_home_row(s) ? panels_hint_top() - 2 : panels_footer_top() - panels_m()->home_gap;
 }
 
-static void panels_home_footer(const ui_state_t *s, const char *hint, int bottom)
+// The full layout's note at the foot of Home's pane (UI_KEYS_NOTE: why PTT is refused and the fix, a hardware option's
+// path, no codec), the pane ending at bottom: in the small font, the original look's hint font (9x18 where the build has
+// it), the longest of its forms that fits one line, else its first on two, broken at the last space or after the last
+// '>' (a menu path, "Menu>Programmazione>Hardware") that leaves the first within the room, the second cut at its end
+// where even it doesn't fit. Returns where the lines above end (a row into its cell, whose blank top is their gap),
+// bottom where there is none. draw false: only where it goes
+static int panels_home_note(const ui_state_t *s, const char *hint, uint16_t keys, int bottom, bool draw)
+{
+	if (panels_small() || !(keys & UI_KEYS_NOTE) || hint == NULL || s->toast != NULL)
+		return bottom;
+	const font_t *f = ui_layout.small;
+	const int room = gfx_width() - 2 * panels_m()->margin;
+	char form[64], line[64];
+	const char *rest = "";
+	size_t brk = 0;
+	if (!panels_alt(f, hint, room, form, sizeof form)) {
+		for (size_t n = 1; form[n] != 0; n++) {
+			size_t end = form[n] == ' ' ? n : form[n - 1] == '>' ? n : 0;
+			if (end == 0)
+				continue;
+			memcpy(line, form, end);
+			line[end] = 0;
+			if (gfx_text_width(f, line) > room)
+				break;
+			brk = end;
+		}
+		if (brk != 0) {
+			rest = form + brk;
+			while (*rest == ' ')
+				rest++;
+		}
+	}
+	int lines = *rest ? 2 : 1, top = bottom - lines * f->h;	// their cells' blank top rows are the gap above
+	if (draw) {
+		char fit[64];
+		for (int k = 0; k < lines; k++) {
+			if (k == 0 && *rest) {
+				memcpy(line, form, brk);
+				line[brk] = 0;
+			} else {
+				str_copy(line, sizeof line, k ? rest : form);
+			}
+			ui_fit_end(f, line, room, fit, sizeof fit);
+			gfx_text(f, (gfx_width() - gfx_text_width(f, fit)) / 2, top + k * f->h, fit, ui_col.warn);
+		}
+	}
+	return top + 1;
+}
+
+// Home's assigned soft key's label for the bar: none where the key does Back's own job in the full layout, whose bar
+// then says what Back does on Home (End reply, Stop scan; UI_KEYS)
+static const char *panels_home_soft_key(const ui_state_t *s)
+{
+#if CONFIG_KEY_ASSIGN
+	if (!panels_small() && s->home_soft_key_back)
+		return NULL;
+#endif
+	return ui_home_soft_key(s);
+}
+
+static void panels_home_footer(const ui_state_t *s, const char *hint, uint16_t keys, int bottom)
 {
 	// Above the pane's lower edge; what it reads of the screen under it stays clear of the panes' rounded corners
 	int inset = panels_m()->inset;
@@ -1789,7 +2091,7 @@ static void panels_home_footer(const ui_state_t *s, const char *hint, int bottom
 	else if (s->locked && hint != NULL)
 		panels_bar_sentence(hint);	// what unlocks the keys, in large text (as in step 2), Hint row on or off
 	else if (hint != NULL)
-		panels_bottom(hint, panels_home_bar(s, hint), ui_home_soft_key(s));	// the soft keys stay with Hint row off
+		panels_bottom(hint, panels_home_bar(s, hint, keys), panels_home_soft_key(s));	// the soft keys stay with Hint row off
 }
 
 // Home: the frame, then in the channel pane the zone, the channel's name as the main line (larger in Commercial), the
@@ -1805,8 +2107,9 @@ static void __attribute__((noinline)) panels_draw_home(const radio_view_t *v, co
 	const ui_layout_t *L = &ui_layout;
 	uint16_t keys;
 	const char *hint = ui_home_hint(v, s, &keys);
-	int bottom = panels_home_bottom(s, hint);
-	int top = panels_home_frame(v, s, bottom) + 2;	// the zone's cell clear of the mode's
+	const int pane_end = panels_home_bottom(s);
+	int top = panels_home_frame(v, s, pane_end) + 2;	// the zone's cell clear of the mode's
+	int bottom = panels_home_note(s, hint, keys, pane_end, true);	// what is above stays clear of the note
 	bool commercial = s->gui_profile == 0, large = s->large_text;
 	char buf[64], target[48];
 	color_t c;
@@ -1875,7 +2178,7 @@ static void __attribute__((noinline)) panels_draw_home(const radio_view_t *v, co
 		panels_home_details(v, s, y);
 
 	panels_home_lines(v, s, bottom, lf, true);
-	panels_home_footer(s, hint, bottom);
+	panels_home_footer(s, hint, keys, pane_end);
 }
 
 static bool panels_operational_home(const radio_view_t *v)
@@ -1922,8 +2225,8 @@ static void panels_cell_panel(int x, int y, int w, int h, bool focus, bool edit)
 	panels_accent_bar(x, y, h);
 }
 
-// One row height for every list: five rows between the title and the bar on 310 x 240, the small font (9x18 where the
-// build has it) with its padding; in the compact layout 18 px, the 8x16 font in a 16 px panel
+// The compact layout's row height for every list: 18 px, the 8x16 font in a 16 px panel (the full layout's rows are
+// panels_row_pitch's)
 static int panels_row_h(void)
 {
 	return panels_m()->row_h;
@@ -1940,9 +2243,11 @@ static void __attribute__((noinline)) panels_home_operational(const radio_view_t
 {
 	uint16_t keys;
 	const char *hint = ui_home_hint(v, s, &keys);
-	int bottom = panels_home_bottom(s, hint);
-	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_home_row(s, hint) ? panels_home_hint_top(s, hint) :
-		panels_footer_top());
+	int bottom = panels_home_bottom(s);
+	// A note (the full layout's) at the foot of the body's regions, which end above it
+	int note = panels_home_note(s, hint, keys, panels_footer_top() - panels_m()->home_gap, false);
+	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_home_row(s) ? panels_hint_top() :
+		note < panels_footer_top() - panels_m()->home_gap ? note : panels_footer_top());
 #if CONFIG_DMR
 	if (ui_dmr_call_screen(v)) {
 		ui_reference_call_body(v, s);
@@ -1953,8 +2258,9 @@ static void __attribute__((noinline)) panels_home_operational(const radio_view_t
 		ui_draw_top(v, s, NULL, NULL);
 		ui_reference_home_body(v, s, true);
 	}
-	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_hint_top());	// as panels_layout left them
-	panels_home_footer(s, hint, bottom);
+	panels_home_note(s, hint, keys, panels_footer_top() - panels_m()->home_gap, true);
+	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_hint_y());	// as panels_layout left them
+	panels_home_footer(s, hint, keys, bottom);
 }
 
 // Home. A trunked or single-frequency repeater channel, or one of a kind this build lacks, keeps the reference theme's
@@ -1991,11 +2297,12 @@ static void panels_home_dual(const radio_view_t *v, const ui_state_t *s)
 {
 	uint16_t keys;
 	const char *hint = ui_dual_hint(v, s, &keys);
-	int bottom = panels_home_bottom(s, hint);
-	int top = panels_home_frame(v, s, bottom);
+	const int pane_end = panels_home_bottom(s);
+	int top = panels_home_frame(v, s, pane_end);
 	int pad = panels_small() ? 2 : 4;
+	int bottom = panels_home_note(s, hint, keys, pane_end, true);
 	ui_home_dual_body(v, s, top + pad, bottom - pad, &panels_dual[panels_small()][s->gui_profile != 0]);
-	panels_home_footer(s, hint, bottom);
+	panels_home_footer(s, hint, keys, pane_end);
 }
 #endif
 
@@ -2048,6 +2355,7 @@ static int panels_badge(const ui_list_t *l, unsigned n, char *out, size_t cap)
 }
 
 #define PANELS_GRID_ROWS 3	// a grid's rows of tiles, each two lines of text high
+#define PANELS_QUICK_CHARS 9	// the full layout's Quick: a tile's room for its name, in characters of the small font
 #define PANELS_TILE_CHARS 11	// a grid tile's room for text at the full margins, in characters of the 8x16 font
 
 // The margins of the 3x3 grids (the main menu, Quick): from the screen's edges, between the tiles, and the main menu's
@@ -2057,7 +2365,7 @@ typedef struct { int x0, gap, label; } panels_grid_t;
 
 static panels_grid_t panels_grid(void)
 {
-	const panels_grid_t full = { 5, 3, 7 }, narrow = { 2, 2, 3 };
+	const panels_grid_t full = { 5, 3, 7 }, narrow = { 2, 2, 3 };	// the compact layout's Quick
 	int tile = (gfx_width() - 2 * full.x0 - 2 * full.gap) / 3;
 	return tile - full.label - 3 >= PANELS_TILE_CHARS * font_aa_8x16.w ? full : narrow;
 }
@@ -2082,18 +2390,37 @@ static bool panels_rows_free(const ui_list_t *l)
 	return panels_small() && (l->hint == NULL || !panels_hint_has_row(l->hint, ui_list_bar));
 }
 
-// Where a list's cells end: a row's panel may run under the hint row's text where the row's text ends above it; a
-// grid's tiles end above the hint row. Without the bar (Hint row off) at y_end. In the compact layout, where the hint
-// row is empty, they run to the bar
+// Where a list's cells end: in the full layout above the bar (y_end: it has no hint row). In the compact layout a row's
+// panel may run under the hint row's text where the row's text ends above it, a grid's tiles end above the hint row,
+// and where the hint row is empty they run to the bar
 static int panels_list_end(const ui_list_t *l, int y_end)
 {
-	if (y_end != ui_layout.hint_y)
+	if (y_end != ui_layout.hint_y || !panels_small())
 		return y_end;
 	if (panels_rows_free(l))
 		return panels_footer_top() - (l->kind == UI_LIST_PLAIN ? panels_m()->bar_gap : 2);
 	// The last row's text ends above the hint row's; its panel may reach under the row's blank top
 	int row_text_end = panels_hint_top() + (panels_row_h() - panels_list_font()->h) / 2;
 	return l->kind == UI_LIST_PLAIN ? row_text_end : panels_hint_top() - 2;
+}
+
+// The full layout's list rows: in 12x24 where a row's label and value fit it, else in the small font (9x18 where the
+// build has it), every row PANELS_ROW_PITCH high (5 on 310 x 240) where a row holds PANELS_ROW_CHARS_FULL characters
+// of 12x24, else (a narrow screen, where most rows take the small font) PANELS_ROW_PITCH_NARROW; with Large text
+// PANELS_ROW_PITCH_LARGE, for 16x32 labels (4 on 310 x 240). The compact layout's rows are its metrics' height
+#define PANELS_ROW_PITCH	28
+#define PANELS_ROW_PITCH_NARROW	24
+#define PANELS_ROW_PITCH_LARGE	35
+#define PANELS_ROW_CHARS_FULL	22
+static int panels_row_pitch(void)
+{
+	const panels_metrics_t *m = panels_m();
+	if (panels_small())
+		return m->row_h;
+	if (panels_large)
+		return PANELS_ROW_PITCH_LARGE;
+	int room = gfx_width() - 2 * m->list_x - m->text_x - 5;
+	return room / font_aa_12x24.w >= PANELS_ROW_CHARS_FULL ? PANELS_ROW_PITCH : PANELS_ROW_PITCH_NARROW;
 }
 
 // The entries a screen of the list shows (for the room the title keeps for the scroll position)
@@ -2103,7 +2430,7 @@ static int panels_list_page(const ui_list_t *l, int y)
 		return 3 * PANELS_GRID_ROWS;
 	if (l->kind == UI_LIST_MENU)
 		return 2 * PANELS_GRID_ROWS;
-	int rows = (panels_list_end(l, ui_layout.hint_y) - y) / panels_row_h();
+	int rows = (panels_list_end(l, ui_layout.hint_y) - y) / panels_row_pitch();
 	return rows < 1 ? 1 : rows;
 }
 
@@ -2116,6 +2443,12 @@ static int panels_list_head(const radio_view_t *v, const ui_state_t *s, const ui
 		// The strip straight from here, not through the top op: its title's frame would join the deepest path of
 		// the UI task (make stack-check)
 		panels_draw_status(v, v->state, s, ui_col.bg, false);
+	}
+	if (!panels_small() && l->kind != UI_LIST_PLAIN) {
+		// The full layout's grids: their tiles take the title row's room, and the bar's middle has the title
+		if (draw)
+			panels_grid_title = l->prefix != NULL ? l->prefix : l->name;
+		return ui_layout.strip_h;
 	}
 	if (!panels_titled(l))
 		return ui_layout.strip_h;
@@ -2132,10 +2465,116 @@ static int panels_list_head(const radio_view_t *v, const ui_state_t *s, const ui
 // Rows of one height, inset from the edges, as many as fit. The main menu as a grid of three columns in the keypad's
 // order (1 2 3 across), the first level of Settings as one of two columns (1 2 3 down); a grid's tiles are two lines
 // of the 8x16 font high, one fixed split of the columns for the whole list, a page at a time
+#define PANELS_TILE_PAD	7	// a full layout tile's label from its edges together: clear of the accent bar, 2 px at the right
+#define PANELS_TILE_ICON_H	18	// ... the line of its icon and digit over the label (the icon's ink reaches 1 px past it)
+#define PANELS_TILE_SIDE_MIN	(30 + 9 * 9)	// ... a tile wide enough for its label beside its icon (Settings' on 310 px)
+#define PANELS_TILE_MIN_CHARS	9	// ... the least a Menu column holds, in characters ("y roaming", a value by the digit)
+
+// The widest word of a label's first form in font f: the narrowest a tile can be with every word on a line whole
+static int panels_word_w(const font_t *f, const char *label)
+{
+	char form[40];
+	bool more;
+	gfx_text_alt(label, 0, form, sizeof form, &more);
+	int widest = 0;
+	for (char *w = form; *w;) {
+		char *end = strchr(w, ' '), was = 0;
+		if (end != NULL) {
+			was = *end;
+			*end = 0;
+		}
+		int ww = gfx_text_width(f, w);
+		widest = ww > widest ? ww : widest;
+		if (end == NULL)
+			break;
+		*end = was;
+		w = end + 1;
+	}
+	return widest;
+}
+
+// The full layout's grids, in the room of the title row and the hint row, their labels in the small font (9x18 where the
+// build has it). The Menu in the keypad's order (1 2 3 across), three columns where the screen holds three of
+// PANELS_TILE_MIN_CHARS, else two (a narrow screen), each column as wide as its widest word needs, then a share of the
+// rest (or, where the words need more than the screen, its share of the screen); as many rows as its entries need where a
+// tile keeps a line for its label under its icon. Settings in two columns (1 2 3 down), three rows of tiles with the label beside the icon
+// where a tile is wide enough, else as many rows as hold the icon over two lines of label. A page at a time
+static void __attribute__((noinline)) panels_grid_full(const ui_list_t *l, int y, int y_end, ui_list_geom_t *g)
+{
+	const font_t *f = ui_layout.small;
+	const bool hub = l->kind == UI_LIST_HUB;
+	// Settings' wide tiles at the list rows' edges (labels beside the icons), else 2 px from the screen's edges and 3 apart
+	const int w = gfx_width(), lx = panels_m()->list_x;
+	const bool side = !hub && (w - 2 * lx - 8) / 2 >= PANELS_TILE_SIDE_MIN;
+	const int x0 = side ? lx : 2, gap = side ? 8 : 3;
+	int need[UI_LIST_COLS] = { 0, 0, 0 }, cols = 2;
+	if (hub) {
+		// Three columns where the screen has room for three of the least (a translation's longer word then shares
+		// what the others leave), else two
+		const int least = PANELS_TILE_MIN_CHARS * f->w + PANELS_TILE_PAD;
+		cols = w - 2 * x0 - 2 * gap >= 3 * least ? 3 : 2;
+		ui_item_t it;
+		for (uint16_t i = 0; i < l->count; i++) {
+			memset(&it, 0, sizeof it);
+			l->item(i, &it);
+			int ww = panels_word_w(f, it.label) + PANELS_TILE_PAD;
+			ww = ww > least ? ww : least;
+			need[i % cols] = ww > need[i % cols] ? ww : need[i % cols];
+		}
+	}
+	int avail = w - 2 * x0 - (cols - 1) * gap, sum = need[0] + need[1] + need[2], used = 0;
+	for (int i = 0; i < UI_LIST_COLS; i++) {
+		int cw = i >= cols ? 0 : !hub || sum == 0 ? avail / cols : sum <= avail ? need[i] + (avail - sum) / cols :
+			need[i] * avail / sum;
+		if (i == cols - 1)
+			cw = avail - used;	// the last column takes what the divisions left
+		g->col_w[i] = (int16_t)cw;
+		used += cw;
+	}
+	int room = y_end - y, rows;
+	if (hub) {
+		rows = (l->count + cols - 1) / cols;
+		while (rows > 1 && room / rows < PANELS_TILE_ICON_H + f->h + 6)
+			rows--;
+	} else {
+		rows = side ? 3 : room / (PANELS_TILE_ICON_H + 2 * f->h + 4);
+	}
+	g->rows = (uint8_t)(rows < 1 ? 1 : rows);
+	g->cols = (uint8_t)cols;
+	g->x = (int16_t)x0;
+	g->col_gap = (int8_t)gap;
+	g->pitch = (int16_t)(room / g->rows);
+	g->paged = true;
+	g->across = hub;
+	g->font = f;
+	unsigned per = (unsigned)g->rows * g->cols;
+	panels_grid_page = (uint8_t)(l->focus / per + 1u);
+	panels_grid_pages = (uint8_t)((l->count + per - 1u) / per);
+}
+
 static void panels_list_geom(const ui_list_t *l, int y, int y_end, ui_list_geom_t *g)
 {
 	g->y = (int16_t)y;
 	y_end = panels_list_end(l, y_end);
+	if (!panels_small()) {
+		if (l->kind != UI_LIST_PLAIN) {
+			panels_grid_full(l, y, y_end, g);
+			return;
+		}
+		// The full layout's rows: their font is each row's (panels_cell)
+		int rows = (y_end - y) / panels_row_pitch();
+		// A narrow screen's rows from 2 px of its edges: its room for text goes to the rows' small font
+		g->x = (int16_t)(panels_row_pitch() == PANELS_ROW_PITCH_NARROW ? 2 : panels_m()->list_x);
+		g->cols = 1;
+		g->col_gap = 0;
+		g->paged = g->across = false;
+		g->font = &font_aa_12x24;
+		g->rows = (uint8_t)(rows < 1 ? 1 : rows);
+		g->pitch = (int16_t)panels_row_pitch();
+		g->col_w[0] = (int16_t)(gfx_width() - 2 * g->x);
+		g->col_w[1] = g->col_w[2] = 0;
+		return;
+	}
 	int cols = l->kind == UI_LIST_HUB ? 3 : l->kind == UI_LIST_MENU ? 2 : 1;
 	panels_grid_t grid = panels_grid();
 	g->x = cols == 3 ? grid.x0 : panels_m()->list_x;
@@ -2169,127 +2608,238 @@ static void panels_focus_title(const char *label, const char *value, int reserve
 		gfx_text(f, x, y, fit, ui_col.dim);
 }
 
-// A grid tile: its icon (in the ink, the accent on focus) and two lines of the 8x16 font. The main menu's: its icon
-// with its digit and its value beside it, its label under them, each the longest of its alternates that fits (else
-// shortened); in a tile high enough for three lines a value that doesn't fit beside the digit goes under the label.
-// Settings': its icon left of its digit and its label, the label going on to the second line at a word where it is too
-// long for one (on a narrow screen the main menu's order: the icon and digit above the label's two lines). A label two
-// lines can't hold is shortened
-static void panels_tile_text(const ui_list_t *l, const ui_cell_t *c, const ui_item_t *it, color_t fg, color_t vfg,
-	color_t num_ink)
+// The compact layout's grid tile: its icon (in the ink, the accent on focus) and its digit, centered in the tile; the title
+// row names the focused one, with its value (not the zone's name on Zones' tile: Home shows the zone). The full
+// layout's tiles are panels_tile_full's
+static void panels_tile_text(const ui_list_t *l, const ui_cell_t *c, const ui_item_t *it, color_t num_ink)
 {
 	const font_t *f = &font_aa_8x16;
 	char line[40], fit[40];
-	bool hub = l->kind == UI_LIST_HUB, icon = it->icon != UI_MENU_ICON_NONE;
+	bool icon = it->icon != UI_MENU_ICON_NONE;
 	color_t icon_ink = c->focus ? panels_accent : ui_col.fg;
-	if (panels_small()) {
-		// The compact layout's tiles: the icon and its digit, centered in the tile; the title row names the focused
-		// one, with its value (not the zone's name on Zones' tile: Home shows the zone)
-		const panels_icon_set_t *set = panels_set();
-		int live = set->canvas - 4, iw = icon ? live + 2 : 0, cy = c->y + c->h / 2;
-		int gx = c->x + (c->w - iw - (it->num ? f->w : 0)) / 2;
-		if (icon)
-			panels_icon(it->icon, gx - 2, cy - set->canvas / 2, icon_ink);
-		if (it->num) {
-			char n[2] = { it->num, 0 };
-			gfx_text(f, gx + iw, cy - f->h / 2, n, num_ink);
-		}
-		if (c->focus) {
-			int reserve = l->count > panels_list_page(l, 0) ? panels_badge(l, l->count, fit, sizeof fit) + 8 : 0;
-			panels_focus_title(it->label, it->icon != UI_MENU_ICON_ZONES ? it->value : NULL, reserve, line, fit,
-					   sizeof line);
-		}
-		return;
+	const panels_icon_set_t *set = panels_set();
+	int live = set->canvas - 4, iw = icon ? live + 2 : 0, cy = c->y + c->h / 2;
+	int gx = c->x + (c->w - iw - (it->num ? f->w : 0)) / 2;
+	if (icon)
+		panels_icon(it->icon, gx - 2, cy - set->canvas / 2, icon_ink);
+	if (it->num) {
+		char n[2] = { it->num, 0 };
+		gfx_text(f, gx + iw, cy - f->h / 2, n, num_ink);
 	}
-	int x = c->x + (hub ? panels_grid().label : panels_m()->text_x), right = c->x + c->w - 3;
-	if (!hub && icon && panels_list_font() != ui_layout.small && c->h >= PANELS_ICON_CANVAS + 2 * f->h + 6) {
-		// A narrow screen's icon tiles (Settings' groups) as the main menu's: the icon and its digit above, the label
-		// under them across the tile on up to two lines, 1 px clear of the focus's accent bar
-		int cy = c->y + c->h / 2, lx = c->x + panels_grid().label, lright = right;
-		if (c->focus && lx < c->x + PANELS_ACCENT_W + 1) {
-			lright = c->x + c->w - 1;
-			lx = c->x + PANELS_ACCENT_W + 1;
-		}
-		panels_icon(it->icon, c->x + 3, cy - 28, icon_ink);
-		if (it->num) {
-			char n[2] = { it->num, 0 };
-			gfx_text(f, c->x + 28, cy - 24, n, num_ink);
-		}
-		const char *rest = ui_wrap_line(f, it->label, lright - lx, line, sizeof line);
-		gfx_text(f, lx, cy - 4, line, fg);
-		if (*rest) {
-			ui_fit_end(f, rest, lright - lx, fit, sizeof fit);
-			gfx_text(f, lx, cy + 12, fit, fg);
-		}
-		return;
+	if (c->focus) {
+		int reserve = l->count > panels_list_page(l, 0) ? panels_badge(l, l->count, fit, sizeof fit) + 8 : 0;
+		panels_focus_title(it->label, it->icon != UI_MENU_ICON_ZONES ? it->value : NULL, reserve, line, fit,
+				   sizeof line);
 	}
-	if (!hub && icon)
-		x = c->x + 30;	// right of the icon's canvas, centered in the tile at its left
-	int label_x = x, text_x = x + (it->num ? 2 * f->w : 0);
-	const char *rest = "";
-	if (!hub) {
-		// Broken at a space; a first word too long for the room beside the icon and the digit goes whole to the
-		// second line, which starts under the icon
-		rest = ui_wrap_line(f, it->label, right - text_x, line, sizeof line);
+}
+
+// One line of a tile's label wrapped at a space (ui_wrap_line), a word that ends at the line's end kept on it: asked for
+// a character more, ui_wrap_line (which counts the space after a word against the room) keeps "Security &" on a line of
+// its width, taken where the line it gives fits
+static const char *panels_wrap(const font_t *f, const char *t, int room, char *line, size_t cap)
+{
+	const char *rest = ui_wrap_line(f, t, room + f->w, line, cap);
+	if (gfx_text_width(f, line) > room)
+		rest = ui_wrap_line(f, t, room, line, cap);
+	if (rest > t && *rest && *rest != ' ' && rest[-1] != ' ') {
+		// A word longer than the line, broken inside it: whole on its line, shortened at its end
+		const char *end = rest;
+		while (*end && *end != ' ')
+			end++;
+		char word[40];
+		size_t n = (size_t)(end - t) < sizeof word - 1 ? (size_t)(end - t) : sizeof word - 1;
+		memcpy(word, t, n);
+		word[n] = 0;
+		ui_fit_end(f, word, room, line, cap);
+		rest = end;
+		while (*rest == ' ')
+			rest++;
+	}
+	return rest;
+}
+
+// The full layout's grid tile in the small font (9x18 where the build has it): Settings' on a wide tile with its icon at
+// the left and its digit and label beside it, the label going on to a second line at a word where it is too long for
+// one (a first word too long for the room beside the digit starts the second line, under the icon); else, the Menu's
+// and a narrow screen's, the icon with its digit (and the entry's value at the right) over the label, wrapped at spaces
+// into the lines the tile has, in the longest of its forms they hold whole, its last line shortened where none does.
+// The label 1 px clear of the focus's accent bar, focused or not, so the labels of a column line up
+static void panels_tile_full(const ui_list_t *l, const ui_cell_t *c, const ui_item_t *it, color_t fg, color_t vfg,
+	color_t num_ink)
+{
+	const font_t *f = ui_layout.small;
+	char line[40], form[40];
+	bool icon = it->icon != UI_MENU_ICON_NONE;
+	color_t icon_ink = c->focus ? panels_accent : ui_col.fg;
+	const int top = c->y + 1, h = c->h - 2, lx = c->x + PANELS_ACCENT_W + 1, right = c->x + c->w - 2;
+	char n[2] = { it->num, 0 };
+	if (l->kind == UI_LIST_MENU && c->w >= PANELS_TILE_SIDE_MIN) {
+		int x = c->x + (icon ? 30 : PANELS_ACCENT_W + 1), tx = x + (it->num ? 2 * f->w : 0);
+		// A first word too long for the room beside the digit goes whole to the second line
 		const char *sp = strchr(it->label, ' ');
 		size_t first = sp != NULL ? (size_t)(sp - it->label) : strlen(it->label);
-		if (*rest && strlen(line) < first) {
+		const char *rest = it->label;
+		line[0] = 0;
+		if (first < sizeof line) {
+			memcpy(line, it->label, first);
+			line[first] = 0;
+		}
+		if (first < sizeof line && gfx_text_width(f, line) <= right - tx)
+			rest = panels_wrap(f, it->label, right - tx, line, sizeof line);
+		else
 			line[0] = 0;
-			rest = it->label;
+		int y1 = !*rest ? top + (h - f->h) / 2 : top + h / 2 - f->h;
+		if (icon)
+			panels_icon(it->icon, c->x + 4, top + (h - PANELS_ICON_CANVAS) / 2, icon_ink);
+		if (it->num)
+			gfx_text(f, x, y1, n, num_ink);
+		gfx_text(f, tx, y1, line, fg);
+		if (*rest) {
+			// The second line from the digit's edge: the tile's room for text, not only the label's
+			ui_fit_end(f, rest, right - x, form, sizeof form);
+			gfx_text(f, x, y1 + f->h, form, fg);
 		}
-	}
-	// Two lines, or one centered in the tile (a label that fits beside the icon and the digit). The main menu's: the
-	// icon's 20 px of ink with the digit centered beside it, the label under it
-	int y1 = !hub && !*rest ? c->y + (c->h - f->h) / 2 + 1 : c->y + c->h / 2 - f->h, y2 = y1 + f->h;
-	// Three lines: the icon's canvas and two lines of text, 3 px clear of the tile's top and bottom
-	bool three = hub && c->h >= PANELS_ICON_CANVAS + 2 * f->h + 6;
-	if (hub && icon) {
-		int cy = c->y + c->h / 2;
-		panels_icon(it->icon, c->x + 3, three ? cy - 28 : cy - 19, icon_ink);
-		x = c->x + 28;
-		y1 = three ? cy - 24 : cy - 14;
-		y2 = three ? cy - 4 : cy + 3;
-	} else if (icon) {
-		panels_icon(it->icon, c->x + 4, c->y + (c->h - PANELS_ICON_CANVAS) / 2, icon_ink);
-	}
-	if (it->num) {
-		char n[3] = { it->num, ' ', 0 };
-		x = gfx_text(f, x, y1, n, num_ink);
-	}
-	if (hub) {
-		// The focused tile's label (and a value under it) 1 px clear of the accent bar, its room kept: the line may
-		// reach the tile's last pixel
-		int lright = right;
-		if (c->focus && label_x < c->x + PANELS_ACCENT_W + 1) {
-			lright += c->x + PANELS_ACCENT_W + 1 - label_x;
-			lright = lright < c->x + c->w - 1 ? lright : c->x + c->w - 1;
-			label_x = c->x + PANELS_ACCENT_W + 1;
-		}
-		// Not the zone's name on Zones' tile: Home shows the zone (gui-plan.md, decided Nov 26)
-		if (it->value[0] && it->icon != UI_MENU_ICON_ZONES) {
-			int room = right - x - f->w;
-			bool beside = panels_alt(f, it->value, room, line, sizeof line) || !three;
-			if (!beside) {
-				room = lright - label_x;
-				panels_alt(f, it->value, room, line, sizeof line);
-			}
-			if (line[0]) {
-				ui_fit_end(f, line, room, fit, sizeof fit);
-				gfx_text(f, beside ? right - gfx_text_width(f, fit) : label_x, beside ? y1 : y2 + f->h, fit,
-					 vfg);
-			}
-		}
-		panels_alt(f, it->label, lright - label_x, line, sizeof line);
-		ui_fit_end(f, line, lright - label_x, fit, sizeof fit);
-		gfx_text(f, label_x, y2, fit, fg);
 		return;
 	}
-	gfx_text(f, x, y1, line, fg);
-	if (*rest) {
-		int rx = line[0] ? x : label_x;
-		ui_fit_end(f, rest, right - rx, fit, sizeof fit);
-		gfx_text(f, rx, y2, fit, fg);
+	// Stacked: the lines the tile has for its label, and the longest form they hold
+	int lines = (h - PANELS_TILE_ICON_H) / f->h, used = 0, room = right - lx;
+	lines = lines < 1 ? 1 : lines;
+	bool more = true;
+	const char *rest = "";
+	for (int level = 0; more; level++) {
+		gfx_text_alt(it->label, level, form, sizeof form, &more);
+		rest = form;
+		for (used = 0; *rest && used < lines; used++)
+			rest = panels_wrap(f, rest, room, line, sizeof line);
+		if (!*rest)
+			break;
 	}
+	// The entry's value (not the zone's name on Zones' tile: Home shows the zone, gui-plan.md, decided Nov 26) beside
+	// the digit where its longest form fits there, else on a line of its own under the label where the tile has one,
+	// else its form that fits beside the digit
+	int dx = c->x + (icon ? 28 : PANELS_ACCENT_W + 1), vx = dx + (it->num ? 2 * f->w : 0);
+	bool value = it->value[0] && it->icon != UI_MENU_ICON_ZONES, below = false;
+	if (value && used < lines) {
+		gfx_text_alt(it->value, 0, line, sizeof line, &more);
+		below = gfx_text_width(f, line) > right - vx;
+	}
+	int y0 = top + (h - PANELS_TILE_ICON_H - (used + below) * f->h) / 2;
+	if (icon)
+		panels_icon(it->icon, c->x + 3, y0 - 2, icon_ink);
+	if (it->num)
+		gfx_text(f, dx, y0, n, num_ink);
+	if (below) {
+		char fit[24];
+		ui_fit_end(f, line, room, fit, sizeof fit);
+		gfx_text(f, lx, y0 + PANELS_TILE_ICON_H + used * f->h, fit, vfg);
+	} else if (value && panels_alt(f, it->value, right - vx, line, sizeof line)) {
+		gfx_text(f, right - gfx_text_width(f, line), y0, line, vfg);
+	}
+	rest = form;
+	for (int k = 0; k < used; k++) {
+		rest = panels_wrap(f, rest, room, line, sizeof line);
+		if (k == used - 1 && *rest) {
+			// What the lines don't hold: the last one shortened at its end, the rest of the label after it
+			char tail[48];
+			sbuf_t b;
+			sb_init(&b, tail, sizeof tail);
+			sb_str(&b, line);
+			sb_chr(&b, ' ');
+			sb_str(&b, rest);
+			ui_fit_end(f, tail, room, line, sizeof line);
+		}
+		gfx_text(f, lx, y0 + PANELS_TILE_ICON_H + k * f->h, line, fg);
+	}
+}
+
+// A label and value pair fits room in font f: one of the label's forms and one of the value's (the longest first) side by
+// side, a half character apart as ui_row_text draws them. With an empty value the label alone
+static bool panels_row_fits(const font_t *f, const char *label, const char *value, int room)
+{
+	char lab[sizeof ((ui_item_t *)0)->label], val[sizeof ((ui_item_t *)0)->value];
+	bool lmore = true;
+	for (int ll = 0; lmore; ll++) {
+		gfx_text_alt(label, ll, lab, sizeof lab, &lmore);
+		int lw = gfx_text_width(f, lab);
+		if (!value[0] && lw <= room)
+			return true;
+		bool vmore = value[0] != 0;
+		for (int vl = 0; vmore; vl++) {
+			gfx_text_alt(value, vl, val, sizeof val, &vmore);
+			if (val[0] && lw + f->w / 2 + 1 + gfx_text_width(f, val) <= room)
+				return true;
+		}
+	}
+	return false;
+}
+
+// A full layout row whose label and value don't fit even the small font: a value of up to four characters (On, 30 s)
+// whole and the label shortened; a longer one (a codeplug name) shortened at its end, keeping four characters, after the
+// label whole in the longest of its forms that leaves it that: the name keeps its start, and the row says what it is.
+// The label in f, the value in vf (Large text)
+static void __attribute__((noinline)) panels_row_cut(const font_t *f, const font_t *vf, int x, int ty, int vy, int right,
+	const char *label, const char *value, color_t fg, color_t vfg)
+{
+	char lab[sizeof ((ui_item_t *)0)->label], val[sizeof ((ui_item_t *)0)->value], fit[sizeof val];
+	bool more = true;
+	val[0] = 0;
+	for (int level = 0; value[0] && more; level++)
+		gfx_text_alt(value, level, val, sizeof val, &more);
+	int gap = f->w / 2 + 1, vw = gfx_text_width(vf, val), lw = 0;
+	int keep = val[0] ? gap + (vw <= 4 * vf->w ? vw : 4 * vf->w + vf->w) : 0;	// four characters and the ellipsis
+	more = true;
+	for (int level = 0; more; level++) {
+		gfx_text_alt(label, level, lab, sizeof lab, &more);
+		lw = gfx_text_width(f, lab);
+		if (x + lw + keep <= right)
+			break;
+	}
+	if (x + lw + keep > right) {
+		ui_fit_end(f, lab, right - x - keep, fit, sizeof fit);
+		str_copy(lab, sizeof lab, fit);
+		lw = gfx_text_width(f, lab);
+	}
+	gfx_text(f, x, ty, lab, fg);
+	if (val[0]) {
+		ui_fit_end(vf, val, right - x - lw - gap, fit, sizeof fit);
+		gfx_text(vf, right - gfx_text_width(vf, fit), vy, fit, vfg);
+	}
+}
+
+// A full layout row: its digit, label and value in 12x24 where they fit (each in the longest of its forms that does),
+// else in the small font (9x18 where the build has it), else the label whole and the value shortened (panels_row_cut).
+// Large text: the label in 16x32 where it fits beside the value, else 12x24, the value in 12x24 on the label's
+// baseline. A message's preview (UI_ITEM_PREVIEW) is shortened at its end; an open value editor takes the row's font
+static void panels_row_full(const ui_cell_t *c, const ui_item_t *it, color_t fg, color_t vfg)
+{
+	const panels_metrics_t *m = panels_m();
+	const font_t *vf = &font_aa_12x24, *f = vf;
+	int x = c->x + m->text_x, right = c->x + c->w - 5;
+	int numw = it->num ? 2 * vf->w : 0;
+	bool edit = c->focus && (it->flags & UI_ITEM_EDIT);
+	const char *value = edit ? "" : it->value;
+	int vw_edit = edit ? gfx_text_width(vf, it->value) + 2 * vf->w : 0;
+	if (panels_large) {
+		f = panels_row_fits(vf, it->label, value, right - x - numw - vw_edit) &&
+			panels_row_fits(FONT_AA_LARGEST, it->label, "", right - x - numw - vw_edit -
+			(value[0] ? gfx_text_width(vf, value) + vf->w : 0)) ? FONT_AA_LARGEST : vf;
+	} else if (!panels_row_fits(vf, it->label, value, right - x - numw - vw_edit)) {
+		f = vf = ui_layout.small;
+	}
+	int ty = c->y + (c->h - f->h) / 2, vy = ty + f->ascent - vf->ascent;
+	if (it->num) {
+		char n[3] = { it->num, ' ', 0 };
+		x = gfx_text(f, x, ty, n, c->focus ? fg : ui_col.dim);
+	}
+	if (edit) {
+		ui_row_edit(vf, x, vy, right, it->label, it->value, fg, panels_accent, false);
+		return;
+	}
+	if (f == vf && (panels_row_fits(f, it->label, value, right - x) || (it->flags & UI_ITEM_PREVIEW))) {
+		ui_row_text(f, x, ty, right, it->label, value, fg, vfg, (it->flags & UI_ITEM_PREVIEW) != 0);
+		return;
+	}
+	panels_row_cut(f, vf, x, ty, vy, right, it->label, value, fg, vfg);
 }
 
 // The compact layout's focused row whose label (its shortest form) doesn't fit beside its value: the value in its
@@ -2386,7 +2936,8 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 	if (changed)
 		vfg = panels_neg;
 	// The 3x3 main menu's tiles 2 px apart (39 px high on 310 x 240), room for an icon over a line of text
-	int gap = l->kind == UI_LIST_HUB ? 1 : panels_m()->row_gap;
+	// The full layout's narrow rows 1 px apart: room for a row's 12x24 text in its panel
+	int gap = l->kind == UI_LIST_HUB || g->pitch == PANELS_ROW_PITCH_NARROW ? 1 : panels_m()->row_gap;
 	if (!(flags & UI_ITEM_INFO) || focus)
 		panels_cell_panel(c->x, c->y + gap, c->w, c->h - 2 * gap, focus, (flags & UI_ITEM_EDIT) != 0);
 	if (focus) {
@@ -2394,10 +2945,17 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 		vfg = changed ? panels_neg : ui_col.focus_fg;
 	}
 	if (g->cols > 1) {
-		panels_tile_text(l, c, it, fg, vfg, focus ? fg : ui_col.dim);
+		if (panels_small())
+			panels_tile_text(l, c, it, focus ? fg : ui_col.dim);
+		else
+			panels_tile_full(l, c, it, fg, vfg, focus ? fg : ui_col.dim);
 		return;
 	}
-	// One column: a plain list (panels_list_geom gives the Menu and Settings, the lists with icons, grids)
+	if (!panels_small()) {
+		panels_row_full(c, it, fg, vfg);
+		return;
+	}
+	// The compact layout's row (panels_list_geom gives the Menu and Settings, the lists with icons, grids)
 	int x = c->x + panels_m()->text_x;
 	int right = c->x + c->w - 5;
 	const font_t *f = g->font;
@@ -2407,17 +2965,17 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 		x = gfx_text(f, x, ty, n, focus ? fg : ui_col.dim);
 	}
 	if (focus && (flags & UI_ITEM_EDIT)) {
-		ui_row_edit(f, x, ty, right, it->label, value, fg, panels_accent, panels_small());
+		ui_row_edit(f, x, ty, right, it->label, value, fg, panels_accent, true);
 		return;
 	}
 	char fit[sizeof it->value];
-	if (panels_small() && value[0])
+	if (value[0])
 		value = panels_value_fit(f, it->label, value, right - x, fit, sizeof fit);
-	if (focus && panels_small() && panels_row_slide(l, c, f, x, ty, right, it->label, value, fg, vfg))
+	if (focus && panels_row_slide(l, c, f, x, ty, right, it->label, value, fg, vfg))
 		return;
-	// A label too long for the compact layout's row is shortened at its end, as a preview's (a label with shorter
-	// forms takes the longest that fits first)
-	ui_row_text(f, x, ty, right, it->label, value, fg, vfg, (flags & UI_ITEM_PREVIEW) || panels_small());
+	// A label too long for the row is shortened at its end, as a preview's (a label with shorter forms takes the
+	// longest that fits first)
+	ui_row_text(f, x, ty, right, it->label, value, fg, vfg, true);
 }
 
 // The scroll position in the title's row, "n/N" for the focused entry, where the list has more entries than its screen
@@ -2425,7 +2983,8 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 static void panels_scroll(const ui_list_t *l, const ui_list_geom_t *g, uint16_t top, uint16_t count, bool over)
 {
 	(void)top;
-	if (over || count <= g->rows * g->cols || !panels_titled(l))
+	// The full layout's grids have no title row: their bar has their page (panels_bar_full)
+	if (over || count <= g->rows * g->cols || !panels_titled(l) || (!panels_small() && l->kind != UI_LIST_PLAIN))
 		return;
 	char badge[16];
 	const font_t *f = &font_aa_8x16;
@@ -2438,9 +2997,8 @@ static void panels_scroll(const ui_list_t *l, const ui_list_geom_t *g, uint16_t 
 // A Quick tile's name: the theme's whole word where Quick's own name is a short one, else the tile's name, each in
 // the longest of its text alternates that fits room (the others are a narrow tile's shorter words); before the tile's
 // abbreviations, the theme's shorter form where it has one (DMR monitor, TG/Contact)
-static const char *panels_quick_word(uint8_t kind, const char *name, int room, char *out, size_t cap)
+static const char *panels_quick_word(const font_t *f, uint8_t kind, const char *name, int room, char *out, size_t cap)
 {
-	const font_t *f = &font_aa_8x16;
 	const char *word = NULL, *shorter = NULL;
 	switch (kind) {
 	case QT_BRIGHTNESS:
@@ -2506,16 +3064,24 @@ static void panels_quick(const radio_view_t *v, const ui_state_t *s)
 	gfx_clear(ui_col.bg);
 	panels_list_colors();
 	panels_draw_status(v, v->state, s, ui_col.bg, false);
-	int top = panels_title(small ? NULL : TR(QUICK_TITLE, "Quick"), small ? NULL : v->vfo ? "VFO" : v->ch.name, 0,
-			       true);
+	// The compact layout's title row names the focused tile; the full layout's tiles take the title row's room, and
+	// its bar has the title
+	int top = small ? panels_title(NULL, NULL, 0, true) : ui_layout.strip_h;
 	// Quick always has its bottom row, as the reference theme's
-	int bottom = (small && !s->hints ? panels_footer_top() : panels_hint_top()) - 2;
-	const panels_grid_t grid = panels_grid();
-	const int x0 = grid.x0, gap = grid.gap;
-	int tw = (gfx_width() - 2 * x0 - 2 * gap) / 3, th = (bottom - top) / 3;
-	int room = tw - 10;
+	int bottom = (!small || !s->hints ? panels_footer_top() : panels_hint_top()) - 2;
+	panels_grid_t grid = panels_grid();
+	int cols = 3;
+	if (!small) {
+		// Three columns where a tile holds PANELS_QUICK_CHARS of its name's small font, else two (a narrow screen)
+		grid.x0 = 2;
+		grid.gap = 3;
+		if ((gfx_width() - 2 * grid.x0 - 2 * grid.gap) / 3 - 10 < PANELS_QUICK_CHARS * ui_layout.small->w)
+			cols = 2;
+	}
+	const int x0 = grid.x0, gap = grid.gap, rows = (UI_QUICK_TILES + cols - 1) / cols;
+	int tw = (gfx_width() - 2 * x0 - (cols - 1) * gap) / cols, th = (bottom - top) / rows;
 	for (int i = 0; i < UI_QUICK_TILES; i++) {
-		int x = x0 + (i % 3) * (tw + gap), y = top + (i / 3) * th;
+		int x = x0 + (i % cols) * (tw + gap), y = top + (i / cols) * th;
 		bool ok = ui_quick_tile(i, v, s, label, sizeof label, value, sizeof value);
 		uint8_t kind = ui_quick_kind(i, v);
 		bool focus = i == s->quick_focus, edit = focus && s->quick_edit;
@@ -2551,7 +3117,7 @@ static void panels_quick(const radio_view_t *v, const ui_state_t *s)
 			bool whole = gfx_text_width(f, value) <= right - vx;
 			if (focus) {
 				int title_w = gfx_width() - 2 * m->margin;
-				const char *name = panels_quick_word(kind, label + 1, title_w, word, sizeof word);
+				const char *name = panels_quick_word(f, kind, label + 1, title_w, word, sizeof word);
 				gfx_text_fit(f, name, title_w, fit, sizeof fit);
 				int nx = gfx_text(f, m->margin, ui_layout.strip_h + m->title_pad, fit, ui_col.fg) + 2 * f->w;
 				if (!whole && nx + gfx_text_width(f, value) <= m->margin + title_w)
@@ -2565,26 +3131,37 @@ static void panels_quick(const radio_view_t *v, const ui_state_t *s)
 			gfx_text(f, cx < vx ? vx : cx + fw > right ? right - fw : cx, y + (th - f->h) / 2, fit, vc);
 			continue;
 		}
-		// A value too long for its place beside the digit goes on a third line, from the name's left edge, in a tile
-		// high enough for three lines (3 px clear of its top and bottom)
-		bool below = gfx_text_width(f, value) > right - vx && th - 2 * m->row_gap >= 3 * f->h + 6;
-		int y1 = y + th / 2 - f->h - (below ? f->h / 2 : 0), y2 = y1 + f->h;
-		const char *name = panels_quick_word(kind, label + 1, room, word, sizeof word);
-		gfx_text_fit(f, name, room, fit, sizeof fit);
-		gfx_text(f, x + 7, y1, fit, focus ? fg : ui_col.dim);
-		gfx_text(f, x + 7, y2, key, focus ? fg : ui_col.dim);
-		if (below) {
-			gfx_text_fit(f, value, right - (x + 7), fit, sizeof fit);
-			gfx_text(f, x + 7, y2 + f->h, fit, vc);
-			continue;
+		// The full layout's tile, as the original look's: its name in the small font (9x18 where the build has it),
+		// then its digit and its value in 12x24, the value in the small font where 12x24 doesn't hold it, else
+		// shortened at its end
+		const font_t *nf = ui_layout.small, *vf = &font_aa_12x24;
+		int nx = x + PANELS_ACCENT_W + 3;
+		right = x + tw - 3;
+		const char *name = panels_quick_word(nf, kind, label + 1, right - nx, word, sizeof word);
+		ui_fit_end(nf, name, right - nx, fit, sizeof fit);
+		int y1 = y + (th - nf->h - vf->h) / 2, y2 = y1 + nf->h;
+		gfx_text(nf, nx, y1, fit, focus ? fg : ui_col.dim);
+		vx = typed ? nx : gfx_text(nf, nx, y2 + vf->ascent - nf->ascent, key, focus ? fg : ui_col.dim) + nf->w;
+		if (typed) {
+			// The typed TX frequency in the digit's place too, with its places where they fit the tile, else the
+			// digits alone
+			panels_quick_entry(s, true, value, sizeof value);
+			if (gfx_text_width(nf, value) > right - vx)
+				panels_quick_entry(s, false, value, sizeof value);
 		}
-		gfx_text_fit(f, value, right - vx, fit, sizeof fit);
-		int fw = gfx_text_width(f, fit), cx = x + (tw - fw) / 2;
-		gfx_text(f, cx > vx ? cx : vx, y2, fit, vc);
+		if (gfx_text_width(vf, value) > right - vx)
+			vf = nf;
+		ui_fit_end(vf, value, right - vx, fit, sizeof fit);
+		gfx_text(vf, vx, y2 + (vf == nf ? font_aa_12x24.ascent - nf->ascent : 0), fit, vc);
 	}
 	ui_draw_banner(s);
+	uint16_t keys = !s->quick_edit ? UI_KEYS(UI_KEY_CHANGE, UI_KEY_BACK) :
+		ui_quick_kind(s->quick_focus, v) == QT_SPLIT && s->entry_len > 0 ? UI_KEYS(UI_KEY_SET, UI_KEY_DELETE) :
+		UI_KEYS(UI_KEY_DONE, UI_KEY_BACK);
 	if (s->toast != NULL)
 		ui_draw_hint(s->toast, true);
+	else if (!small)
+		panels_bottom(TR(QUICK_TITLE, "Quick"), PANELS_BAR_TITLE | UI_BAR_KEYS(keys), NULL);	// its title alone
 	else if ((split = ui_quick_split_hint(v, s, label, sizeof label)) != NULL)
 		panels_bottom(split, PANELS_BAR_KEYS | (s->hints ? 0 : UI_BAR_NO_HINTS), NULL);
 	else
@@ -2618,7 +3195,7 @@ static void panels_layout(ui_layout_t *L)
 	}
 	if (L->tiny->h < L->small->h)
 		L->tiny = L->small;
-	ui_layout_regions(L, panels_m()->band_h, panels_hint_top());
+	ui_layout_regions(L, panels_m()->band_h, panels_hint_y());
 	// With Hint row off a compact screen's rows may run to the bar, as its lists do (panels_list_end); the full
 	// layout keeps the row's room either way
 	if (panels_small())

@@ -3672,6 +3672,11 @@ static bool check(const char *kv, char *err, size_t len)
 			}
 		}
 	}
+#if CONFIG_UI_THEME_PANELS
+	// bar=Left|Right|middle: the full panels layout's soft key bar as the frame drew it, its labels and its middle
+	// (groups two spaces apart: "__"), each empty where it has none
+	else if (strcmp(key, "bar") == 0) snprintf(got, sizeof got, "%s", ui_bar_seen);
+#endif
 	else if (strcmp(key, "hides") == 0) {	// no text on the screen contains the value
 		snprintf(got, sizeof got, "%s", want);
 		for (int i = 0; i < live_n; i++)

@@ -19,13 +19,14 @@ AMATEUR = "ok 8 1 row:Display_profile ok long:back "
 NIGHT = "ok 8 1 row:Day/Night ok long:back "
 GPS_CLOCK = "ok 8 1 row:GPS_clock ok "
 # The panels theme's layout on the 310 x 240 drawable area: the status strip, a list's title row, one row height (five
-# rows above the hint row), a grid's tile (two lines of the 8x16 font; three rows of them above the hint row), the hint
-# row's top and the soft key bar's
+# rows above the bar, 12x24 where a row's text fits it), a grid's tile (its icon over two lines of 9x18; three rows of
+# them from the strip down, in the room of the title row and the hint row the full layout has no more), where a
+# screen's content ends above the bar (HINT_Y: the full layout has no hint row) and the soft key bar's top
 STRIP_H = 29
 ROWS_Y = 59
-ROW_H = 26
-TILE_H = 41
-HINT_Y = 186
+ROW_H = 28
+TILE_H = 57
+HINT_Y = 202
 BAR_Y = 204
 # The panels theme's Day ink, its palette's fg RGB(23, 40, 53), as the display shows it (RGB565)
 DAY_INK = bytes((16, 40, 49))
@@ -69,10 +70,11 @@ def pixel(frame, x, y):
     return tuple(frame[y][x * 3:x * 3 + 3])
 
 
-def panel_runs(frame, x):
-    """The rows of each tile panel crossing column x, between the title and the hint row: (top, bottom) inclusive."""
-    paper, runs, top = pixel(frame, 0, ROWS_Y), [], None
-    for y in range(ROWS_Y, HINT_Y):
+def panel_runs(frame, x, start=ROWS_Y):
+    """The rows of each panel crossing column x, from start (a list's: below the title; a grid's: STRIP_H) to where the
+    content ends above the bar: (top, bottom) inclusive."""
+    paper, runs, top = pixel(frame, 0, start), [], None
+    for y in range(start, HINT_Y):
         inside = pixel(frame, x, y) != paper
         if inside and top is None:
             top = y
@@ -97,7 +99,7 @@ class PrototypeTest(unittest.TestCase):
         self.run_script("expect:shows=Back expect:hides=*_Quick " +
                         settings + "ok down down ok " + home + "expect:shows=Quick expect:hides=*_Quick "
                         "expect:shows=Menu expect:hides=OK_Menu expect:layout=0 "
-                        "ok expect:shows=OK expect:shows=Back")
+                        "ok expect:bar=Open|Back|Menu")
         self.run_script(settings + "ok down down down down ok " + home +
                         "expect:shows=Power_level expect:layout=0 long:dualkey wait:2000 "
                         "expect:dual=1 expect:shows=Power_level expect:layout=0 "
@@ -346,12 +348,15 @@ class PrototypeTest(unittest.TestCase):
 
     def test_emergency_instructions_have_body_text_contrast(self):
         # The emergency screen's "OK acknowledge  Back hide" is at least as readable as panels' body text (fg on bg:
-        # 12.3:1 Day, 15.6:1 Night); it was the hint row's dim ink over the red, about 1.5:1
-        for geometry in (GEOMETRY, "240x320i10x5", "160x128iL2T1-panels"):
+        # 12.3:1 Day, 15.6:1 Night) where the compact layout's hint row has it over the red (it was the hint row's dim
+        # ink, about 1.5:1); the full layout's bar names the two keys' actions, a shorter word where 220 px needs one
+        for geometry, bar in ((GEOMETRY, "Acknowledge|Hide|"), ("240x320i10x5", "Confirm|Hide|"),
+                              ("160x128iL2T1-panels", None)):
             for palette, ratio in (("", "12.3"), (NIGHT, "15.6")):
                 with self.subTest(geometry=geometry, night=bool(palette)):
-                    self.run_script(palette + "emergency:9991234 expect:shows=OK_acknowledge "
-                                    "expect:contrast=OK_acknowledge>=" + ratio + " expect:layout=0", geometry)
+                    self.run_script(palette + "emergency:9991234 " + (f"expect:bar={bar} " if bar else
+                                    "expect:shows=OK_acknowledge expect:contrast=OK_acknowledge>=" + ratio + " ") +
+                                    "expect:layout=0", geometry)
 
     def test_operational_home_has_home_bar(self):
         # A single-frequency repeater or trunked channel's Home (the original look's body) has panels Home's bar: Menu
@@ -596,13 +601,14 @@ class PrototypeTest(unittest.TestCase):
                 for n in range(28):
                     with self.subTest(geometry=geometry, state=state, reason=n):
                         self.run_script(state + "pttrefuse:%d pttdown expect:midcuts=0" % n, geometry)
-        self.run_script("sfrrpt pttdown expect:shows=Pick_a_user_channel_to_talk expect:layout=0", "240x320i10x5")
+        self.run_script("sfrrpt pttdown expect:shows=Pick_a_user_channel expect:shows=to_talk expect:layout=0",
+                        "240x320i10x5")
 
-    def test_full_layout_hint_footer_wraps_to_two_lines(self):
-        # On panels' full layouts a hint that one 8x16 line doesn't hold, even across the screen, takes two lines,
-        # broken at a space or after a '>', and Home's pane ends above both (decided Nov 28): the menu path of a
-        # radio whose hardware isn't set (Italian "Menu>Programmazione>Hardware") shows whole on 220 x 310, and on
-        # one line on 310 x 240 (the English one on both). Five languages
+    def test_home_note_at_the_pane_foot(self):
+        # On panels' full layouts Home's notes (why PTT is refused and the fix, a hardware option's menu path, no codec)
+        # are a line at the foot of Home's pane, in the original look's hint font, never smaller; one line doesn't hold it
+        # takes two, broken at a space or after a '>' (Italian "Menu>Programmazione>Hardware" on 220 x 310); the bar keeps
+        # its two labels. Five languages
         sims = (("en", SIM, "Hardware"), ("es", SIM, "Hardware"), ("it", SIM.with_name("uiSimIt"), "Hardware"),
                 ("fr", SIM.with_name("uiSimFr"), "riel"), ("zh", SIM_ZH, "Hardware"))
         for lang, binary, end in sims:
@@ -610,22 +616,19 @@ class PrototypeTest(unittest.TestCase):
                 with self.subTest(lang=lang, geometry=geometry):
                     self.run_sim(binary, lang, geometry, "pttrefuse:18 pttdown expect:layout=0 expect:midcuts=0 "
                                  "expect:cuts=0 expect:shows=" + end)
-        # Both lines on the screen's ground, below Home's pane (no pane edge through the first)
+        # Both lines on the pane's ground, above the bar
         self.run_sim(SIM.with_name("uiSimIt"), "it", "240x320i10x5", "pttrefuse:18 pttdown "
                      "expect:shows=Menu>Programmazione> expect:shows=Hardware "
                      "expect:hides=Menu>Programmazione>Hardware expect:onepaper=Menu>Programmazione> "
-                     "expect:onepaper=Hardware")
-        self.run_sim(SIM.with_name("uiSimIt"), "it", "240x320i10x5", "sfrrpt pttdown expect:shows=Scegli_un_canale "
-                     "expect:shows=parlare expect:onepaper=Scegli_un_canale expect:onepaper=parlare expect:layout=0")
+                     "expect:onepaper=Hardware expect:bar=Menu|Indietro|")
         self.run_sim(SIM.with_name("uiSimIt"), "it", GEOMETRY, "pttrefuse:18 pttdown "
                      "expect:shows=Menu>Programmazione>Hardware")
+        self.run_script("pttrefuse:18 pttdown expect:shows=Menu>Programming>Hardware expect:bar=Menu|Back|")
+        self.run_script("pttrefuse:18 pttdown expect:shows=Menu>Programming> expect:shows=Hardware "
+                        "expect:bar=Menu|Back|", "240x320i10x5")
         for geometry in ("240x320i10x5", GEOMETRY):
-            self.run_script("pttrefuse:18 pttdown expect:shows=Menu>Programming>Hardware", geometry)
-        # From one left edge, the wider line's ("Scegli un canale utente per" across the screen, "parlare" under it)
-        self.run_sim(SIM.with_name("uiSimIt"), "it", "240x320i10x5", "sfrrpt pttdown "
-                     "expect:sameleft=Scegli_un_canale|parlare")
-        # At the full layout's least height (220 x 200..202) the body makes room for both lines: its zone line goes,
-        # as on any short display, so the reason above them doesn't overlap the first
+            self.run_script("nocodec expect:shows=No_codec:_voice_off expect:bar=Menu|Back| expect:layout=0", geometry)
+        # At the full layout's least height (220 x 200..202) the body makes room for the note
         panels = "ok 8 1 row:Theme ok long:back "
         for height in (200, 201, 202):
             geometry = "220x%d" % height
@@ -656,7 +659,8 @@ class PrototypeTest(unittest.TestCase):
         for geometry in ("160x128-panels", "160x128iL2T1-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5",
                          "160x128"):
             with self.subTest(geometry=geometry):
-                self.run_script("ok 8 1 row:Theme expect:shows=OK_change ok expect:screen=group expect:focus=Theme "
+                change = "expect:bar=Change|Back|" if geometry in (GEOMETRY, "240x320i10x5") else "expect:shows=OK_change"
+                self.run_script("ok 8 1 row:Theme " + change + " ok expect:screen=group expect:focus=Theme "
                                 "ok expect:screen=group expect:focus=Theme ok expect:focus=Theme", geometry)
 
     def test_compact_confirmations_show_their_whole_text_first(self):
@@ -1370,14 +1374,15 @@ class PrototypeTest(unittest.TestCase):
         def inked(frame, top, bottom, left, width=24):
             return any(max(frame[y][x * 3:x * 3 + 3]) < 70 for y in range(top, bottom) for x in range(left, left + width))
 
-        # Two equal columns of tiles, three a column, the icon at the tile's left (its 24 px canvas from 4 px in)
+        # Two equal columns of tiles, three a column from the strip down (the title in the bar), the icon at the tile's
+        # left (its 24 px canvas from 4 px in)
         left_icon, right_icon = 7 + 4, 7 + 144 + 8 + 4
         for k in range(1, 3):
-            y = ROWS_Y + TILE_H * k
+            y = STRIP_H + TILE_H * k
             self.assertTrue(inked(first, y, y + TILE_H, left_icon))
             self.assertTrue(inked(first, y, y + TILE_H, right_icon))
         # Shortcut 3 (Audio, one line) belongs in its tile's vertical center, its digit right of the icon
-        row3 = ROWS_Y + 2 * TILE_H
+        row3 = STRIP_H + 2 * TILE_H
         digit_rows = [y for y in range(row3, row3 + TILE_H) for x in range(37, 45)
                       if max(first[y][x * 3:x * 3 + 3]) < 150]
         self.assertLess(abs(sum(digit_rows) / len(digit_rows) - (row3 + TILE_H / 2)), 4)
@@ -1389,20 +1394,21 @@ class PrototypeTest(unittest.TestCase):
                     key_sides[x >= right_icon + 10].add(y)
         self.assertGreater(len(key_sides[0]), len(key_sides[1]))
         # Display's rows have no icons
-        self.assertFalse(inked(display, ROWS_Y, HINT_Y, 12, 6))
+        self.assertFalse(inked(display, ROWS_Y, HINT_Y, 12, 4))
         # Two pages of six: groups 1-9, Radio info (no digit) and Find (0), in shortcut order down the left column,
-        # then the right; the position n/N in the title, the digits and Find in the hint row, OK and Back on the bar.
-        # Programming is Menu 9, not a group
-        self.run_script("ok 8 expect:shows=1/11 expect:shows=OK expect:shows=Back expect:shows=1-9_open "
+        # then the right; the title and the page in the bar between Open and Back, no hint. Programming is Menu 9, not
+        # a group
+        self.run_script("ok 8 expect:bar=Open|Back|Settings_1/2 expect:hides=1-9_open "
                         "expect:shows=Display expect:hides=Power expect:layout=0 "
                         "down down down down down expect:focus=Privacy "
-                        "down expect:focus=Security_&_keypad_lock expect:shows=Power expect:shows=Radio_info "
+                        "down expect:focus=Security_&_keypad_lock expect:bar=Open|Back|Settings_2/2 "
+                        "expect:shows=Power expect:shows=Radio_info "
                         "expect:shows=Find expect:hides=Programming "
                         "expect:layout=0 up up up up up up up expect:focus=Find up expect:focus=Radio_info "
                         "expect:layout=0 down down expect:focus=Display "
                         "7 expect:screen=group expect:shows=Security_&_keypad_lock "
                         "back expect:focus=Security_&_keypad_lock")
-        # Security & keypad lock: whole in its tile (two lines of the 8x16 font) and as its group's title
+        # Security & keypad lock: whole in its tile (two lines of 9x18) and as its group's title
         self.run_script("ok 8 7 expect:shows=Security_&_keypad_lock expect:layout=0")
         self.run_script("ok 8 up up expect:shows=Security_& expect:shows=keypad_lock expect:layout=0")
 
@@ -1421,21 +1427,22 @@ class PrototypeTest(unittest.TestCase):
         self.assertGreater(heading_ink, 75)
 
     def test_profile_menu_has_rounded_tinted_rows_and_icons(self):
-        # The main menu: three columns of tiles in the keypad's order (1 2 3 across), inset 5 px so a third of the
-        # screen holds a label like Connections in the 8x16 font
+        # The main menu: three columns of tiles in the keypad's order (1 2 3 across) from the strip down, inset 2 px,
+        # each column as wide as its widest word in 9x18 needs (Connections, Programming)
         menu = self.render_frame("ok expect:layout=0")
-        top = ROWS_Y + 2  # the first tile's panel
+        top = STRIP_H + 1  # the first tile's panel
         self.assertTrue(any(max(rgb) - min(rgb) > 70 for y in range(top, top + TILE_H - 4)
                             for x in range(12, 26) for rgb in [menu[y][x * 3:x * 3 + 3]]))
         # A tile begins with a curved corner and the unselected fill is distinctly tinted.
-        self.assertEqual(menu[top][5 * 3:6 * 3], menu[top][:3])
-        self.assertNotEqual(menu[top + 6][5 * 3:6 * 3], menu[top + 6][:3])
+        self.assertEqual(menu[top][2 * 3:3 * 3], menu[top][:3])
+        self.assertNotEqual(menu[top + 6][2 * 3:3 * 3], menu[top + 6][:3])
         tint = menu[top + TILE_H + 10][150 * 3:151 * 3]
         self.assertLess(tint[0], 230)
         self.assertNotEqual(tint, menu[top + TILE_H + 10][:3])
         self.run_script("ok expect:count=9 up expect:focus=Programming 8 expect:screen=settings")
         self.run_script("ok expect:shows=Menu expect:shows=Contacts expect:shows=Messages expect:shows=Call_log "
-                        "expect:shows=Zones expect:shows=Scan_&_Roam expect:shows=Location expect:shows=Connections "
+                        "expect:shows=Zones expect:shows=Scan_& expect:shows=Roam expect:shows=Location "
+                        "expect:shows=Connections "
                         "expect:shows=Settings expect:shows=Programming expect:hides=1/9 expect:layout=0")
         # Down follows the numbers: 1 2 3 across the first row
         self.run_script("ok expect:focus=Contacts down expect:focus=Messages down expect:focus=Call_log "
@@ -1444,13 +1451,13 @@ class PrototypeTest(unittest.TestCase):
         # its form that fits; Scan & Roam's tile shows no scan (the strip does) and Zones' no zone name (Home shows the
         # zone)
         self.run_script("msg:9991234,Hello scankey wait:9000 ok "
-                        "expect:shows=Messages expect:shows=1_new expect:shows=Scan_&_Roam expect:hides=Scanning "
+                        "expect:shows=Messages expect:shows=1_new expect:shows=Scan_& expect:hides=Scanning "
                         "expect:layout=0")
         self.run_script("ok expect:hides=Local_repeaters expect:hides=Off expect:layout=0")
         # tile 4: the second row's first, its first line right of the digit
         zones = self.render_frame("ok expect:layout=0")
         self.assertFalse(any(max(zones[y][x * 3:x * 3 + 3]) < 120
-                             for y in range(ROWS_Y + TILE_H + 4, ROWS_Y + TILE_H + 20)
+                             for y in range(STRIP_H + TILE_H + 8, STRIP_H + TILE_H + 26)
                              for x in range(46, 100)))
         self.run_script("ok 8 1 row:Language ok down ok long:back ok "
                         "expect:shows=Conexiones expect:layout=0")
@@ -1459,17 +1466,17 @@ class PrototypeTest(unittest.TestCase):
                         "expect:screen=zones expect:shows=Local_repeaters")
         settings = self.render_frame("ok up up expect:focus=Settings expect:layout=0")
         # Settings is the third row's second tile
-        gy, gx = ROWS_Y + 2 * TILE_H, 5 + 98 + 3 + 7
+        gy, gx = STRIP_H + 2 * TILE_H, 111 + 3
         gear = {row[x * 3:x * 3 + 3] for row in settings[gy:gy + TILE_H] for x in range(gx, gx + 13)}
         # in the accent (the focused tile), no black outline: it is the theme's ink on any other tile, Day and Night
         self.assertIn(bytes(rgb565((36, 79, 136))), gear)
         self.assertNotIn(bytes(3), gear)
     def test_inbox_hints_follow_the_focused_action(self):
-        # Two labels, one per soft key: OK and Back. The # reply hint (not a soft key) is in the hint row, which follows
-        # the focused row; what OK does in a list (open, compose) is its usual job and isn't repeated there
-        self.run_script("ok 2 expect:shows=OK expect:hides=OK_compose expect:hides=#_reply ok expect:screen=compose")
-        self.run_script("msg:9991234,Hello wait:9000 ok 2 expect:shows=OK expect:shows=Back expect:shows=#_reply down "
-                        "expect:shows=OK expect:hides=OK_compose expect:hides=#_reply expect:layout=0")
+        # Two labels, one per soft key: what OK and Back do. The # reply hint (not a soft key) is in the bar's middle,
+        # which follows the focused row
+        self.run_script("ok 2 expect:bar=Open|Back| expect:hides=OK_compose ok expect:screen=compose")
+        self.run_script("msg:9991234,Hello wait:9000 ok 2 expect:bar=Open|Back|#_reply down "
+                        "expect:bar=Open|Back| expect:hides=OK_compose expect:layout=0")
     def test_profile_menu_sections_use_roomy_headings_and_rows(self):
         sections = (
             ("ok 1", "Contacts", "contacts", 31),
@@ -1539,17 +1546,16 @@ class PrototypeTest(unittest.TestCase):
         self.run_script("4 7 7 row:Answer_GPS_requests ok expect:screen=group expect:focus=Answer_GPS_requests")
 
     def test_menu_pages_and_footer_match_home(self):
-        # The bar names the soft keys (OK, Back); the hint row above it has the rest of the hint
-        self.run_script("ok expect:shows=OK expect:shows=Back expect:shows=1-9_open expect:shows=Settings "
+        # The bar names what OK and Back do; a grid has its title between them, a list the hint's other groups
+        self.run_script("ok expect:bar=Open|Back|Menu expect:hides=1-9_open expect:shows=Settings "
                         "down down down down down down down expect:focus=Settings ok expect:screen=settings "
-                        "expect:shows=OK expect:shows=1-9_open 1 expect:screen=group "
-                        "expect:shows=OK expect:hides=OK_choose row:Backlight ok expect:screen=pick "
-                        "expect:shows=OK expect:hides=OK_pick")
+                        "expect:bar=Open|Back|Settings_1/2 1 expect:screen=group "
+                        "expect:bar=Change|Back| row:Backlight ok expect:screen=pick expect:bar=Select|Back|")
         home = self.render_frame("")
         for screen in ("ok", "ok 8", "ok 8 1", "ok 8 1 row:Backlight ok"):
             frame = self.render_frame(screen + " expect:layout=0")
-            for y in range(198, 240):
-                self.assertEqual(frame[y][450:453] == home[216][450:453], BAR_Y <= y < 236)
+            for y in range(198, 240):	# the bar's pane at x 12, clear of its rounded ends and of its labels
+                self.assertEqual(frame[y][36:39] == home[216][36:39], BAR_Y <= y < 236)
     def test_strip_marks_stay_inside_the_pane(self):
         # The strip's pane covers y 2 to 28 (inside the 29 px strip, 2 px of the screen's color above it). Every mark,
         # the battery's cap included, is inside it with 2 px clear above and below: rows 0-1 are the screen's color
@@ -1584,19 +1590,20 @@ class PrototypeTest(unittest.TestCase):
                         self.assertEqual(stray, [], f"{script!r}: row {y}")
 
     def test_tile_icons_stay_inside_their_tiles_in_the_theme_ink(self):
-        # The Menu (3x3, tiles 39 px high and 2 px apart) and both Settings pages, Day and Night: each tile's first and
-        # last rows are clear across its icon, and its icon (with the digit and the label beside and under it) is in
-        # the theme's ink, the focused tile's in the accent: no tints, no fixed colors (the gear's black outline)
-        menu, settings = ((5, 102), (106, 203), (207, 304)), ((7, 150), (159, 302))
+        # The Menu (3x3, tiles 55 px high and 2 px apart, from the strip down; each column as wide as its widest word
+        # needs) and both Settings pages, Day and Night: each tile's first and last rows are clear across its icon, and
+        # its icon (with the digit and the label beside and under it) is in the theme's ink, the focused tile's in the
+        # accent: no tints, no fixed colors (the gear's black outline)
+        menu, settings = ((2, 107), (111, 198), (202, 307)), ((7, 150), (159, 302))
         for profile, key in (("", ""), (NIGHT, "night")):
             fg, accent = PANELS_INK[key][:2]
             for screen, spans, right in (("ok", menu, 28), ("ok 8", settings, 30),
                                          ("ok 8 down down down down down down", settings, 30)):
                 frame = self.render_frame(profile + screen)
                 if screen == "ok":
-                    self.assertEqual(panel_runs(frame, 10), [(60, 98), (101, 139), (142, 180)])
+                    self.assertEqual(panel_runs(frame, 10, STRIP_H), [(30, 84), (87, 141), (144, 198)])
                 for x0, x1 in spans:
-                    for top, bottom in panel_runs(frame, x0 + 5):
+                    for top, bottom in panel_runs(frame, x0 + 5, STRIP_H):
                         panel = pixel(frame, x1 - 4, top + 2)
                         focus = pixel(frame, x0 + 1, (top + bottom) // 2) == accent
                         where = f"{profile + screen!r}: tile at {x0},{top}"
@@ -1641,9 +1648,9 @@ class PrototypeTest(unittest.TestCase):
                         "expect:shows=AES expect:layout=0")
 
     def test_submenu_rows_align_with_main_menu_edges(self):
-        # The main menu's tiles span x 5 to 304 (three columns that hold Connections in the 8x16 font)
+        # The main menu's tiles span x 2 to 307 (three columns, each as wide as its widest word in 9x18 needs)
         frame = self.render_frame("ok expect:layout=0")
-        for outside, inside in ((4, 5), (305, 304)):
+        for outside, inside in ((1, 2), (308, 307)):
             self.assertTrue(any(row[outside * 3:outside * 3 + 3] != row[inside * 3:inside * 3 + 3]
                                 for row in frame[75:180]))
         # Every list's rows and the Settings grid span x 7 to 302
@@ -1658,26 +1665,23 @@ class PrototypeTest(unittest.TestCase):
                         for row in frame[75:180]))
 
     def test_soft_key_bar_has_two_labels(self):
-        # Exactly two labels, one per soft key, OK and Back, wherever the hint declares them by its structure; the
-        # groups for other keys (#, 0-9, PTT, hold OK) are in the hint row above the bar
-        for script, row in (("ok 1", "#_more"), ("ok 9 ok ok", "Hold_OK_save"), ("ok 4", "#_channels"),
-                            ("ok 9 ok", "0-9_find"), ("msg:9991234,Hello wait:9000 ok 2", "#_reply")):
+        # Exactly two labels, one per soft key: what OK and Back do on the screen, from the keys it declares; the groups
+        # for other keys (#, 0-9, PTT, hold OK) between them, in a smaller font where the labels leave less room
+        for script, bar in (("ok 1", "Talk|Back|0-9_find__#_more"), ("ok 9 ok ok", "Change|Back|Hold_OK_save"),
+                            ("ok 4", "Go|Back|#_channels__0-9_find"), ("ok 9 ok", "Open|Back|#_go__0-9_find"),
+                            ("msg:9991234,Hello wait:9000 ok 2", "Open|Back|#_reply")):
             with self.subTest(screen=script):
-                self.run_script(f"{script} expect:shows=OK expect:shows=Back expect:shows={row} expect:layout=0")
+                self.run_script(f"{script} expect:bar={bar} expect:layout=0")
                 frame = self.render_frame(script)
-                # The bar's labels: white ink at its two ends only, none between them
+                # The bar's labels: white ink at its two ends, the middle's between them
                 ink = [x for x in range(8, 302) if any(min(frame[y][x * 3:x * 3 + 3]) > 220 for y in range(206, 232))]
                 self.assertTrue(ink and min(ink) < 60 and max(ink) > 250)
-                self.assertFalse([x for x in ink if 130 < x < 170])
-        # A hint without an OK group: Back alone on the bar, the PTT and # groups in the hint row
-        self.run_script("call:9991234,3100,g wait:11000 ok 3 expect:shows=Back expect:shows=PTT_talk "
-                        "expect:shows=#_more expect:layout=0")
-        # Quick: OK and Back act there; its hint (0 All settings, hold OK) in the hint row
-        self.run_script("quick expect:shows=OK expect:shows=Back expect:shows=Hold_OK_save "
-                        "expect:shows=All_settings expect:layout=0")
-        # The value editor: OK and Back on the bar, save and cancel in the hint row (not "Back cancel" on the bar)
-        self.run_script("ok 8 1 row:Brightness ok expect:shows=OK expect:shows=Back expect:shows=OK_save "
-                        "expect:shows=Back_cancel expect:layout=0")
+        # Call log: OK talks; the PTT and # groups between the labels
+        self.run_script("call:9991234,3100,g wait:11000 ok 3 expect:bar=Talk|Back|PTT_talk__#_more expect:layout=0")
+        # Quick: its title alone between the labels (the full layout's grids), no hint
+        self.run_script("quick expect:bar=Change|Back|Quick expect:hides=Hold_OK_save expect:layout=0")
+        # The value editor: Save and Cancel
+        self.run_script("ok 8 1 row:Brightness ok expect:bar=Save|Cancel| expect:hides=OK_save expect:layout=0")
 
     def test_banner_over_dual_watch_cuts_no_line(self):
         # A banner over dual watch Home starts in a gap between lines: no line of the panes or the hint row is partly
@@ -1690,12 +1694,12 @@ class PrototypeTest(unittest.TestCase):
 
     def test_dual_watch_lists_the_calls_heard(self):
         # Dual watch Home lists the calls heard under its panes in every panels class, newest first, as many as the
-        # room gives (2 rows at 310 x 240 and 210 x 176, 3 for Commercial at 220 x 310, 1 on 160 px), with the layout
+        # room gives (2 rows at 310 x 240 and 210 x 176, 4 for Commercial at 220 x 310, 1 on 160 px), with the layout
         # check on; a call coming in shows the caller in its pane in both profiles, Commercial included
         calls = ("quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g tune:a call:9997777,3100,g "
                  "tune:b call:9990001,91,g tune:a call:9990002,3100,g wait:3000 expect:dual=1 ")
         newest = ("9990002", "9990001", "Q4WAB_Eve", "Q1ABC_Joe")
-        rows = {"320x240iR10": (2, 2), "240x320i10x5": (3, 2), "220x176iR10-panels": (2, 2),
+        rows = {"320x240iR10": (2, 2), "240x320i10x5": (4, 2), "220x176iR10-panels": (2, 2),
                 "160x128-panels": (1, 1), "160x128iL2T1-panels": (1, 1)}
         for geometry, counts in rows.items():
             for profile, n in zip(("", AMATEUR), counts):
@@ -1716,53 +1720,53 @@ class PrototypeTest(unittest.TestCase):
                                     "expect:hides=Receiving_on_A expect:layout=0", geometry)
 
     def test_quick_words_fit_a_third_of_the_screen(self):
-        # Tile 8 is the decided name without the spaces (TG/Contact, 80 px); tile 5 on DMR "DMR monitor" before the
-        # tile's abbreviation (DMon)
-        self.run_script("quick expect:shows=TG/Contact expect:shows=DMR_monitor expect:hides=DMon expect:layout=0")
+        # The names in 9x18, as the original look's: tile 8 is the decided name without the spaces (TG/Contact, 90 px);
+        # tile 5 on DMR "DMR monitor" (99 px) is too wide for a third of the screen and takes the tile's own short
+        # form; Brightness and Color code whole
+        self.run_script("quick expect:shows=TG/Contact expect:shows=DMon expect:shows=Brightness "
+                        "expect:shows=Color_code expect:layout=0")
 
-    def test_list_hint_row_keeps_what_ok_does_where_it_does_more(self):
-        # A list's plain open and choose aren't repeated in the hint row; a key that does more there is kept, the list
-        # saying so by a flag for OK and one for Back (SF_OK_ACTS, SF_BACK_ACTS) or the hint function for its row:
-        # (screen, its script, groups shown, groups hidden)
+    def test_list_bar_says_what_ok_and_back_do(self):
+        # A list's bar names what OK and Back do there, from the screen's keys or its row's (a settings row: Change,
+        # whether it switches or opens a list; a page: Open); the other keys' groups between them:
+        # (screen, its script, the bar)
         cases = (
-            ("compose", "ok 2 ok", ["OK_send"], []),
-            ("zones", "ok 4", ["OK_go"], []),
-            ("contacts", "ok 1", ["OK_talk"], []),
-            ("picker", "quick 8", ["OK_use"], []),
-            ("chzones", "ok 9 ok ok up up up up ok", ["OK_in/out"], []),
-            ("channel", "ok 9 ok ok", ["OK_change", "OK_save"], []),
-            ("contactedit", "ok 1 ok", ["OK_change", "OK_save"], []),
-            ("discard", "ok 9 ok ok down down down down down down down down ok back", ["Back_keep_editing"],
-             ["OK_choose"]),
-            ("dual_pick", "quick 7 ctx 3", ["OK_watch"], []),
-            ("fixed-pos", "ok 6 4 row:Fixed_position ok", ["OK_change"], []),
-            ("zone_share_to", "ok 4 ctx down down ctx 5", ["OK_send"], []),
-            ("dmr-id", "ok 9 row:DMR_ID_and_name ok", ["OK_edit/save"], []),
-            ("hwopt", "hwopt ok 9 row:Hardware ok", ["OK_next"], []),
-            ("group", "ok 8 1 row:GPS_clock", ["OK_change"], []),
-            # plain: open, choose, details (an open); the other keys' groups stay
-            ("channels", "ok 9 ok", ["#_go"], ["OK_details"]),
-            ("group", "ok 9", [], ["OK_open"]),
-            ("group", "ok 8 1", [], ["OK_choose"]),
-            ("messages", "msg:9991234,Hello wait:9000 ok 2", ["#_reply"], ["OK_open"]),
+            ("compose", "ok 2 ok", "Send|Back|"),
+            ("zones", "ok 4", "Go|Back|#_channels__0-9_find"),
+            ("contacts", "ok 1", "Talk|Back|0-9_find__#_more"),
+            ("picker", "quick 8", "Use|Back|Hold_OK_set"),
+            ("chzones", "ok 9 ok ok up up up up ok", "Change|Back|"),
+            ("channel", "ok 9 ok ok", "Change|Back|Hold_OK_save"),
+            ("contactedit", "ok 1 ok", "Change|Back|Hold_OK_save"),
+            ("discard", "ok 9 ok ok down down down down down down down down ok back", "Select|Keep_editing|"),
+            ("dual_pick", "quick 7 ctx 3", "Watch|Back|0-9_find"),
+            ("fixed-pos", "ok 6 4 row:Fixed_position ok", "Change|Back|"),
+            ("zone_share_to", "ok 4 ctx down down ctx 5", "Send|Back|0-9_find_or_ID"),
+            ("dmr-id", "ok 9 row:DMR_ID_and_name ok", "Edit|Back|0-9_type"),
+            ("hwopt", "hwopt ok 9 row:Hardware ok", "Next|Back|Hold_OK_store"),
+            ("group", "ok 8 1 row:GPS_clock", "Change|Back|"),
+            ("channels", "ok 9 ok", "Open|Back|#_go__0-9_find"),
+            ("group", "ok 9", "Open|Back|"),
+            ("group", "ok 8 1", "Change|Back|"),
+            ("pick", "ok 8 1 row:Backlight ok", "Select|Back|"),
+            ("messages", "msg:9991234,Hello wait:9000 ok 2", "Open|Back|#_reply"),
         )
-        for screen, script, shown, hidden in cases:
+        for screen, script, bar in cases:
             with self.subTest(screen=screen, script=script):
                 # (a screen name with "_" can't be checked: the simulator reads "_" in an expected value as a space)
                 check = "" if "_" in screen else f"expect:screen={screen} "
-                self.run_script(f"{script} {check}expect:shows=OK expect:shows=Back " +
-                                "".join(f"expect:shows={g} " for g in shown) +
-                                "".join(f"expect:hides={g} " for g in hidden) + "expect:layout=0")
+                self.run_script(f"{script} {check}expect:bar={bar} expect:layout=0")
 
     def test_hint_row_off_keeps_the_soft_keys(self):
-        # Hint row off hides only the hint line: the bar and its two labels stay on every screen, and lists keep five
-        # rows
+        # Hint row off hides only the bar's middle: the bar and its two labels stay on every screen, a grid's title
+        # stays, and lists keep five rows
         off = "ok 8 1 row:Hint_row ok long:back "
-        self.run_script(off + "expect:shows=Menu expect:shows=Back expect:layout=0 "
-                        "ok 1 expect:shows=OK expect:shows=Back expect:hides=#_more expect:layout=0")
-        self.run_script(off + "quick expect:shows=OK expect:shows=Back expect:hides=Hold_OK_save expect:layout=0")
+        self.run_script(off + "expect:bar=Menu|Back| expect:layout=0 "
+                        "ok 1 expect:bar=Talk|Back| expect:hides=#_more expect:layout=0")
+        self.run_script(off + "quick expect:bar=Change|Back|Quick expect:layout=0")
+        self.run_script(off + "ok expect:bar=Open|Back|Menu 8 expect:bar=Open|Back|Settings_1/2 expect:layout=0")
         # ... and on the screens drawn through ui_draw_bottom (the GPS pages, text pages, volume, freq trim)
-        self.run_script(off + "ok 6 1 expect:screen=gps expect:shows=Back expect:layout=0")
+        self.run_script(off + "ok 6 1 expect:screen=gps expect:bar=|Back| expect:layout=0")
         frame = self.render_frame(off + "ok 8 1")
         self.assertEqual(row_starts(frame, 16), [ROWS_Y + 2 + ROW_H * k for k in range(5)])
         on = self.render_frame("ok 8 1")
@@ -1771,12 +1775,13 @@ class PrototypeTest(unittest.TestCase):
 
     def test_home_menu_label_wherever_ok_opens_the_menu(self):
         # OK opens the menu on Home in the reply window, while scanning, in dual watch and in digital monitor: the left
-        # label says Menu, whatever the hint names; the state's other groups are in the hint row
-        for script, row in (("call:9991234,91,g ", "#_caller"), ("scankey wait:2000 ", "#_skip"),
-                            ("quick 7 ctx 3 5 ok wait:3000 ", "#_options"), ("mon wait:3000 ", None)):
+        # label says Menu; the right one what Back does there (the right soft key does Back's job by default); the
+        # state's other groups between them where they fit
+        for script, bar in (("call:9991234,91,g ", "Menu|End_reply|#_caller"), ("scankey wait:2000 ", "Menu|Stop_scan|#_skip"),
+                            ("quick 7 ctx 3 5 ok wait:3000 ", "Menu|Stop|#_options"),
+                            ("mon wait:3000 ", "Menu|Monitor_off|")):
             with self.subTest(script=script):
-                self.run_script(script + "expect:shows=Menu expect:shows=Back " +
-                                (f"expect:shows={row} " if row else "") + "expect:layout=0 ok expect:screen=hub")
+                self.run_script(script + f"expect:bar={bar} expect:layout=0 ok expect:screen=hub")
         # Keys locked: the bar has the unlock sentence in large text (as in step 2), Hint row on or off; the sentence is
         # the bar's, so the channel pane reaches the bar as with no hint row
         for off in ("", "ok 8 1 row:Hint_row ok long:back "):
@@ -1880,8 +1885,8 @@ class PrototypeTest(unittest.TestCase):
         # Display profile and Day/Night have two values each: OK switches to the other in place (Nov 29), as GPS clock
         # flips on OK
         self.run_script(
-            "ok 8 1 expect:shows=Display_profile expect:hides=GUI_profile expect:shows=Commercial "
-            "expect:shows=OK_change ok expect:screen=group expect:focus=Display_profile expect:shows=Amateur "
+            "ok 8 1 expect:shows=Profile expect:hides=GUI_profile expect:shows=Commercial "
+            "expect:bar=Change|Back| ok expect:screen=group expect:focus=Display_profile expect:shows=Amateur "
             "down expect:shows=Day ok expect:screen=group expect:focus=Day/Night expect:shows=Night "
             "down expect:focus=GPS_clock ok expect:shows=On reboot "
             "expect:screen=home ok 8 1 expect:shows=Amateur expect:shows=Night down down expect:focus=GPS_clock "
@@ -2049,8 +2054,8 @@ class PrototypeTest(unittest.TestCase):
 
     @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
     def test_chinese_bar_labels_at_their_height_and_unlock_sentence_centered(self):
-        # A bar with Chinese text puts both labels in the 8x16 font, centered on the bar (OK too: its ink is about
-        # 11 px high, in 12x24 or larger more); Home's unlock sentence is centered on the bar
+        # A bar with Chinese text puts both labels at the Chinese text's height (the 8x16 font's cell), centered on the
+        # bar; Home's unlock sentence is centered on the bar
         bar = range(BAR_Y, BAR_Y + 32)
         for script in ("", "ok", "ok 8"):
             frame = self.render_frame(script, SIM_ZH, "zh")
@@ -2081,17 +2086,17 @@ class PrototypeTest(unittest.TestCase):
         self.run_script("aprstx expect:shows=TX_APRS aprsend expect:hides=TX_APRS")
 
     def test_narrow_display_short_forms(self):
-        # The 220 x 310 display (240x320i10x5) in the panels theme, the look it starts in: Connections'
-        # Menu tile takes its short form, which the screen's title doesn't need; the other labels fit whole
+        # The 220 x 310 display (240x320i10x5) in the panels theme, the look it starts in: the Menu in two columns, so
+        # every label is whole in 9x18, Programming and Connections on one line, one page
         narrow, panels = "240x320i10x5", ""	# its radio starts in panels
-        self.run_script(panels + "ok expect:screen=hub expect:shows=Links expect:hides=Connections "
+        self.run_script(panels + "ok expect:screen=hub expect:shows=Connections expect:hides=Links "
                         "expect:shows=Contacts expect:shows=Messages expect:shows=Call_log expect:shows=Location "
-                        "expect:shows=Settings expect:layout=0", narrow)
+                        "expect:shows=Settings expect:shows=Programming expect:shows=Scan_&_Roam "
+                        "expect:bar=Open|Back|Menu expect:cuts=0 expect:layout=0", narrow)
         self.run_script(panels + "ok 7 expect:screen=connections expect:shows=Connections expect:layout=0", narrow)
-        # Quick's tiles keep their short names there; a value too long for its place beside the digit (a CTCSS tone)
-        # takes a third line, whole
-        self.run_script(panels + "quick expect:shows=Slot expect:shows=TG expect:hides=Timeslot expect:layout=0",
-                        narrow)
+        # Quick in two columns: its names in 9x18, whole where a tile holds them; a CTCSS tone whole
+        self.run_script(panels + "quick expect:shows=Timeslot expect:shows=TG/Contact expect:shows=Color_code "
+                        "expect:layout=0", narrow)
         self.run_script(panels + "down quick expect:shows=T100.0 expect:layout=0", narrow)
         # Display profile's row takes its short form beside its value; the full width keeps the long one
         self.run_script(panels + "ok 8 1 expect:shows=Profile expect:hides=Display_p expect:shows=Commercial "

@@ -167,15 +167,155 @@ msgctxt "TOP_STATE_NO_TX"
 msgid "NO TX"
 msgstr "NO TX"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "HINT_BACK"
-msgid "Back"
-msgstr "Atrás"
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_OPEN"
+msgid "Open"
+msgstr "Abrir"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_SELECT"
+msgid "Select"
+msgstr "Elegir"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_CHANGE"
+msgid "Change"
+msgstr "Cambiar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_SAVE"
+msgid "Save"
+msgstr "Guardar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_TALK"
+msgid "Talk"
+msgstr "Hablar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_GO"
+msgid "Go"
+msgstr "Ir"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_SEND"
+msgid "Send"
+msgstr "Enviar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_ADD"
+msgid "Add"
+msgstr "Añadir"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_USE"
+msgid "Use"
+msgstr "Usar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_EDIT"
+msgid "Edit"
+msgstr "Editar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_NEXT"
+msgid "Next"
+msgstr "Siguiente"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_DONE"
+msgid "Done"
+msgstr "Listo"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_SET"
+msgid "Set"
+msgstr "Fijar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_TUNE"
+msgid "Tune"
+msgstr "Sintonizar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_WATCH"
+msgid "Watch"
+msgstr "Escuchar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_TRACK"
+msgid "Track"
+msgstr "Seguir"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_STOP"
+msgid "Stop"
+msgstr "Parar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_ACKNOWLEDGE"
+msgid "{Acknowledge|Confirm}"
+msgstr "{Acusar recibo|Aceptar}"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_KEEP"
+msgid "Keep"
+msgstr "Listo"
 
 #: core/ui/themes/panels/panels.c core/ui/ui_app.c core/ui/ui_find.c
 msgctxt "FIND_CHIP_MENU"
 msgid "Menu"
 msgstr "Menú"
+
+#: core/ui/themes/panels/panels.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "HINT_BACK"
+msgid "Back"
+msgstr "Atrás"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_CANCEL"
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_DELETE"
+msgid "Delete"
+msgstr "Borrar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_KEEP_EDITING"
+msgid "{Keep editing|Resume}"
+msgstr "{Seguir editando|Seguir}"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_HIDE"
+msgid "Hide"
+msgstr "Ocultar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_UNDO"
+msgid "Undo"
+msgstr "Anular"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_END_REPLY"
+msgid "End reply"
+msgstr "Terminar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_STOP_SCAN"
+msgid "Stop scan"
+msgstr "Parar"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_MONITOR_OFF"
+msgid "{Monitor off|Stop}"
+msgstr "{Apagar monitor|Apagar}"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_DEFAULT"
+msgid "Default"
+msgstr "Por defecto"
 
 #: core/ui/themes/panels/panels.c core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "VALUE_ALL_CALL"

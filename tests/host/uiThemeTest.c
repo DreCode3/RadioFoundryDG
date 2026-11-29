@@ -1003,6 +1003,14 @@ void gfx_draw_trace(gfx_trace_kind_t kind, int x, int y, int w, int h, const int
 	ntexts++;
 }
 
+static int text_with(const char *part)
+{
+	for (int i = 0; i < ntexts; i++)
+		if (strstr(texts[i].s, part) != NULL)
+			return i;
+	return -1;
+}
+
 static int find_text(const char *s)
 {
 	for (int i = 0; i < ntexts; i++)
@@ -1025,12 +1033,12 @@ static void menu_item(uint16_t i, ui_item_t *it)
 
 // The scroll position is drawn before the cells (the scroll op's first call), so on a 16-color display its color and its
 // anti-aliased edges take palette entries ahead of the cells' (theme step 2 review, finding 1); the second call draws
-// nothing. In a whole frame it is in the title's row, in its own color
+// nothing. In a whole frame it is in the title's row, in its own color. The full layout's grids have none there: their
+// bar has their page
 static void test_panels_scroll_position(void)
 {
 	uint16_t top = 0;
 	ui_list_t l = list(14, 3, &top);
-	l.kind = UI_LIST_MENU;
 	l.numbered = true;
 	l.item = menu_item;
 	base();
@@ -1058,35 +1066,43 @@ static void test_panels_scroll_position(void)
 		for (int x = texts[b].x; x < texts[b].x + texts[b].w; x++)
 			exact += gfx_get_pixel(x, y) == ui_col.dim;
 	CHECK(exact > 0);
+	// A grid: no position in a title row, its page in the bar
+	l.kind = UI_LIST_MENU;
+	l.keys = UI_KEYS(UI_KEY_OPEN, UI_KEY_BACK);
+	ui_draw_list(&view, &state, &l);
+	CHECK(find_text("4/14") < 0 && find_text("Test 1/3") >= 0 && texts[find_text("Test 1/3")].y >= gfx_height() - 36);
 	// A list that fits on its screen has none
 	l = list(3, 1, &top);
 	ui_draw_list(&view, &state, &l);
 	CHECK(find_text("2/3") < 0);
 }
 
-// The soft key bar: one label over each soft key, OK on the left and Back (or Home's soft key) on the right where the
-// hint declares the key by structure (a group that starts with its name), never a label a translation chose; inside
-// the bar's pane with room at its ends and between them, none shortened. The hint row above it in the 8x16 font: the
-// groups the labels don't say (other keys, sentences, what OK and Back do), whole
+// The full layout's soft key bar: OK's action over the left soft key and Back's over the right one, from the keys the
+// screen declares (UI_BAR_KEYS), never from the hint's words; between them the hint's other groups (not its OK and Back
+// groups), in 12x24 or 9x18, never smaller, the last ones dropped whole where they don't fit; a grid's title there
+// instead. Everything inside the bar's pane, nothing shortened, the left label before the middle before the right one
 static void bar(int line, const char *hint, unsigned flags, const char *soft_key, const char *want_left,
-	const char *want_right, const char *want_row)
+	const char *want_right, const char *want_mid, int label_h)
 {
 	gfx_clear(ui_col.bg);
 	ntexts = 0;
 	nshortened = 0;
 	ui_theme_panels.ops->bottom(hint, flags, soft_key);
 	int l = want_left != NULL ? find_text(want_left) : -1, r = want_right != NULL ? find_text(want_right) : -1;
-	int w = want_row != NULL ? find_text(want_row) : -1;
-	int want = (want_left != NULL) + (want_right != NULL) + (want_row != NULL);
-	int bar_y = ui_layout.hint_y + ui_layout.small->h;	// the bar's pane, below the hint row
+	int w = want_mid != NULL ? find_text(want_mid) : -1;
+	int want = (want_left != NULL) + (want_right != NULL) + (want_mid != NULL);
+	int bar_y = gfx_height() - 36;	// the bar's pane: 4 px above the screen's edge, 32 px high
 	bool ok = ntexts == want && nshortened == 0 && (want_left == NULL || l >= 0) && (want_right == NULL || r >= 0) &&
-		(want_row == NULL || w >= 0);
+		(want_mid == NULL || w >= 0);
 	for (int i = 0; ok && i < ntexts; i++)
-		ok = texts[i].x >= 10 && texts[i].x + texts[i].w <= gfx_width() - 10 && texts[i].h >= 16 &&
-			texts[i].y >= (i == w ? ui_layout.hint_y : bar_y - 2) && texts[i].y + texts[i].h <= gfx_height() &&
-			(i != w || texts[i].y + texts[i].h <= bar_y + 2);
-	if (ok && l >= 0 && r >= 0)
-		ok = texts[l].x + texts[l].w + 8 <= texts[r].x;
+		ok = texts[i].x >= 10 && texts[i].x + texts[i].w <= gfx_width() - 10 && texts[i].h >= ui_layout.small->h &&
+			texts[i].y >= bar_y && texts[i].y + texts[i].h <= gfx_height() - 4;
+	if (ok && l >= 0)
+		ok = texts[l].h == label_h && (r < 0 || texts[r].h == label_h);
+	if (ok && l >= 0 && w >= 0)
+		ok = texts[l].x + texts[l].w + 8 <= texts[w].x;
+	if (ok && w >= 0 && r >= 0)
+		ok = texts[w].x + texts[w].w + 8 <= texts[r].x;
 	if (!ok) {
 		printf("FAIL %s:%d: bar \"%s\": %d texts, %d shortened:", __FILE__, line, hint, ntexts, nshortened);
 		for (int i = 0; i < ntexts; i++)
@@ -1095,68 +1111,56 @@ static void bar(int line, const char *hint, unsigned flags, const char *soft_key
 		fails++;
 	}
 }
-#define BAR(hint, flags, soft_key, left, right, row) bar(__LINE__, hint, flags, soft_key, left, right, row)
+#define BAR(hint, flags, soft_key, left, right, mid, h) bar(__LINE__, hint, flags, soft_key, left, right, mid, h)
+#define K(ok, back) UI_BAR_KEYS(UI_KEYS(UI_KEY_##ok, UI_KEY_##back))
 
 static void test_panels_bar(void)
 {
 	base();
-	// In a list OK opens or picks the row and Back leaves: those groups say nothing more, only the other keys' do
-	BAR("OK open  # reply  Back", UI_BAR_LIST, NULL, "OK", "Back", "# reply");
-	BAR("OK change  Hold OK save  Back", UI_BAR_LIST, NULL, "OK", "Back", "Hold OK save");
-	BAR("0-9 find  OK talk  # more", UI_BAR_LIST, NULL, "OK", "Back", "# more");	// Back leaves every list
-	BAR("OK choose  Back", UI_BAR_LIST, NULL, "OK", "Back", NULL);			// nothing left: the row is empty
-	// ... unless the focused row's value editor is open: OK and Back do its jobs then
-	BAR("OK save  Back cancel", UI_BAR_LIST | UI_BAR_OK_ACTS | UI_BAR_BACK_ACTS, NULL, "OK", "Back",
-	    "OK save  Back cancel");
-	// ... or the list says its OK does more (send, go, add, use): its OK and Back groups stay
-	BAR("OK send  Back", UI_BAR_LIST | UI_BAR_OK_ACTS, NULL, "OK", "Back", "OK send");
-	// ... a key at a time: Back that keeps editing stays, the plain OK choose beside it goes
-	BAR("OK choose  Back keep editing", UI_BAR_LIST | UI_BAR_BACK_ACTS, NULL, "OK", "Back", "Back keep editing");
-	BAR("OK send  Back cancel", UI_BAR_LIST | UI_BAR_OK_ACTS, NULL, "OK", "Back", "OK send");
-	// A row too long for the title's width (280 px) uses the panes' (298 px) from x 6 before it loses a group
-	gfx_clear(ui_col.bg);
-	ntexts = nshortened = 0;
-	ui_theme_panels.ops->bottom("Back delete  # ABC/123/abc  OK finish", 0, NULL);
-	int wide = find_text("Back delete  # ABC/123/abc  OK finish");
-	CHECK(wide >= 0 && nshortened == 0 && texts[wide].x == 6 && texts[wide].w > gfx_width() - 30 &&
-	      texts[wide].x + texts[wide].w <= gfx_width() - 6);
-	// Hint row off: the two labels stay, the row goes
-	BAR("OK open  # reply  Back", UI_BAR_LIST | UI_BAR_NO_HINTS, NULL, "OK", "Back", NULL);
-	BAR("# skip  Back stop scan", UI_BAR_NO_HINTS, "Back", NULL, "Back", NULL);
-	BAR("1-7 open  Back", UI_BAR_LIST | UI_BAR_NUMBERED, NULL, "OK", "Back", NULL);	// (no digits on this radio)
-	BAR("OK save  Back cancel", 0, NULL, "OK", "Back", "OK save  Back cancel");	// the value editor
-	BAR("OK  Back", 0, NULL, "OK", "Back", NULL);				// bare: the labels say it all
-	BAR("OK acknowledge  Back hide", 0, NULL, "OK", "Back", "OK acknowledge  Back hide");
-	BAR("0 All settings  Hold OK save", 0, NULL, NULL, NULL, "Hold OK save");	// hold OK: not a soft key
-	BAR("# caller  Back end reply", 0, "Back", NULL, "Back", "# caller  Back end reply");	// Home's soft key
-	BAR("0-9 freq  * Quick  Up/Dn", 0, "Quick", NULL, "Quick", "* Quick  Up/Dn");
-	BAR("# skip  Back stop scan", 0, "", NULL, NULL, "# skip  Back stop scan");	// a soft key with no function
-	BAR("PTT talk  # more  Back", UI_BAR_LIST, NULL, NULL, "Back", "PTT talk  # more");
-	BAR("Back: channel's talkgroup", 0, NULL, NULL, "Back", "Back: channel's talkgroup");
-	BAR("Keys locked: hold Back to unlock", 0, NULL, NULL, NULL, "Keys locked: hold Back to unlock");
-	BAR("Release PTT to stop", 0, NULL, NULL, NULL, "Release PTT to stop");
-	// The longest form whose row fits
-	BAR(TEXT_ALT_OPEN "# find or ID  OK send now  Back from here to there and back" TEXT_ALT_NEXT
-	    "# or ID  OK send  Back" TEXT_ALT_CLOSE, 0, NULL, "OK", "Back", "# or ID  OK send");
-	// Home: its idle hint's first group is the menu's (OK opens it), Menu on the left; the rest in the hint row
+	// The labels name the actions; the middle has the other keys' groups
+	BAR("OK open  # reply  Back", UI_BAR_LIST | K(OPEN, BACK), NULL, "Open", "Back", "# reply", 32);
+	// ... 12x24 labels where 16x32 would leave the middle no room
+	BAR("OK change  Hold OK save  Back", UI_BAR_LIST | K(CHANGE, BACK), NULL, "Change", "Back", "Hold OK save", 24);
+	BAR("OK choose  Back", UI_BAR_LIST | K(SELECT, BACK), NULL, "Select", "Back", NULL, 32);
+	BAR("OK save  Back cancel", UI_BAR_LIST | K(SAVE, CANCEL), NULL, "Save", "Cancel", NULL, 32);
+	// A pair too long for 16x32 at 12x24 before a shorter word
+	BAR("OK choose  Back keep editing", UI_BAR_LIST | K(SELECT, KEEP_EDITING), NULL, "Select", "Keep editing", NULL,
+	    24);
+	// The same hint with other keys: the labels follow the keys, not the hint's words
+	BAR("OK choose  Back", UI_BAR_LIST | K(SELECT, CANCEL), NULL, "Select", "Cancel", NULL, 32);
+	// The digits' group goes on a radio without them (this one: ui_key_names)
+	BAR("0-9 find  OK talk  # more", UI_BAR_LIST | K(TALK, BACK), NULL, "Talk", "Back", "# more", 32);
+	// The labels step down to 12x24 where that keeps more of the middle (two groups in 9x18), and its last groups go,
+	// whole, where nothing holds them
+	BAR("PTT talk  # more  Hold OK save  * Quick", K(SELECT, BACK), NULL, "Select", "Back", "PTT talk  # more", 24);
+	// Hint row off: the labels stay, the middle goes
+	BAR("OK open  # reply  Back", UI_BAR_LIST | UI_BAR_NO_HINTS | K(OPEN, BACK), NULL, "Open", "Back", NULL, 32);
+	// No key named: the middle alone (Quick's hold, the call screen's sentence)
+	BAR("0 All settings  Hold OK save", 0, NULL, NULL, NULL, "Hold OK save", 32);	// (no digits on this radio)
+	BAR("Release PTT to stop", 0, NULL, NULL, NULL, "Release PTT to stop", 32);
+	// Home: Menu, and Back's action or Home's assigned key's label
+	BAR("# skip  Back stop scan", K(MENU, STOP_SCAN), NULL, "Menu", "Stop scan", "# skip", 32);
+	BAR("# caller  Back end reply", K(MENU, END_REPLY), "Quick", "Menu", "Quick", "# caller", 32);
+	BAR("Back: channel's talkgroup", K(MENU, DEFAULT), NULL, "Menu", "Default", NULL, 32);
+	// A grid's title in the middle, Hint row on or off
+	BAR("Quick", 0x800u | K(CHANGE, BACK), NULL, "Change", "Back", "Quick", 32);
+	BAR("Quick", 0x800u | UI_BAR_NO_HINTS | K(CHANGE, BACK), NULL, "Change", "Back", "Quick", 32);
+	// Home: its idle hint's first group is the menu's (OK opens it); the rest in the bar's middle
 	view.ch.name[0] = 0;
 	state.home_hint = "OK Menu  * Quick";
 	ui_draw_home(&view, &state);
-	CHECK(find_text("Menu") >= 0 && find_text("* Quick") >= 0 && find_text("OK Menu") < 0);
-	state.home_hint = "Menu  # Joe";
-	ui_draw_home(&view, &state);
-	int m = find_text("Menu"), j = find_text("# Joe");
-	CHECK(m >= 0 && j >= 0 && texts[j].y < texts[m].y);
-	// OK opens the menu on Home whatever the hint says (scanning, the reply window, dual watch): Menu on the left; the
-	// state's own groups in the hint row
+	int q = find_text("* Quick");
+	CHECK(find_text("Menu") >= 0 && find_text("Back") >= 0 && q >= 0 && texts[q].y >= gfx_height() - 36 &&
+	      find_text("OK Menu") < 0);
+	// Scanning: Back stops it
 	state.scanning = true;
 	ui_draw_home(&view, &state);
-	CHECK(find_text("Menu") >= 0 && find_text("# skip  Back stop scan") >= 0);
+	CHECK(find_text("Menu") >= 0 && find_text("Stop scan") >= 0 && find_text("# skip") >= 0);
 	state.scanning = false;
-	// Typing a frequency: OK tunes it
+	// Typing a frequency: OK tunes it, Back deletes a digit
 	state.entry = true;
 	ui_draw_home(&view, &state);
-	CHECK(find_text("Menu") < 0 && find_text("OK") >= 0);
+	CHECK(find_text("Menu") < 0 && find_text("Tune") >= 0 && find_text("Delete") >= 0);
 	state.entry = false;
 	// Keys locked: the bar has what unlocks them, in large text, in place of the labels; Hint row off too
 	state.locked = true;
@@ -1167,10 +1171,10 @@ static void test_panels_bar(void)
 		for (int i = 0; i < ntexts; i++)
 			if (strstr(texts[i].s, "unlock") != NULL)
 				k = i;
-		CHECK(k >= 0 && texts[k].h >= 24 && texts[k].y >= ui_layout.hint_y + 16 && find_text("Menu") < 0);
+		CHECK(k >= 0 && texts[k].h >= 24 && texts[k].y >= ui_layout.hint_y && find_text("Menu") < 0);
 	}
 	state.locked = false;
-	// Hint row off: Home's bar keeps its two labels, the hint row goes
+	// Hint row off: Home's bar keeps its two labels, the middle goes
 	state.hints = false;
 	state.home_hint = "OK Menu  * Quick";
 	ui_draw_home(&view, &state);
@@ -1260,8 +1264,8 @@ static void test_panels_min_font(void)
 }
 
 // Quick's TX frequency tile shows the digits typed so far ("146.5" then the places left), not a word for them (the
-// first layout attempt showed "TX"); the hint row has them too. On the narrow screen, where the places don't fit
-// beside the digit, the tile has the typed digits alone
+// first layout attempt showed "TX"). On the narrow screen, where the places don't fit beside the digit, the tile has
+// the typed digits alone. The bar's middle has Quick's title, no hint (the full layout's grids)
 static void test_panels_quick_entry(bool narrow)
 {
 	base();
@@ -1271,13 +1275,13 @@ static void test_panels_quick_entry(bool narrow)
 	state.entry_len = 4;
 	memcpy(state.entry_digits, "1465", 5);
 	ui_draw_quick(&view, &state);
-	int tile = find_text(narrow ? "146.5" : "146.5____"), row = -1;
+	int tile = find_text("146.5____"), row = -1;
 	for (int i = 0; i < ntexts; i++)
 		if (strstr(texts[i].s, "TX 146.5") != NULL)
 			row = i;
 	CHECK(tile >= 0 && texts[tile].y < ui_layout.hint_y && texts[tile].h >= 16);
-	CHECK(!narrow || find_text("146.5____") < 0);
-	CHECK(row >= 0 && texts[row].y >= ui_layout.hint_y);
+	(void)narrow;
+	CHECK(row < 0 && find_text("Quick") >= 0 && find_text("Set") >= 0 && find_text("Delete") >= 0);
 	base();
 }
 
@@ -1342,9 +1346,22 @@ static void hub_tile_item(uint16_t i, ui_item_t *it)
 	}
 }
 
-// The grids' tiles and the rows from the screen's size. On the narrow screen (220 px across): tiles 2 px from the edges
-// and apart, the label of two forms in its short one, a value that doesn't fit beside the digit on a third line under
-// the label, seven list rows. On the wide one: the full margins, the long form, the value beside the digit
+// The Menu's entries as the radio has them: words of up to 11 characters (Connections, Programming)
+static void menu_words_item(uint16_t i, ui_item_t *it)
+{
+	static const char *const labels[] = { "Contacts", "Messages", "Call log", "Zones", "Scan & Roam", "Location",
+		"Connections", "Settings", "Programming" };
+	it->num = (char)('1' + i);
+	it->icon = UI_MENU_ICON_SCAN;
+	strcpy(it->label, labels[i % 9]);
+}
+
+// The full layout's grids from the screen's size, their labels in the small font (9x18), in the room of the title and
+// hint rows. The Menu: each column as wide as its widest word needs, the focused tile's label and the others' 1 px clear
+// of the accent bar, a value beside the digit over the label; three columns where its words fit them (on 310 px), else
+// two (on 220 px), every word whole ("Programming" on one line). Settings: two columns, on the narrow screen the icon and
+// digit above the label, which wraps at spaces on up to two lines, so every group's name is whole. Lists: rows of 28 px,
+// five on the wide screen, or 24 px on the narrow one (most rows in 9x18 there), as many as fit
 static void test_panels_tiles(bool narrow)
 {
 	base();
@@ -1357,38 +1374,43 @@ static void test_panels_tiles(bool narrow)
 	l.name = NULL;
 	nshortened = 0;
 	ui_draw_list(&view, &state, &l);
-	int links = find_text("Links"), conn = find_text("Connections");
-	CHECK(narrow ? links >= 0 && conn < 0 : conn >= 0 && links < 0);
-	int scan = find_text("Scan"), off = find_text("Off"), digit = find_text("2 ");
+	int conn = find_text("Connections");
+	CHECK(conn >= 0 && find_text("Links") < 0 && texts[conn].h == ui_layout.small->h);
+	int scan = find_text("Scan"), off = find_text("Off"), digit = find_text("2");
 	CHECK(scan >= 0 && off >= 0 && digit >= 0 && nshortened == 0);
-	if (scan >= 0 && off >= 0 && digit >= 0) {
-		if (narrow)
-			CHECK(texts[off].x == texts[scan].x && texts[off].y == texts[scan].y + texts[scan].h &&
-			      texts[off].y + texts[off].h <= ui_layout.hint_y);
-		else
-			CHECK(texts[off].y == texts[digit].y && texts[off].y < texts[scan].y);
-	}
+	if (scan >= 0 && off >= 0 && digit >= 0)
+		CHECK(texts[off].y == texts[digit].y && texts[off].y < texts[scan].y);
+	CHECK(find_text("Menu") >= 0 && texts[find_text("Menu")].y >= gfx_height() - 36);	// its title in the bar
 	const ui_theme_ops_t *o = ui_theme_panels.ops;
 	ui_list_geom_t g;
 	int y = o->list_head(NULL, NULL, &l, false);
+	CHECK(y == ui_layout.strip_h);	// no title row
 	o->list_geom(&l, y, ui_layout.hint_y, &g);
-	if (narrow)
-		CHECK(g.x == 2 && g.col_gap == 2 && g.col_w[0] == 70 && g.pitch == 65);
-	else
-		CHECK(g.x == 5 && g.col_gap == 3 && g.col_w[0] == 98);
-	// The focused tile's label starts 1 px clear of the accent bar (4 px), its room kept; the others' where they were
+	CHECK(g.x == 2 && g.col_gap == 3 && g.col_w[0] >= 11 * ui_layout.small->w + 7 && g.font == ui_layout.small);
 	int col1 = g.x + g.col_w[0] + g.col_gap;
 	l.focus = 0;
 	nshortened = 0;
 	ui_draw_list(&view, &state, &l);
-	links = find_text(narrow ? "Links" : "Connections");
+	conn = find_text("Connections");
 	scan = find_text("Scan");
-	CHECK(links >= 0 && scan >= 0 && nshortened == 0);
-	if (links >= 0 && scan >= 0)
-		CHECK(texts[links].x == g.x + (narrow ? 5 : 7) && texts[scan].x == col1 + (narrow ? 3 : 7));
-	// Settings' group tiles: on the narrow screen the icon and digit above the label, which takes the tile's width on
-	// up to two lines, so every group's name is whole (the wide screen keeps the label beside the icon)
-	for (uint16_t f = 0; narrow && f < 9; f += 6) {
+	CHECK(conn >= 0 && scan >= 0 && nshortened == 0);
+	if (conn >= 0 && scan >= 0)
+		CHECK(texts[conn].x == g.x + 5 && texts[scan].x == col1 + 5);
+	// The radio's Menu: 3 x 3 on the wide screen, two columns on the narrow one, every word whole, one page
+	l = list(9, 0, &top);
+	l.kind = UI_LIST_HUB;
+	l.numbered = true;
+	l.item = menu_words_item;
+	l.prefix = "Menu";
+	l.name = NULL;
+	nshortened = 0;
+	ui_draw_list(&view, &state, &l);
+	o->list_geom(&l, o->list_head(NULL, NULL, &l, false), ui_layout.hint_y, &g);
+	CHECK(nshortened == 0 && find_text("Programming") >= 0 && find_text("Connections") >= 0 &&
+	      text_with("Scan &") >= 0 && find_text("Menu") >= 0 && text_with("Menu 1/") < 0);
+	CHECK(g.cols == (narrow ? 2 : 3) && g.rows * g.cols >= 9);
+	// Settings' group tiles
+	for (uint16_t f = 0; f < 9; f += 6) {
 		l = list(9, f, &top);
 		l.kind = UI_LIST_MENU;
 		l.numbered = true;
@@ -1398,22 +1420,21 @@ static void test_panels_tiles(bool narrow)
 		top = f;
 		nshortened = 0;
 		ui_draw_list(&view, &state, &l);
-		CHECK(nshortened == 0);
-		if (f == 0) {
+		CHECK(nshortened == 0 && text_with("Settings ") >= 0 && text_with("/2") >= 0);	// no labels: room for both
+		if (f == 0 && narrow) {
 			int call = find_text("Call"), dig = find_text("4");
 			CHECK(call >= 0 && find_text("settings") >= 0 && find_text("Tones &") >= 0 && find_text("alerts") >= 0 &&
 			      find_text("Receive &") >= 0 && find_text("VFO") >= 0 && dig >= 0);
 			if (call >= 0 && dig >= 0)
 				CHECK(texts[call].y > texts[dig].y && texts[call].x < texts[dig].x);
-		} else {
-			CHECK(find_text("Security &") >= 0 && find_text("keypad lock") >= 0 && find_text("Programming") >= 0);
+		} else if (f == 6) {
+			CHECK(find_text("Security &") >= 0 && find_text("keypad lock") >= 0);
 		}
 	}
-	// Lists: rows of 26 px, seven on the narrow screen in 8x16 (its rows hold too few characters of the small font),
-	// five on the wide one in the small font
+	// Lists
 	l = list(30, 0, &top);
 	o->list_geom(&l, o->list_head(NULL, NULL, &l, false), ui_layout.hint_y, &g);
-	CHECK(g.rows == (narrow ? 7 : 5) && g.pitch == 26 && g.font->h == (narrow ? 16 : ui_layout.small->h));
+	CHECK(g.rows == (narrow ? 8 : 5) && g.pitch == (narrow ? 24 : 28) && g.font == &font_aa_12x24);
 }
 
 // Text that falls back to 8x16 on the narrow screen where its larger font doesn't hold it whole: the keys-locked
@@ -1518,14 +1539,6 @@ static void dump_texts(int line)
 	printf("\n");
 }
 #define CHECKT(c) do { if (!(c)) { CHECK(c); dump_texts(__LINE__); } } while (0)
-
-static int text_with(const char *part)
-{
-	for (int i = 0; i < ntexts; i++)
-		if (strstr(texts[i].s, part) != NULL)
-			return i;
-	return -1;
-}
 
 // A hidden or empty hint row gives the compact layout's list its room: 4 rows instead of 3. The full layout keeps 5
 // rows either way, as frozen
@@ -1806,12 +1819,14 @@ static void test_compact_grids(bool compact)
 	if (scan >= 0 && off >= 0) {
 		int title_y = ui_layout.strip_h;
 		CHECKT(compact ? texts[scan].y < title_y + 17 && texts[off].y == texts[scan].y && entry < 0 &&
-		      (menu < 0 || texts[menu].y >= ui_layout.hint_y) : texts[scan].y > title_y + 30 && entry >= 0);
+		      (menu < 0 || texts[menu].y >= ui_layout.hint_y) : texts[scan].y > title_y + 17 && entry >= 0);
 	}
 	base();
 	ui_draw_quick(&view, &state);
 	int power = text_with("Power");
-	CHECKT(power >= 0 && (compact ? texts[power].y < ui_layout.strip_h + 17 : texts[power].y > ui_layout.strip_h + 30));
+	CHECKT(power >= 0 && (compact ? texts[power].y < ui_layout.strip_h + 17 :
+			      texts[power].y > ui_layout.strip_h && texts[power].h == ui_layout.small->h &&
+			      find_text("1W") >= 0 && texts[find_text("1W")].h == 24));	// the name in 9x18, the value 12x24
 #if CONFIG_SUBTONE
 	// A focused tile's value too long for it beside the accent bar (a TX-only tone, "T100.0"): shortened at its end
 	// in the compact tile, whole after the name in the title row
@@ -1821,7 +1836,7 @@ static void test_compact_grids(bool compact)
 	ui_draw_quick(&view, &state);
 	int whole = find_text("T100.0");
 	CHECKT(whole >= 0 && (compact ? texts[whole].y < ui_layout.strip_h + 17 && text_with("T100" GLYPH_ELLIPSIS) >= 0 :
-			      texts[whole].y > ui_layout.strip_h + 30));
+			      texts[whole].y > ui_layout.strip_h && texts[whole].h == 24));
 	state.quick_focus = 0;
 #endif
 	// The hint row drops its last groups, whole, where it runs out of room
@@ -1985,7 +2000,7 @@ static void test_panels_frames(void)
 	test_panels_quick_entry(true);
 	test_panels_badge_room();
 #if CONFIG_DUAL_WATCH
-	test_panels_dual(3, 2, 0, 0);
+	test_panels_dual(4, 2, 0, 0);
 #endif
 	// The full layout where the compact one differs
 	CHECK(gfx_init(&panel));
@@ -2001,8 +2016,9 @@ static void test_panels_frames(void)
 	test_compact_marquee(false);
 	test_list_bar_measured();
 #if CONFIG_DUAL_WATCH
-	// The panes' names 4 px from the channel pane's top (it starts at 56) and one pane (42 px) and a 2 px gap apart
-	test_panels_dual(2, 2, 60, 104);
+	// The panes' names 4 px from the channel pane's top (it starts at 56) and one pane (50 px) and a 2 px gap apart: the
+	// pane runs to the bar (no hint row above it), so the names take the large font
+	test_panels_dual(2, 2, 60, 112);
 #endif
 #if GFX_MIN_ROWS < UI_TALL_PX
 	// The 160 x 128 panel: the compact layout

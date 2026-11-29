@@ -2943,12 +2943,157 @@ static int check_screen_keys(void)
 }
 #endif
 
+#if CONFIG_UI_THEME_PANELS
+// The full panels layout's soft key bar on every screen of its table (gui-plan.md step 10): what OK and Back do there
+// and the hint's other groups between them, or a grid's title, as the frame draws it (expect:bar=Left|Right|middle, the
+// middle's groups two spaces apart: "__"), on the 310 x 240 display (16x32 labels where they fit) and the 220 x 310 one
+// (shorter words and fewer middle groups where its 190 px of bar need them); Hint row off and Large text too
+typedef struct {
+	const char *name, *screen, *script;
+	const char *wide, *narrow;	// the bar on 320x240iR10-panels and on 240x320i10x5
+} bar_flow_t;
+static const bar_flow_t bar_flows[] = {
+	{ "home idle", "home", "", "Menu|Back|", "Menu|Back|*_Quick" },
+	{ "home reply window", "home", "call:9991234,91,g", "Menu|End_reply|#_caller", "Menu|End_reply|" },
+	{ "home scanning", "home", "scankey wait:2000", "Menu|Stop_scan|#_skip", "Menu|Stop_scan|" },
+	{ "home temporary change", "home", "down quick 1 2 up back wait:3000", "Menu|Undo|Hold_OK_save", "Menu|Undo|" },
+	{ "home VFO", "home", "ok 4 up ok wait:3000", "Menu|Back|0-9_freq__Up/Dn", "Menu|Back|0-9_freq" },
+	{ "home typing a frequency", "home", "ok 4 up ok 4 4 6 wait:3000", "Tune|Delete|", "Tune|Delete|" },
+	{ "home digital monitor", "home", "mon wait:3000", "Menu|Monitor_off|", "Menu|Stop|" },
+	{ "home PTT refused (note)", "home", "nocodec pttdown", "Menu|Back|", "Menu|Back|" },
+	{ "home no codec (note)", "home", "nocodec", "Menu|Back|", "Menu|Back|" },
+	{ "home dual watch", "home", "quick 7 ctx 3 5 ok wait:3000", "Menu|Stop|#_options", "Menu|Stop|" },
+	{ "menu", "hub", "ok", "Open|Back|Menu", "Open|Back|Menu" },
+	{ "contacts", "contacts", "ok 1", "Talk|Back|0-9_find__#_more", "Talk|Back|0-9" },
+	{ "contact actions", "actions", "ok 1 5 6 ctx", "Select|Back|1-9_pick", "Select|Back|" },
+	{ "messages", "messages", "msg:9991234,Hello wait:9000 ok 2", "Open|Back|#_reply", "Open|Back|#_reply" },
+	{ "messages empty", "messages", "ok 2", "Open|Back|", "Open|Back|" },
+	{ "message", "message", "msg:9991234,Hello ctx", "Select|Back|#_more", "Select|Back|#_more" },
+	{ "call log", "recent", "call:9991234,91,g call:9995678,3100,g wait:11000 ok 3", "Talk|Back|PTT_talk__#_more", "Talk|Back|PTT_talk" },
+	{ "caller actions", "actions", "call:9991234,91,g wait:11000 ctx", "Select|Back|1-9_pick", "Select|Back|" },
+	{ "compose", "compose", "call:9991234,91,g wait:11000 ctx 3", "Send|Back|", "Send|Back|" },
+	{ "find", "find", "5 6 3", "Open|Back|PTT_talk__#_more", "Open|Back|#_more" },
+	{ "zones", "zones", "ok 4", "Go|Back|#_channels__0-9_find", "Go|Back|#_channels" },
+	{ "zone channels", "zone", "ok 4 ctx", "Go|Back|#_edit__0-9_find", "Go|Back|#_edit" },
+	{ "zone channel actions", "zchannel", "ok 4 ctx ctx", "Select|Back|1-6_pick", "Select|Back|" },
+	{ "zone add channel", "zpick", "ok 4 ctx 2 ok", "Add|Back|0-9_find", "Add|Back|0-9_find" },
+	{ "zone options", "zoneedit", "ok 4 ctx up up up up ok", "Select|Back|1-4_pick", "Select|Back|" },
+	{ "zone delete", "zonedel", "ok 4 ctx up up up up ok 4", "Select|Cancel|", "Select|Cancel|" },
+	{ "zone share", "zchannel", "ok 4 ctx down down ctx", "Select|Back|1-6_pick", "Select|Back|" },
+	{ "zone share to", "zone_share_to", "ok 4 ctx down down ctx 5", "Send|Back|0-9_find_or_ID", "Send|Back|" },
+	{ "zone offer", "zone_offer", "zoneoffer:9991234 ctx", "Select|Back|", "Select|Back|" },
+	{ "zone offer preview", "zone_offer_preview", "zoneoffer:9991234 ctx rows 2", "Done|Back|", "Done|Back|" },
+	{ "channels", "channels", "ok 9 ok", "Open|Back|#_go__0-9_find", "Open|Back|#_go" },
+	{ "channel editor", "channel", "ok 9 ok ok", "Change|Back|Hold_OK_save", "Change|Back|" },
+	{ "channel value editor", "channel", "ok 9 ok ok down down down down down ok", "Save|Cancel|Hold_OK_save", "Save|Cancel|" },
+	{ "channel discard", "discard", "ok 9 ok ok down down down down down ok enc+ ok back", "Select|Keep_editing|", "Select|Resume|" },
+	{ "channel zones", "chzones", "ok 9 ok ok up up up up ok", "Change|Back|", "Change|Back|" },
+	{ "channel contact pick", "chpick", "ok 9 ok ok down down down down down down down down down ok", "Select|Back|0-9_find", "Select|Back|" },
+	{ "channel name entry", "text", "ok 9 ok ok ok", "Keep|Delete|#_ABC/123/abc", "Keep|Delete|#_mode" },
+	{ "new contact", "contactedit", "9 9 9 9 8 7 6 down down ok", "Change|Back|Hold_OK_save", "Change|Back|" },
+	{ "scan and roam", "scan-menu", "ok 5", "Change|Back|1-2_open", "Change|Back|" },
+	{ "roaming", "roaming", "ok 5 2", "Change|Back|1-7_pick", "Change|Back|" },
+	{ "scan actions", "scan", "ok 5 1 ctx", "Select|Back|1-3_pick", "Select|Back|" },
+	{ "location", "location", "ok 6", "Open|Back|1-4_open", "Open|Back|1-4_open" },
+	{ "gps status", "gps", "ok 6 1", "|Back|Up_Down_page", "|Back|Up_Down_page" },
+#if CONFIG_SATELLITE_TLE	// (uiFlowTestPanels is built without the satellite screens; uiSim with them)
+	{ "satellite passes", "satellite-passes", "ok 6 3", "Track|Back|Up_Down_pick", "Track|Back|" },
+	{ "satellite", "satellite", "ok 6 3 ok", "Track|Back|#_TLE", "Track|Back|#_TLE" },
+	{ "satellite tle line", "satellite-tle-text", "ok 6 3 ok ctx", "Keep|Delete|#_ABC/123/abc", "Keep|Delete|#_mode" },
+#endif
+	{ "connections", "connections", "ok 7", "Open|Back|1-5_open", "Open|Back|1-5_open" },
+	{ "hotspot status", "info", "ok 7 1", "|Back|", "|Back|" },
+	{ "settings", "settings", "ok 8", "Open|Back|Settings_1/2", "Open|Back|Settings" },
+	{ "settings page 2", "settings", "ok 8 down down down down down down", "Open|Back|Settings_2/2", "Open|Back|Settings" },
+	{ "display settings", "group", "ok 8 1", "Change|Back|", "Change|Back|" },
+	{ "settings value editor", "group", "ok 8 1 row:Brightness ok", "Save|Cancel|", "Save|Cancel|" },
+	{ "settings pick list", "pick", "ok 8 4 row:TX_timeout ok", "Select|Back|", "Select|Back|" },
+	{ "language", "language", "ok 8 1 row:Language ok", "Select|Back|", "Select|Back|" },
+	{ "radio info", "group", "ok 8 up up ok", "|Back|", "|Back|" },
+	{ "about", "about", "ok 8 up up ok row:About ok", "|Back|Up/Dn_more", "|Back|Up/Dn_more" },
+	{ "signaling steps", "sig-chain", "ok 8 2 row:Signaling_tones ok row:Start_steps ok", "Next|Back|0-9_type", "Next|Back|0-9_type" },
+	{ "programming", "group", "ok 9", "Open|Back|", "Open|Back|" },
+	{ "dmr id", "dmr-id", "ok 9 row:DMR_ID_and_name ok", "Edit|Back|0-9_type", "Edit|Back|0-9_type" },
+	{ "hardware options", "hwopt", "hwopt ok 9 row:Hardware ok", "Next|Back|Hold_OK_store", "Next|Back|" },
+	{ "frequency trim", "freq-trim", "trim ok 9 row:Frequency_trim ok", "Done|Back|Up_Down__#_+/-", "Done|Back|Up_Down" },
+	{ "frequency trim typing", "freq-trim", "trim ok 9 row:Frequency_trim ok 1 2", "Set|Back|0-9_type__#_+/-", "Set|Back|0-9_type" },
+	{ "factory reset", "confirm", "ok 9 row:Factory_reset ok", "Select|Cancel|", "Select|Cancel|" },
+	{ "foreign codeplug", "codeplug-foreign", "foreign quick 2 long:ok", "Select|Cancel|", "Select|Cancel|" },
+	{ "crash prompt", "crash", "crash:ask wait:2500", "Select|Back|", "Select|Back|" },
+	{ "crash report to", "crash_to", "crash:on ok 9 row:Crash_log ok 2", "Select|Back|0-9_find", "Select|Back|" },
+	{ "talk target picker", "picker", "call:9991234,91,g tt", "Use|Back|Hold_OK_set", "Use|Back|" },
+	{ "dual watch channel", "dual_pick", "quick 7 ctx 3", "Watch|Back|0-9_find", "Watch|Back|" },
+	{ "dual watch zones", "dual_zone", "quick 7 ctx 3 up up up up ok", "Select|Back|", "Select|Back|" },
+	{ "dual watch actions", "dual", "quick 7 ctx 3 5 ok wait:3000 ctx", "Select|Back|1-5_pick", "Select|Back|" },
+	{ "quick", "quick", "quick", "Change|Back|Quick", "Change|Back|Quick" },
+	{ "quick editing", "quick", "quick 3 7", "Done|Back|Quick", "Done|Back|Quick" },
+	{ "quick TX typed", "quick", "ok 4 up ok quick 5 1 4 6 1", "Set|Delete|Quick", "Set|Delete|Quick" },
+	{ "emergency", "emergency", "emergency:9991234", "Acknowledge|Hide|", "Confirm|Hide|" },
+	{ "volume", "volume", "softvol volkey up up", "Done|Back|Up_Down_change", "Done|Back|" },
+	{ "fixed position", "fixed-pos", "ok 6 4 row:Fixed_position ok", "Change|Back|", "Change|Back|" },
+	{ "hint row off: home", "home", "ok 8 1 row:Hint_row ok long:back", "Menu|Back|", "Menu|Back|" },
+	{ "hint row off: contacts", "contacts", "ok 8 1 row:Hint_row ok long:back ok 1", "Talk|Back|", "Talk|Back|" },
+	{ "hint row off: settings", "settings", "ok 8 1 row:Hint_row ok long:back ok 8", "Open|Back|Settings_1/2", "Open|Back|Settings" },
+	{ "large text: display", "group", "ok 8 1 row:Large_text ok", "Change|Back|", "Change|Back|" },
+};
+
+static int check_bar_flows(void)
+{
+	static const char *const geoms[2] = { "320x240iR10-panels", "240x320i10x5" };
+	int failed = 0;
+	for (int k = 0; k < 2; k++) {
+		const sim_geom_t *g = sim_geom_find(geoms[k]);
+		for (size_t i = 0; i < sizeof bar_flows / sizeof bar_flows[0]; i++) {
+			const bar_flow_t *b = &bar_flows[i];
+			char script[256], err[300];
+			// (a screen name with "_" can't be checked: an expected value reads "_" as a space)
+			snprintf(script, sizeof script, "%s %s%s expect:bar=%s expect:layout=0", b->script,
+				 strchr(b->screen, '_') != NULL ? "" : "expect:screen=", strchr(b->screen, '_') != NULL ? "" :
+				 b->screen, k ? b->narrow : b->wide);
+			sim_reset(g, SIM_MAP_K);
+			if (!sim_run(script, err, sizeof err)) {
+				printf("FAIL bar on %s, %s: %s\n", geoms[k], b->name, err);
+				failed++;
+			}
+		}
+	}
+	return failed;
+}
+#endif
+
+#if CONFIG_UI_THEME_PANELS
+// The full layout's rows reach the bar, so a toast on two lines lies over the last row: it hides it whole (its text gone,
+// not half a line under it) and is a cover, under which a key on a screen that decides picks nothing, then the same key
+// picks once the toast has gone and the rows were drawn uncovered (the zone offer's 1 on 220 x 310, where "No item with
+// that number" takes two lines)
+static int check_toast_cover(void)
+{
+	char err[300];
+	int failed = 0;
+	sim_reset(sim_geom_find("320x240iR10-panels"), SIM_MAP_K);
+	if (!sim_run("ok 8 1 row:Brightness ok 9 9 ok expect:shows=Not_changed expect:hides=Backlight "
+		     "expect:hides=30s/2m expect:layout=0 wait:4000 expect:shows=Backlight", err, sizeof err)) {
+		printf("FAIL a two-line toast over the last row: %s\n", err);
+		failed++;
+	}
+#if CONFIG_ZONE_SHARE
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	if (!sim_run("zoneoffer:9991234 ctx rows 9 expect:toast=No_item 1 expect:zs_imports=0 wait:3000 1 "
+		     "expect:zs_imports=1", err, sizeof err)) {
+		printf("FAIL a pick under a two-line toast: %s\n", err);
+		failed++;
+	}
+#endif
+	return failed;
+}
+#endif
+
 int main(void)
 {
 	if (check_name_is_id() != 0)
 		return 1;
 #if CONFIG_UI_THEME_PANELS
-	if (check_screen_keys() != 0)
+	if (check_screen_keys() != 0 || check_bar_flows() != 0 || check_toast_cover() != 0)
 		return 1;
 #endif
 	if (check_capture() != 0)

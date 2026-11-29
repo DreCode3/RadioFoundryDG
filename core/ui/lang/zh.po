@@ -169,15 +169,155 @@ msgctxt "TOP_STATE_NO_TX"
 msgid "NO TX"
 msgstr "禁发"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "HINT_BACK"
-msgid "Back"
-msgstr "返回"
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_OPEN"
+msgid "Open"
+msgstr "打开"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_SELECT"
+msgid "Select"
+msgstr "选择"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_CHANGE"
+msgid "Change"
+msgstr "更改"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_SAVE"
+msgid "Save"
+msgstr "保存"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_TALK"
+msgid "Talk"
+msgstr "通话"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_GO"
+msgid "Go"
+msgstr "进入"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_SEND"
+msgid "Send"
+msgstr "发送"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_ADD"
+msgid "Add"
+msgstr "添加"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_USE"
+msgid "Use"
+msgstr "使用"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_EDIT"
+msgid "Edit"
+msgstr "编辑"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_NEXT"
+msgid "Next"
+msgstr "下一个"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_DONE"
+msgid "Done"
+msgstr "完成"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_SET"
+msgid "Set"
+msgstr "设定"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_TUNE"
+msgid "Tune"
+msgstr "调谐"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_WATCH"
+msgid "Watch"
+msgstr "守候"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_TRACK"
+msgid "Track"
+msgstr "跟踪"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_STOP"
+msgid "Stop"
+msgstr "停止"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_ACKNOWLEDGE"
+msgid "{Acknowledge|Confirm}"
+msgstr "{确认收到|确认}"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_KEEP"
+msgid "Keep"
+msgstr "保留"
 
 #: core/ui/themes/panels/panels.c core/ui/ui_app.c core/ui/ui_find.c
 msgctxt "FIND_CHIP_MENU"
 msgid "Menu"
 msgstr "菜单"
+
+#: core/ui/themes/panels/panels.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "HINT_BACK"
+msgid "Back"
+msgstr "返回"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_CANCEL"
+msgid "Cancel"
+msgstr "取消"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_DELETE"
+msgid "Delete"
+msgstr "删除"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_KEEP_EDITING"
+msgid "{Keep editing|Resume}"
+msgstr "{继续编辑|继续}"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_HIDE"
+msgid "Hide"
+msgstr "隐藏"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_UNDO"
+msgid "Undo"
+msgstr "撤销"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_END_REPLY"
+msgid "End reply"
+msgstr "结束回复"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_STOP_SCAN"
+msgid "Stop scan"
+msgstr "停止扫描"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_MONITOR_OFF"
+msgid "{Monitor off|Stop}"
+msgstr "{关闭监听|关闭}"
+
+#: core/ui/themes/panels/panels.c
+msgctxt "KEY_DEFAULT"
+msgid "Default"
+msgstr "默认"
 
 #: core/ui/themes/panels/panels.c core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "VALUE_ALL_CALL"

@@ -947,7 +947,8 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiFlowTestSatellite
 	./uiFlowTestPanels
 	./uiSim --layout
-	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok 9 ok ok up up up up ok expect:screen=chzones expect:hides=Back expect:hides=retirer__Retour expect:shows=OK_ajouter/retirer" --out /dev/null
+	# French: the full panels layout's bar names OK's and Back's actions in the language in use, no English left
+	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok 9 ok ok up up up up ok expect:screen=chzones expect:hides=Back expect:bar=Modifier|Retour|" --out /dev/null
 	# The gallery's scripts name rows in English (row:Label): a translated gallery and its ellipsis audit reach every screen
 	UI_LANG=fr ./uiSimFr --sheets out/sheets-fr 160x128-panels > /dev/null
 	UI_LANG=fr ./uiSimFr --ellipsis 160x128-panels > /dev/null

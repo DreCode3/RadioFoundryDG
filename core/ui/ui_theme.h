@@ -166,6 +166,11 @@ typedef struct {
 #if CONFIG_UI_THEME_PANELS
 // Rounded panels, Day and Night, the Commercial and Amateur Home layouts (themes/panels/panels.c)
 extern const ui_theme_t ui_theme_panels;
+#ifdef GFX_FIT_TRACE
+// The simulator's: the full panels layout's soft key bar as the last frame drew it, "left|right|middle" ("" where the
+// frame drew none)
+extern char ui_bar_seen[96];
+#endif
 #endif
 
 #if CONFIG_AIR
