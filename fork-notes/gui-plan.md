@@ -731,9 +731,11 @@ resources spent on diminishing returns):
      uncovered and a deciding screen picks only a row drawn uncovered, both looks (B, `efbb13b7`; R5-01's queued case in
      `uiFlowTest`); `uiFlowTest`'s base-compatible longest-offer flow for the side PR and the PR plan (R5-05, `666306e4`,
      `32d162dc`); the post's equivalent mutant, longest-offer wording and "Upstream issues found and fixed" (R5-06, D,
-     `6eae51b7`); the entry measure dropped (`7d7121bf`, -164 B) and the DM-1701's maximal build without `FONT_AA` as
-     the MD-UV380's (`cfa6fef1`: it overflowed by 588 B; 5,568 B free now; for the owner to confirm). Every code change
-     has a test that fails without it. Original-look frames: every first frame as before (gallery unchanged); only the
+     `6eae51b7`); the entry measure dropped (`7d7121bf`, -208 B between clean builds; the -164 B here before compared a
+     clean build with one carrying uncommitted files' version stamp, Codex R6-10) and the DM-1701's maximal build
+     without `FONT_AA` as the MD-UV380's (`cfa6fef1`: it overflowed by 544 B in a clean build, 588 B with that stamp;
+     5,568 B free then; for the owner to confirm). Every behavior change has a test that fails without it; `7d7121bf`
+     changes no behavior (the suite passes before and after it) and is checked by its size alone. Original-look frames: every first frame as before (gallery unchanged); only the
      frame after OK or a digit on a cut confirmation changes, to the text's page (Factory reset 128 x 64 en, es, it;
      another firmware's codeplug 128 x 64 and 160 x 120, and 158 x 127 switched in Chinese; a zone offer 128 x 64 and
      160 x 120, and in English and Chinese 160 x 128 and the 160 px classes switched; the longest offer on those in every

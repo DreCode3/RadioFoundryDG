@@ -48,11 +48,15 @@ holds the fonts and regions, and Dark, Light, High contrast and Night are palett
 | The menu tree, settings, key meanings, navigation, Find, Quick's tiles and values, the text and its translations, the hints' words, the debug link's view keys | Palettes, fonts, metrics, icons, and how the status strip, titles, the bottom row, banners, list rows and grid tiles, Quick, Home and dual watch's Home are drawn |
 
 A theme never adds, removes or reorders a menu entry, never changes what a key does, and never hides a feature. So
-the task flows and their press budgets hold in both looks, with one exception: on the compact layout a confirmation
-whose text doesn't fit above its choices shows it on pages first, and each page adds one press before the choices. A
-`uiFlowTest` build with panels checks the budgets, and for each confirmation in task-flows.md's table its pages one
-by one, the choices after them, the exact count and the outcome. Shared code
-never asks which theme is in use; it tests an option the theme declares.
+the task flows and their press budgets hold in both looks, with one exception: a confirmation whose text doesn't fit
+above its choices ([task-flows.md](../docs/ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
+Panels shows that text on pages first, one press per page before the choices: for the listed flows on the compact
+layout, and for a text as long as the longest zone offer on the full layouts too. The original look keeps its first
+frame and shows the same pages after one press more: for the listed flows on 128 x 64 and 160 x 120 (Factory reset on
+128 x 64: one press opens the text, a second reaches its choices), and for the longest offer on every narrow class.
+`uiFlowTestPanels` checks the budgets on every color class, and for each confirmation in task-flows.md's table its
+pages one by one, the choices after them, the exact count and the outcome; `uiFlowTest` does the same for the original
+look on 128 x 64. Shared code never asks which theme is in use; it tests an option the theme declares.
 
 Some behavior is shared even where the two looks draw it differently: during a DMR call Home shows the caller, the
 talkgroup and the signal; the status strip carries the same set of states; Large text and Talkgroup name first work in
@@ -119,7 +123,7 @@ against the code it replaced.
 | Panels theme | Done: full layout (310 x 240 and 220 x 310), compact layout (158 x 127 to 210 x 176), 23 icons drawn from first principles by a generator script, Day and Night. Dual watch's calls heard under the panes as many as fit (2 on 310 x 240; 3 in Commercial and 2 in Amateur on 220 x 310; 2 on 210 x 176; 1 on 160 px), drawn by the shared dual watch code, and Commercial names a caller coming in |
 | Gallery | Five classes in panels, 189 screens each: `320x240iR10-panels` (the GD-88 look as the radio draws it; before the dual watch change, each of its frames with a counterpart in my frozen reference renders, 165 of 189, was pixel-identical to it), `240x320i10x5` (220 x 310) and the compact `160x128-panels`, `160x128iL2T1-panels` (158 x 127) and `220x176iR10-panels`. Their night pages draw the Night palette |
 | Text that fits | Text alternates (`{long|short}`) for narrow screens, whole-word short forms in English, Spanish, Italian, French and Chinese, never a font under 8x16 in panels |
-| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly, then that every choice is drawn and focused in its turn; the crash report's start-up question runs only in the look a class starts in; the original look's confirmations whose text is cut, with their first frame and pages, on its own classes, 128 x 64 included; a choice reached by queued keys) |
+| Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on five display and key map pairs, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly, then that every choice is drawn and focused in its turn; the crash report's start-up question runs only in the look a class starts in; the original look's confirmations whose text is cut, with their first frame and pages, on its own classes, 128 x 64 included; a choice reached by queued keys) |
 | CI | `tools/ci.sh` on every board at `e5104c5e` (Nov 27): all 802 firmware configurations built with zero warnings. The board registry check failed on a comment that named radios; `cee9bbcd` fixed it, and the checks step re-run at `43ffb323` passed. After the dual watch work, ci.sh for the four panels boards (GD-88, DM-32UV, MD-380, DB25-D) at `5ee4d927`: 360 configurations and the checks, passed. The fork's pixel-baseline scripts (not in upstream) compared 2,939 rendered frames with 0 unintended changes; upstream's equivalent is the gallery diff and `uiSim --layout` |
 | Not done | HIL and on-air checks of the new UI; native-speaker review of the French, Italian, Spanish and Chinese wording |
 
@@ -150,10 +154,12 @@ Fixed since, by area:
 - **Press budgets.** With panels built, Settings > Display put the theme's rows above Language and the Original look's
   Colors, which pushed the Language, Backlight and Colors flows past their budgets. The page now lists the look's own
   rows first, then Brightness and Backlight, then Language and Theme, and every task flow through it is within its
-  budget in both looks on every color display class. The compact confirmation pages add one press per page, as an
-  exception to the confirmations' budgets (the full layouts and the original look are unchanged). A `uiFlowTest` build
-  with panels checks both: each listed confirmation's pages one by one, then its choices, its exact count and its
-outcome (Factory reset included).
+  budget in both looks on every color display class. A confirmation whose text doesn't fit above its choices adds
+  presses, as an exception to the confirmations' budgets: one per page in panels (on the compact layout; on the full
+  layouts only for a text as long as the longest zone offer), and in the original look, where its text is cut, one to
+  open the text plus one per page. A `uiFlowTest` build with panels checks both on the color classes, and `uiFlowTest`
+  the original look on 128 x 64: each listed confirmation's pages one by one, then its choices, its exact count and its
+  outcome (Factory reset included).
 - **Shared code.** The debug link's focus label is the words on screen, and empty on a list without a focus. A
   theme's inherited list cell draws inside the theme's own geometry. A start without usable settings flash counts as a
   new radio. Find names Menu 4 Zones. Radio info shows an empty battery's 0%.
@@ -187,14 +193,17 @@ outcome (Factory reset included).
   layout with a cut warning over live choices; a second OK queued behind Import added a channel to a zone whose list
   was never drawn; the original look's crash question still took a queued key; and a repeater channel's refused PTT ran
   off the 220 x 310 screen in Spanish, Italian and French. Now, in both looks, a confirmation's choices and the Add to
-  zone list take a key only once they were drawn with nothing over them (the original look's frames are unchanged:
-  this is about keys, not pixels); panels decides page or choices each time it draws a confirmation; and that refusal
+  zone list take a key only once they were drawn with nothing over them (that round changed no frame of the original
+  look: it was about keys, not pixels); panels decides page or choices each time it draws a confirmation; and that refusal
   fits. It also found the tests weaker than claimed in five places (the exact-count flows passed with only the first
-  choice drawn). Four now have a test that fails for that wrong version. The fifth, reading the offer's serial when
-  its screen opens instead of when it is drawn, behaves exactly as the shipped code: the first-frame rule stops any key
-  before it could matter, so no test can tell the two apart, and it stays an equivalent change, not a fixed one. An
-  offer's longest text (143 bytes in Spanish) is checked to reach the screen to its last word, compared whole, in five
-  languages on the five panels classes; the narrow original classes have the same check since the round below.
+  choice drawn). Four now have a test that fails for that wrong version. The fifth, also reading the offer's serial
+  when its screen opens (the read at each draw kept), behaves exactly as the shipped code: the first-frame rule stops
+  any key before it could matter, so no test can tell the two apart, and it stays an equivalent change, not a fixed
+  one. (Reading it only when the screen opens, not at each draw, is not equivalent: a replacement read in full could
+  then be neither imported nor rejected, and the replacement tests fail for it.) An offer's longest text (143 bytes in
+  Spanish) is checked to reach the screen to its last word, compared whole, in five languages on the five panels
+  classes; the narrow original classes have the same check since the round below, Chinese's last word (设置) as both
+  characters in order, also where it wraps over two lines.
 - **A fifth check** at `030d0135` found the round's fixes mostly sound and the exact-count flows checking the
   focus kept, not the focus drawn (a reset screen that highlighted No and executed Yes passed). It also found three
   consent gaps older than this work, in upstream's own code (next section): the original look acts on a confirmation
@@ -219,8 +228,9 @@ Left open:
 
 The review rounds also found problems in upstream's own code, older than the GUI work. Fixed on the branch (each with
 a host test that fails without it). Where guards overlap (`40deafc3`, `f9c7a60d`), some single lines are individually
-redundant: another guard stops the same key, so removing one alone still passes. The layered guards are tested
-together:
+redundant for a pick: another guard stops the same OK or digit, so removing one alone still passes the pick tests.
+The first-frame guard is not redundant for navigation: without it a Down queued before Add to zone's first frame
+moves its focus, which a test checks. The layered guards are tested together:
 
 | Issue | Where | Fixed in |
 |---|---|---|
@@ -229,7 +239,7 @@ together:
 | Keys queued faster than the frames pick a choice never drawn: two Downs and OK pick an unseen "Use anyway" (the next save then writes another firmware's codeplug without asking), and 3 rejects an offer whose Reject row was never on screen. Such a key now shows and focuses the row first | `ui_app.c` (`list_key`) | `efbb13b7` |
 | The crash report's question takes an OK queued before its first frame and sends the report | `ui_app.c` | `40deafc3` |
 | A second OK queued behind Import adds the channel to a zone whose list was never drawn (Add to zone writes the codeplug at once) | `ui_menus.c` (`offer_zone_screen`), `ui_app.c` | `40deafc3` |
-| Import and Reject act on the offer waiting when the key arrives, not the one the screen showed: a newer offer can be imported unread | `ui_menus.c` (`offer_select`, `offer_zone_select`) | `f9c7a60d` |
+| Import and Reject act on the offer waiting when the key arrives, not the one the screen showed: a newer offer can be imported unread. Add to zone likewise imports whatever offer waits, so a channel's Add to zone left under a newer channel offer's screens imports the newer channel into the older list's selection. Each list now imports only the offer whose Import opened it | `ui_menus.c` (`offer_select`, `offer_zone_select`) | `f9c7a60d`, `7f1ba105` |
 | The offer's text is built in 128 bytes, so the longest offer (134 bytes in English, 143 in Spanish) loses its end ("system not set up") before it is drawn | `ui_menus.c` (`offer_body`) | `14e691ed` |
 
 Reported, not fixed here (each for a separate PR):
@@ -241,7 +251,7 @@ Reported, not fixed here (each for a separate PR):
 | Word wrap counts the space after a word against the line's width, so a word that ends exactly at the line's end moves to the next line. Panels works around it where a reason would otherwise be cut; the shared function, and so the original look's wrapping, is unchanged | `ui_screens.c` (`ui_wrap_line`) |
 | The original look's dual watch lines and the "Can't transmit" headline aren't fitted to the screen, so Spanish, Italian and French run off it on 160 x 128 and 240 x 320 (L-02, N-03; panels fits its own) | `ui_screens.c` |
 | The GPS status page's satellite count runs off the original look's 160 x 128 and 160 x 120 screens in Chinese (L-05) | `ui_gps.c` |
-| Add to zone stores the zone's index: a zone deleted by another task between the list's draw and OK shifts the index, so the channel can join the zone below it | `ui_svc_zone.c` |
+| Add to zone stores the zone's index: a zone deleted by another task between the list's draw and OK shifts the index, so the channel can join the zone below it (which offer is imported is fixed above; this is which zone) | `ui_svc_zone.c` |
 
 ## Radios and display sizes
 
@@ -288,11 +298,14 @@ free at `e5104c5e`, 4,288 B at `761de68d`, after the dual watch work and the rea
 `FONT_AA_THEME_ONLY`, so with `FONT_AA` its original look itself would draw the anti-aliased fonts. The cost is that
 the maximal build no longer covers `FONT_AA` on that board; the MD-380, DB25-D, DM-32UV and GD-88 builds still do.
 
-The confirmation reader in the original look, which fixes upstream's own consent gaps (above), is shared code: against
-`030d0135` it adds 1,076 B to the DM-1701's default image, 1,408 B to the MD-9600's and 1,580 B to the DM-1801 Pro's
-(23 to 40 B of RAM), none of it panels code, and 404 B and 304 B to the GD-88 and MD-380. The DM-1701's maximal build
-then overflowed by 588 B, so it leaves `FONT_AA` out as the MD-UV380's does: 5,552 B free, and 4,288 B on the
-MD-UV380 (at `761de68d`). Neither board has `FONT_AA_THEME_ONLY`, so with `FONT_AA` their original look itself would draw the
+The confirmation reader in the original look, which fixes upstream's own consent gaps (above), is shared code. From
+`014d070c` to `5f89c26f` (the reader and that round's consent changes) it adds 1,076 B to the DM-1701's default image,
+1,408 B to the MD-9600's and 1,580 B to the DM-1801 Pro's (23 to 40 B of RAM), none of it panels code, and 196 B and
+112 B to the GD-88 and MD-380. (From `030d0135` those two boards' 404 B and 304 B also hold 208 B and 192 B of panels'
+refused-PTT changes, `030d0135` to `014d070c`, which add nothing to the other three.) From `030d0135` to `4b200bca`
+the three boards without panels grew 1,172 B, 1,296 B and 1,624 B. The DM-1701's maximal build then overflowed by
+544 B (a clean build at `7d7121bf`; 588 B with the version stamp of a build with uncommitted files), so it leaves
+`FONT_AA` out as the MD-UV380's does: 5,552 B free, and 4,288 B on the MD-UV380 (at `761de68d`). Neither board has `FONT_AA_THEME_ONLY`, so with `FONT_AA` their original look itself would draw the
 anti-aliased fonts; their maximal builds no longer cover that option, and the other color boards still build the font
 code.
 
