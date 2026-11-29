@@ -87,6 +87,28 @@ const uint8_t *font_glyph(const font_t *f, uint8_t c, int *top, int *rows)
 	}
 	const uint8_t *g = f->bits + f->index[slot];
 	*top = g[0];
-	*rows = g[1];
-	return g + 2;
+	*rows = g[1] & 0x7F;
+	return g;
+}
+
+// A glyph's own rows follow its first row and count. One that shares rows with a glyph before it (bit 7 of the count,
+// tools/fontconv.py compose) has, after the count, its number of runs, each run's first row here, its length, the glyph
+// it is in and its first row there, and then the rows no run covers. That glyph's row may be borrowed in turn
+const uint8_t *font_row(const font_t *f, const uint8_t *g, int r)
+{
+	unsigned bytes = (f->w * f->bpp + 7u) / 8u, row = (unsigned)r;
+	for (;;) {
+		if (!(g[1] & 0x80u))
+			return g + 2 + row * bytes;
+		const uint8_t *run = g + 3, *own = run + 4u * g[2];
+		unsigned borrowed = 0;		// rows of the runs before this row
+		while (run < own && row >= (unsigned)run[0] + run[1]) {
+			borrowed += run[1];
+			run += 4;
+		}
+		if (run == own || row < run[0])
+			return own + (row - borrowed) * bytes;
+		row += (unsigned)run[3] - run[0];
+		g = f->bits + f->index[run[2]];
+	}
 }

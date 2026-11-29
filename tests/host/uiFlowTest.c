@@ -2810,8 +2810,9 @@ static int check_satellite_countdowns(void)
 			const uint8_t *glyph = font_glyph(ui_layout.small, 'N', &top, &rows);
 			bool thickened = false, checked = false;
 			for (int r = 0; r < rows; r++) {
+				const uint8_t *row = font_row(ui_layout.small, glyph, r);
 				for (int col = 0; col + 1 < ui_layout.small->w; col++) {
-					if ((glyph[r] & (0x80u >> col)) && !(glyph[r] & (0x80u >> (col + 1)))) {
+					if ((row[0] & (0x80u >> col)) && !(row[0] & (0x80u >> (col + 1)))) {
 						checked = true;
 						if (gfx_get_pixel(now_x + col + 1, now_y + top + r) != 0)
 							thickened = true;

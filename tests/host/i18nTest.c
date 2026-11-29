@@ -16,7 +16,12 @@ static bool same_glyph(const font_t *f, uint8_t a, uint8_t b)
 {
 	int ta, ra, tb, rb;
 	const uint8_t *ga = font_glyph(f, a, &ta, &ra), *gb = font_glyph(f, b, &tb, &rb);
-	return ga != NULL && gb != NULL && ta == tb && ra == rb && memcmp(ga, gb, (size_t)ra * ((f->w * f->bpp + 7u) / 8u)) == 0;
+	if (ga == NULL || gb == NULL || ta != tb || ra != rb)
+		return false;
+	for (int r = 0; r < ra; r++)
+		if (memcmp(font_row(f, ga, r), font_row(f, gb, r), (f->w * f->bpp + 7u) / 8u) != 0)
+			return false;
+	return true;
 }
 
 int main(void)

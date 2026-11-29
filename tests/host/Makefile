@@ -816,6 +816,13 @@ i18nTestNoLang: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/u
 i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
 	$(CC) $(CFLAGS) -Iout/gen -Wshadow -DCONFIG_FONT_XL=1 -DFONT_BOTH -DCONFIG_LANG_DEFAULT_ES=1 -o $@ i18nTest.c $(I18N)
 
+# Every font's glyph rows through the reader, rows borrowed from other glyphs included, against the converter's hash
+# (core/ui/fonts.c font_row, tools/fontconv.py)
+TESTS   += fontRowsTest
+fontRowsTest: fontRowsTest.c $(CORE)/ui/fonts.c $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
+	$(CC) $(CFLAGS) -Wshadow -DCONFIG_FONT_XL=1 -DCONFIG_FONT_AA=1 -DCONFIG_FONT_BIG=1 -DCONFIG_LANG_ES=1 -DFONT_BOTH \
+	      -o $@ fontRowsTest.c
+
 # The UI host simulator (tests/host/sim/ui_sim.c): the whole of core/ui against a simulated radio, codeplug and
 # board at any display geometry and key map. uiFlowTest runs the task flows of docs/ux/task-flows.md against their
 # press budgets, crawls every screen (BACK leaves it, long BACK reaches Home, the status strip is drawn) and checks
@@ -923,7 +930,7 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal panelsIconsTest gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestPanels uiSim uiSimNoSettings uiSimFr uiSimIt uiSimZh beepReel
+run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal panelsIconsTest gfxFbEdgeTest fontRowsTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestPanels uiSim uiSimNoSettings uiSimFr uiSimIt uiSimZh beepReel
 	./gfxTest
 	./gfxTestZh
 	./uiThemeTest
@@ -931,6 +938,7 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiThemeTestPanelsOriginal
 	./panelsIconsTest
 	./gfxFbEdgeTest
+	./fontRowsTest
 	./i18nTest
 	./i18nTestNoLang
 	./i18nTestDefault

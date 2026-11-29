@@ -691,18 +691,18 @@ static int text(const font_t *f, int x, int y, const char *s, color_t fg, bool o
 				fallback_glyph(f, x, y, (uint8_t)cp, fg);
 		}
 		if (g != NULL) {
-			int bytes = cp > 0xFF ? CJK_FONT_ROW_BYTES : (f->w * f->bpp + 7) / 8;
-			for (int r = 0; r < rows; r++, g += bytes) {
+			for (int r = 0; r < rows; r++) {
 				int yy = py + top + r;
 				if (yy < clip_y0 || yy >= clip_y1)
 					continue;
+				const uint8_t *row = cp > 0xFF ? g + r * CJK_FONT_ROW_BYTES : font_row(f, g, r);
 				for (int col = 0; col < adv; col++) {
 #if CONFIG_FONT_AA
 					unsigned a = (cp <= 0xFF && f->bpp == 2) ?
-						     (g[col >> 2] >> (6 - 2 * (col & 3))) & 3u :
-						     (g[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
+						     (row[col >> 2] >> (6 - 2 * (col & 3))) & 3u :
+						     (row[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
 #else
-					unsigned a = (g[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
+					unsigned a = (row[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
 #endif
 					int xx = px + col;
 					if (a == 0 || xx < clip_x0 || xx >= clip_x1)
@@ -721,7 +721,6 @@ static int text(const font_t *f, int x, int y, const char *s, color_t fg, bool o
 		x += adv;
 	}
 #else
-	int bytes = (f->w * f->bpp + 7) / 8;
 	for (; *s; s++, x += f->w) {
 		int px = x + ox, py = y + oy;	// panel coordinates for the clip tests and spans
 		if (px >= clip_x1)
@@ -736,16 +735,17 @@ static int text(const font_t *f, int x, int y, const char *s, color_t fg, bool o
 			fallback_glyph(f, x, y, (uint8_t)*s, fg);
 			continue;
 		}
-		for (int r = 0; r < rows; r++, g += bytes) {
+		for (int r = 0; r < rows; r++) {
 			int yy = py + top + r;
 			if (yy < clip_y0 || yy >= clip_y1)
 				continue;
+			const uint8_t *row = font_row(f, g, r);
 			for (int col = 0; col < f->w; col++) {
 #if CONFIG_FONT_AA
-				unsigned a = f->bpp == 2 ? (g[col >> 2] >> (6 - 2 * (col & 3))) & 3u :
-					     (g[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
+				unsigned a = f->bpp == 2 ? (row[col >> 2] >> (6 - 2 * (col & 3))) & 3u :
+					     (row[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
 #else
-				unsigned a = (g[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
+				unsigned a = (row[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
 #endif
 				int xx = px + col;
 				if (a == 0 || xx < clip_x0 || xx >= clip_x1)
@@ -844,12 +844,15 @@ bool gfx_text_title(const font_t *f, int cx, int y, int max_w, const char *s, co
 		if (glyph == NULL) {
 			gfx_rect(x + 1, top_y + 2, scaled - 1, title_h - 4, fg);
 		} else {
-			int bytes = (cell * glyph_bpp + 7) / 8;
 			for (int dy = 0; dy < title_h; dy++) {
 				int row = dy * 4 / height_quarters - top;
 				if (row < 0 || row >= count)
 					continue;
-				const uint8_t *data = glyph + row * bytes;
+#if CONFIG_LANG_ZH
+				const uint8_t *data = cp > 0xFF ? glyph + row * CJK_FONT_ROW_BYTES : font_row(f, glyph, row);
+#else
+				const uint8_t *data = font_row(f, glyph, row);
+#endif
 				unsigned prev = 0;
 				for (int dx = 0; dx <= scaled; dx++) {
 					unsigned a = dx < scaled ? title_coverage(data, dx * 8 / scale, glyph_bpp) : 0;

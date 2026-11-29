@@ -41,7 +41,8 @@ typedef struct {
 	uint8_t bpp;		// 1 or 2
 	bool latin1;		// has the Latin-1 glyphs (after the extras)
 	// Glyph after glyph: its first inked row, the number of rows from there, then those rows of (w * bpp + 7) / 8
-	// bytes, MSB = left (the blank rows above and below aren't stored). index: where each glyph starts in bits
+	// bytes, MSB = left (the blank rows above and below aren't stored), or those of them that no glyph before it has
+	// (font_row). index: where each glyph starts in bits
 	const uint8_t *bits;
 	const uint16_t *index;
 } font_t;
@@ -88,9 +89,11 @@ extern const font_t font_9x18;
 #endif
 #endif
 
-// Rows of a glyph from row *top of the cell, *rows of them (0 for a space), or NULL for a byte the font can't draw
-// (shown as a box) or a missing extra
+// A glyph whose rows start at row *top of the cell, *rows of them (0 for a space), or NULL for a byte the font can't
+// draw (shown as a box) or a missing extra
 const uint8_t *font_glyph(const font_t *f, uint8_t c, int *top, int *rows);
+// Row r (0 .. *rows - 1) of a glyph font_glyph gave: (w * bpp + 7) / 8 bytes, MSB = left
+const uint8_t *font_row(const font_t *f, const uint8_t *glyph, int r);
 // A Latin-1 byte (0xA0..0xFF) as plain ASCII, the letter without its accent ("\xF3" is 'o'); any other byte as it is
 char font_fold(char c);
 
