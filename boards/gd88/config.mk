@@ -69,6 +69,6 @@ BOARD_REQUIRED := FM
 # LTO off
 MAXIMAL_VARS := LTO=3p
 # Left out of tools/ci.sh's maximal configuration for headroom: the backlight test pages (BACKLIGHT_TEST), a bench
-# diagnostic, off by default. The maximal build fits with them (816 B free, Nov 2026); leaving them out adds about
-# 1.8 KB to that. The other boards' maximal builds cover its code
+# diagnostic, off by default. The maximal build fits with them (about 800 B free, Nov 2026); leaving them out adds
+# 1,848 B to that. The other boards' maximal builds cover its code
 MAXIMAL_SKIP += BACKLIGHT_TEST

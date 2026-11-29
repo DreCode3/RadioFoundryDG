@@ -875,7 +875,7 @@ resources spent on diminishing returns):
      pages on 310 x 240 and 220 x 310; they now give the general fit rule, with each measured example labeled by fixture
      and language (`887a80c4`, `93164e5e`). R8-06 (minor): the PR plan gave earlier measurements as current; it now says
      808 B free at `08ca6517` (816 B at `128909a6`) and 1,848 B gained, and gives each mutation count with its revision
-     (`12f40428`). The report copied (`71a0fcdc`). Checks: see below.
+     (`12f40428`). The report copied (`71a0fcdc`). Checks: host suite exit 0 (92 prototype tests), `uiSim --layout` 0 problems, 271 ellipses, `cc.sh` the same 162 paths differ from step 8 as in Codex's set; GD-88 default 804,920 B, maximal 2,652 B free, ui 204 free; `ci.sh --quick --steps firmware` on GD-88, DM-1701 (maximal 5,440 B free) and MD-UV380 (4,176 B) passed; each new test fails with its fix removed (8 covered-digit subtests; each `check_capture` case).
 
 ## Planned, not now
 
