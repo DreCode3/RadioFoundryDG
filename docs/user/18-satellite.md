@@ -14,7 +14,7 @@ Connect the radio over its debug-link USB connection. On the computer, browse a 
 python tools/satellite_tle.py catalog --source amsat
 ```
 
-For a browser workflow, open **Menu > Location > Satellite TLE Update** on the RadioFoundry site. Load the AMSAT daily bulletin
+For a browser workflow, open **Tools > Satellite TLE Update** on the RadioFoundry site. Load the AMSAT daily bulletin
 or browse for a TLE file, then choose up to 10 FM satellites by name. Non-FM objects are not shown. ISS, SO-50 and
 AO-91 start selected when present. Search does not clear checked selections. The page refreshes the AMSAT bulletin
 before each push or bundle download; a selected file is used as supplied. A push replaces checked satellites' existing

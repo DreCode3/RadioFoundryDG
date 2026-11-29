@@ -82,8 +82,8 @@ Home
 | 7 Connections | 1 Hotspot ([Hotspot](14-hotspot.md)), 2 USB network ([USB network](15-usb-network.md)), 3 SFR, 4 Data services (where built), 5 PC and network |
 | 8 Settings | Nine groups and Radio info ([Settings](17-settings.md)). Channels, zone editing, Diagnostics and Factory reset are in **Settings > Programming** |
 
-Menu's entries show what they hold: the number of unread messages, the zone in use, a scan that runs. Where a value
-doesn't fit beside the name, it is shortened or left out.
+Menu's entries show what they hold, such as the number of unread messages or a scan that runs. In the Original look,
+Zones also shows the zone in use. Where a value doesn't fit beside the name, it is shortened or left out.
 
 In numbered lists (Menu, Scan, Location, Connections, Settings, actions, quick settings) a number key picks the row
 with that number directly. For example, **OK**, **7** opens Connections. An entry a radio doesn't have is left out, and
@@ -105,15 +105,15 @@ the tiles show their icon and number, and the title names the highlighted tile. 
 the hint row is off or has nothing to show, and the highlighted row slides sideways to show a name that is too long
 for it.
 
-On a small screen in the Panels look, a question whose text doesn't fit above its choices (Factory reset, Start new
-for another firmware's codeplug, deleting a zone, unsaved changes, a zone offer, sending a crash report) first shows
-its whole text on a page of its own. Press **OK** to turn to the next page, and on the last page **OK** shows the
+In the Panels look, a question whose text doesn't fit above its choices (Factory reset, Start new for another
+firmware's codeplug, deleting a zone, unsaved changes, a zone offer, sending a crash report) first shows its whole
+text on a page of its own. That happens most often on a small screen, and for a long zone offer on a large one. Press **OK** to turn to the next page, and on the last page **OK** shows the
 choices, so a warning such as "This can't be undone" is always read first. Each page adds one press. **Up** and
 **Down** scroll the text, and **Back** leaves without choosing. While a message banner covers the text, **OK** does
 nothing, so press it again once the banner has gone.
 
 In the Original look the question first shows its choices under the start of its text. Where the text
-doesn't fit there (Factory reset on a 128 x 64 screen, a long zone offer on a small screen), **OK** or a number key
+doesn't fit there (Factory reset on a 128 x 64 screen, a zone offer on a screen up to 160 pixels wide), **OK** or a number key
 shows the whole text on a page first, the same way, and the next **OK** on its last page shows the choices again,
 ready to choose. On any question, a choice not yet on the screen is shown and highlighted before a key picks it.
 In both looks, something can cover part of a question: a message banner, a notice on two lines, or the volume bar,
@@ -140,7 +140,7 @@ this order:
    info's values). Settings, **0** opens Find too.
 4. Contacts whose DMR ID starts with the number, from three digits on.
 5. The number itself, as a talkgroup ("Use TG 3100", "not saved") and as a private call ("Private call 3100").
-6. "Create contact 3100" when no contact has that ID. **OK** opens New Contact ([Contacts](09-dmr.md#contacts)).
+6. "Create contact 3100" when no contact has that ID. **OK** opens New contact ([Contacts](09-dmr.md#contacts)).
 
 Then:
 

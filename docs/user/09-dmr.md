@@ -132,7 +132,7 @@ On Home, **#** opens the actions for the current or last caller. A digit picks a
 | 4 | Radio check | Checks that their radio is on and in range |
 | 5 | Call alert | Pages their radio |
 | 6 | Position | Not built yet |
-| 7 | Save as contact | Opens New Contact with their ID and name ([Contacts](#contacts)). "In contacts" when they are one |
+| 7 | Save as contact | Opens New contact with their ID and name ([Contacts](#contacts)). "In contacts" when they are one |
 | 8 | Speak status | Not built yet |
 | 9 | Save to channel | Shown only when the channel has temporary changes |
 | last | Poll short data | Shown only on a trunked channel. Asks their radio for its short data; the answer arrives as a message. "Poll: no short data" when none comes |
@@ -173,7 +173,7 @@ Make a contact on the radio from Contacts, a number or a call:
   **OK**. Up to 6 digits start as a talkgroup, 7 and more as a person.
 - In a caller's or talkgroup's actions (**#**), pick **Save as contact**.
 
-<img src="../ux/screens/160x120i5/contact_edit.png" width="200" alt="New Contact">
+<img src="../ux/screens/160x120i5/contact_edit.png" width="200" alt="New contact">
 
 | Row | **OK** does |
 |---|---|
@@ -332,7 +332,7 @@ What AES does not do:
 
 To set a basic privacy key on the radio, open **Settings > Privacy** (**OK**, **8**, **6**).
 
-1. On **Key type**, press **OK** until the screen shows **8-bit (1-255)** or **16-bit (0-65535)**.
+1. On **Key type**, press **OK**, choose **8-bit (1-255)** or **16-bit (0-65535)**, and press **OK**.
 2. On **Key**, press **OK**. Type the key in decimal with the number keys (8-bit 1 to 255, 16-bit 0 to 65535).
    Press **OK** again.
 

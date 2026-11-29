@@ -32,8 +32,8 @@ channel that shows no talk target, Home looks the same.
 During a DMR call, two lines at the bottom of the channel panel show who is calling (the talker alias when the radio
 has it and **Settings > Call settings > Show talker alias** is on, else the contact's name or the ID) and the
 talkgroup. For a call the radio doesn't play, they show who is calling and the talkgroup first, then why
-("Encrypted: not played", "Other TG: not played", "No codec: voice off"; on a small screen "Encrypted", "Other TG"
-or "No codec"). Where the caller and the talkgroup don't fit on one line together, the first line shows only the
+("Encrypted: not played", "Other TG: not played", "No codec: voice off", or "Encrypted", "Other TG" and "No codec"
+on a screen 160 pixels wide, where the long text doesn't fit). Where the caller and the talkgroup don't fit on one line together, the first line shows only the
 caller. During a P25 or NXDN call they show the caller's ID and the talkgroup, or why the radio
 doesn't play the call ("Encrypted: not played", "Other TG: not played"); an encrypted call the radio can't play also
 crosses out the key in the status bar. While you transmit, the first line shows SENDING while the radio sends data (a
@@ -53,8 +53,9 @@ The bottom bar has two labels, one over each soft key: **OK** and **Back** where
 and the function of the right soft key). While the keys are locked, Home's bar says how to unlock them instead. With
 **Settings > Display > Hint row** on, the line above the bar shows what the bar can't: the other keys (**#**, **\***,
 the number keys, **PTT**, a key you hold) and what **OK** and **Back** do when it isn't their usual job, such as
-"OK save  Back cancel" while you change a value or "Back stop scan". With Hint row off, the bar stays and only that
-line goes.
+"OK save  Back cancel" while you change a value or "Back stop scan". When the line has more hints than fit, the last
+ones give way, and on a large screen a hint too long for one line takes two. With Hint row off, the bar stays and only
+that line goes.
 
 On a small screen (under 220 pixels wide or under 200 pixels high), Home has no mode bar and no hint row. The status bar shows the mode, as
 on every other screen, and the bottom bar keeps its two labels. The two lines at the bottom of the channel panel appear
