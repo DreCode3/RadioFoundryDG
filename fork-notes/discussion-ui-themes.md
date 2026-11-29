@@ -51,9 +51,10 @@ A theme never adds, removes or reorders a menu entry, never changes what a key d
 the task flows and their press budgets hold in both looks, with one exception: a confirmation whose text doesn't fit
 above its choices ([task-flows.md](../docs/ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 Panels shows that text on pages first, one press per page before the choices: for the listed flows on the compact
-layout, and on the full layout where the text doesn't fit either (the longest zone offer on 310 x 240 and 220 x 310;
-an ordinary English zone offer too near the full layout's smallest size, measured at 220 x 200 to 220 x 240 and at 200
-high up to 300 wide). The original look keeps its first
+layout, and on the full layout where the text doesn't fit either (on 310 x 240 and 220 x 310 a long zone offer, such
+as the simulator's longest in English, Spanish, French or Italian or a 17-channel English one; an ordinary English zone
+offer too near the full layout's smallest size, measured at 220 x 200 to 220 x 240 and at 200 high up to 300 wide). The
+original look keeps its first
 frame and shows the same pages after one press more: for the listed flows on 128 x 64 and 160 x 120 (Factory reset on
 128 x 64: one press opens the text, a second reaches its choices), and for the longest offer on every narrow class.
 `uiFlowTestPanels` checks the budgets on every color class, and for each confirmation in task-flows.md's table its
