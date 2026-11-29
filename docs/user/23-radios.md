@@ -148,6 +148,23 @@ The Codeplug Editor converts these when you open them ([Files](04-programming.md
 | MD-380, MD-390, RT3 | The web installer's backup, a dump of the radio's data flash, the manufacturer's CPS file (`.rdt`) | |
 | DM-32UV | The web installer's backup taken on the stock firmware, its `data-memory.bin` or `original-channels.bin` (the first 84 channels) | Past 84 channels, or offline: `tools/backup_codeplug.py BACKUP.zip -o DIR`, then open `DIR/<name>-ported.yaml` ([From a web installer backup](19-moving-from-stock-dm32.md#from-a-web-installer-backup)) |
 
+## Each radio's look
+
+The look a radio starts in (as a new radio or after a factory reset), and whether **Settings > Display > Theme** can
+switch it to the other look ([Settings](17-settings.md#display-key-1)).
+
+| Radio | Starts in | Other look |
+|---|---|---|
+| Baofeng DM-1701 | Original | None, because the visible screen is too small for the Panels look |
+| TYT MD-380 | Original | Panels, in its layout for small screens (no GPS clock) |
+| TYT MD-UV380 | Original | None in the standard firmware, because the Panels look doesn't fit in its flash |
+| Baofeng DM-32UV | Panels | Original |
+| Radioddity DB25-D PRO | Original | Panels, in its layout for small screens (no GPS clock) |
+| Baofeng DM-1801 Pro, TYT MD-9600 | Original | None, because the screen is monochrome |
+| Radioddity GD-88 | Panels (in its layout for small screens on units with the 220 × 176 screen) | Original |
+
+The Retevis RT10 has no display.
+
 ## Baofeng DM-1701
 
 Also sold as the Retevis RT84. A handheld for 136-174 and 400-480 MHz with a keypad, a channel knob, a volume knob
@@ -489,8 +506,8 @@ screen the Menu's Connections tile reads **Links**, and lists show 7 rows.
 - No USB. The serial port is on the programming cable: hotspot mode, the debug link and the network (PPP,
   [USB network](15-usb-network.md#network-over-the-programming-cable-ppp)) all run there. USB network mode isn't
   available.
-- The GPS module is checked at start-up (it must answer within 5 s) and is then powered only while **Settings >
-  Location > GPS** is on, which takes effect at once. A fix outdoors hasn't been checked yet.
+- The GPS module is checked at start-up (it must answer within 5 s) and is then powered only while **Menu >
+  Location > Location settings > GPS** is on, which takes effect at once. A fix outdoors hasn't been checked yet.
 - While APRS listens, FM on the APRS frequency plays through a different audio path, which may sound different.
 - Air band and FM broadcast receive
   ([Air band and FM broadcast](07-channels-zones-vfo.md#air-band-and-fm-broadcast)) are built in but not checked on
@@ -833,15 +850,15 @@ runs the display, keys, PTT, transmitter, GPS and FM broadcast receiver. The sec
 listens at the same time as the first, so both VFOs can receive at once. **In development:** there is no release for
 this radio yet.
 
-On the 320 × 240 panel, the default right inset is 10 pixels, giving the UI a 310 × 240 area. The radio starts in the
-Panels look, with the [Commercial and Amateur display profiles](06-home-screen.md#home-in-the-panels-look); the
-Original look is in [Settings > Display > Theme](17-settings.md#display-key-1). Units with the 220 × 176 register-style
-panel also start in the Panels look, in its layout for small screens, with 210 × 176 to draw on.
+The bezel hides the 10 pixels at the right edge of the 320 × 240 screen, which leaves 310 × 240. The radio starts in
+the Panels look, with the [Commercial and Amateur display profiles](06-home-screen.md#home-in-the-panels-look), and
+the Original look is in [Settings > Display > Theme](17-settings.md#display-key-1). Units with the smaller 220 × 176
+screen also start in the Panels look, in its layout for small screens, with 210 × 176 visible.
 
 GD-88 units differ in their RF chips: some have BK4819 chips, others FD6818 and WX4818N chips or an AT1141 synthesizer.
 RadioFoundry reads the chips at start-up and drives whichever the radio has. So far only a unit with a BK4819 and an
 AT1141 has been tested. On units with an FD6818 receiver chip, APRS transmit is not available yet. **Settings >
-About** lists the RF chips of the main receiver (RF chip lines); the second receiver's chips are not shown.
+Radio info > About** lists the RF chips of the main receiver (RF chip lines); the second receiver's chips are not shown.
 
 Once there is a release, the web installer builds the firmware for both chips and installs it in one step over the
 programming cable, first chip then second. The first time, the second chip still runs its original firmware, so the
