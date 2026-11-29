@@ -27,7 +27,7 @@ example throughout.
 Most of a look is data, and a theme can be data alone: a descriptor (`ui_theme_t`, `core/ui/ui_theme.h`) with its own
 palettes, the options it honors, a fit test and an ops table whose entries are all NULL. Every NULL op is the
 reference theme's, so such a theme draws every screen as the reference theme does, in its own colors.
-`uiThemeTest` checks exactly that.
+`uiThemeTest` compares eight sample frames of such a theme with the reference theme's, pixel for pixel.
 
 ```c
 static const ui_colors_t sea_palettes[] = {
