@@ -412,9 +412,12 @@ VERSION_TR := $(filter $(VERSION_OBJ:.o=.tr),$(TR_USED))
 BUILD_INFO_TR := $(filter $(BUILD)/core/hostlink/build_info.tr,$(TR_USED))
 ifeq ($(filter clean test print-config print-cc print-unsupported print-not-written print-required print-maximal-skip print-maximal-vars \
 	print-vars,$(MAKECMDGOALS)),)
-$(shell mkdir -p $(BUILD); echo '$(CFLAGS_APP) $(CFLAGS_3P) $(LDFLAGS)' | cmp -s - $(BUILD)/flags || \
-	{ echo '$(CFLAGS_APP) $(CFLAGS_3P) $(LDFLAGS)' > $(BUILD)/flags; \
-	rm -f $(OBJ) $(TR_USED); })
+# The flags take the sources LTO leaves out too (their -fno-lto below: LTO=1 and LTO=3p have the same flags otherwise),
+# and an object's call graph (.ci) goes with it: one compiled to LTO's IR writes none, and an old one would stay
+FLAGS_STAMP := $(CFLAGS_APP) $(CFLAGS_3P) $(LDFLAGS)$(if $(filter 1,$(LTO)), no-lto: $(filter $(LTO_EXCLUDE),$(APP_SRC)))
+$(shell mkdir -p $(BUILD); echo '$(FLAGS_STAMP)' | cmp -s - $(BUILD)/flags || \
+	{ echo '$(FLAGS_STAMP)' > $(BUILD)/flags; \
+	rm -f $(OBJ) $(OBJ:.o=.ci) $(TR_USED); })
 VERSION_STAMP := $(RFOUNDRY_VERSION) $(RFOUNDRY_RELEASE) $(RFOUNDRY_GIT_TIME) $(RFOUNDRY_GIT_SOURCE) $(RFOUNDRY_GIT_REPO)
 $(shell echo '$(VERSION_STAMP)' | cmp -s - $(BUILD)/version || { echo '$(VERSION_STAMP)' > $(BUILD)/version; \
 	rm -f $(VERSION_OBJ) $(VERSION_TR); })
