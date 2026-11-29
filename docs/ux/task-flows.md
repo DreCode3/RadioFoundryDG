@@ -186,18 +186,19 @@ While scanning (Home keys): `PTT` talks on the channel that last stopped (or the
 
 Two channels, A and B (any channel of any zone, or the VFO); `PTT` talks on the selected one. The behavior, screens and per-radio keys are in [dual-watch.md](dual-watch.md).
 
-Start: `QUICK`, `7` (tile 7, Dual watch; long `TALK_TARGET` does the same). The first time the B picker opens: a channel number, then `SELECT`. For a B in another zone or the VFO: `UP` to the Zone row, `SELECT`, pick the zone (or the VFO), `SELECT`, then the channel. Later starts use the last B (kept across power off) and take two presses. `QUICK`, `7` again stops it.
+Start: `QUICK`, `7` (tile 7, Dual watch; long `TALK_TARGET` does the same). The first time, B is the next channel of A's zone; `CONTEXT`, `3` opens the B picker, where a channel number and `SELECT` pick another. For a B in another zone or the VFO: `CONTEXT`, `1` selects B, then a Next zone side key or a VFO/MR key moves it (in the picker: `NAV_UP` to the Zone row, `SELECT`, pick the zone or the VFO, `SELECT`, then the channel). Later starts use the last B (kept across power off) and take two presses. `QUICK`, `7` again stops it.
 
-While it runs (Home keys): `PTT` talks on the selected channel and the watch goes on; `CONTEXT`, `1` talks on the other channel (an `A/B` side key or `NAV_LEFT`/`NAV_RIGHT`: one press); `NAV_UP`/`NAV_DOWN` and the knob move the selected channel; `CONTEXT` also changes A or B and shows the last caller. With Settings > Receive & VFO > Dual watch talk back on, a call that ends on the other channel selects it for 10 s so `PTT` answers there; `CONTEXT`, `1` goes back. `BACK` stops, staying on the selected channel.
+While it runs (Home keys): `PTT` talks on the selected channel and the watch goes on; `CONTEXT`, `1` talks on the other channel (an `A/B` side key or `NAV_LEFT`/`NAV_RIGHT`: one press); `NAV_UP`/`NAV_DOWN` and the knob move the selected channel; `CONTEXT` also changes A or B and shows the last caller. With Settings > Receive & VFO > Dual watch talk back on, a call that ends on the other channel selects it for 10 s so `PTT` answers there; `CONTEXT`, `1` goes back. `BACK` twice stops, staying on the selected channel (the first press says to press it again).
 
 | | K | M | V | F | Budget |
 |---|---|---|---|---|---|
 | Start with the last B | 2 | 2 | 2 | 2 | 2 |
-| Start, B from this zone by number | 4 | 4 | 4 | 4 | 4 |
-| Start, B on the VFO | 6 | 6 | 6 | 6 | 6 |
-| Start, B in another zone | 7 | 7 | 7 | 7 | 7 |
-| Talk on B | 2 (`#`,`1`; 1 with an A/B key) | 2 | 2 | 2 | 2 |
-| Stop | 1 (`BACK`) | 1 | 1 | 1 | 1 |
+| Start, B the next channel (the first time) | 2 | 2 | 2 | 2 | 2 |
+| Start, then B from this zone by number | 6 (`QUICK`,`7`, `CONTEXT`,`3`, the number, `SELECT`) | 6 | 6 | 6 | 6 |
+| Start, B on the VFO | 5 (`QUICK`,`7`, `CONTEXT`,`1`, a VFO/MR key) | 5 | 5 | 5 | 5 |
+| Start, B in another zone | 5 (`QUICK`,`7`, `CONTEXT`,`1`, a Next zone side key) | 5 | 5 | 5 | 5 |
+| Talk on B | 2 (`CONTEXT`,`1`; 1 with an A/B key) | 2 | 2 | 2 | 2 |
+| Stop | 2 (`BACK`,`BACK`) | 2 | 2 | 2 | 2 |
 | Talk back on (Settings > Receive & VFO) | 6 (`SELECT`,`8`,`5`, `NAV_DOWN` to the row, `SELECT`) | 6 | 6 | 6+n | 6 |
 
 The budgets are the ones `tests/host/uiFlowTest.c` checks ("11 dual watch ..."). Zone scan starts in 3 (Menu > Scan: `SELECT`, `5`, `1`).
@@ -396,7 +397,7 @@ the radio follows its zone to the new position and stays on its channel.
 ## 27. Create a contact from a typed number
 
 1. On Home type the ID or talkgroup: Find's last row is "Create contact 9999876" when no contact has that number.
-2. Focus it, `SELECT`: New Contact opens with the ID, the type (a person for 7 digits and more) and the number as its
+2. Focus it, `SELECT`: New contact opens with the ID, the type (a person for 7 digits and more) and the number as its
    name. From a caller's or talkgroup's actions it is Save as contact (`7` for a person), filled from the call.
 3. Change the name or type if needed, long `SELECT` saves.
 
@@ -416,7 +417,8 @@ on a talkgroup: the name (`SELECT`, text entry, `SELECT`), `NAV_DOWN`, the ID (`
 `NAV_DOWN` to a value and `SELECT` takes it. The rows' order (information-architecture.md) is chosen so every flow
 through the page meets these budgets in both looks, on every display class, with or without the Theme row and the
 look's appearance rows. `uiFlowTest` checks them in the original look, `uiFlowTestPanels` on every color class in
-both looks.
+both looks. Panels has no Colors, Highlight color or Filled status bar row, so in panels only the Language and
+Backlight flows run, and no flow reaches panels' own rows (Display profile, Day/Night, GPS clock).
 
 | | K | Budget |
 |---|---|---|
@@ -432,9 +434,9 @@ both looks.
 ## Confirmations whose text doesn't fit above their choices
 
 A confirmation (factory reset, another firmware's codeplug, deleting a zone, unsaved changes, a zone offer, the crash
-report's question) is counted in its task's flow and budget like any other screen. On the compact panels layout
-(under 220 pixels wide or 200 high), where a confirmation's text doesn't fit above its choices, the text first shows
-on pages of its own, and each page takes one `SELECT` before the choices, so a consequence is read
+report's question) is counted in its task's flow and budget like any other screen. In panels, where a confirmation's
+text doesn't fit above its choices (most often on the compact layout, under 220 pixels wide or 200 high), the text
+first shows on pages of its own, and each page takes one `SELECT` before the choices, so a consequence is read
 before the choice. The original look keeps its first frame there, the choices under the cut text, and its `SELECT`
 shows the same pages first: one press more, then one per page. That is an exception to the budgets above: such a flow
 takes its budget plus those presses. Where the text fits above the choices it shows there and the budget holds as it
@@ -442,9 +444,10 @@ is: the flows below in panels on the full-layout classes 310 x 240 and 220 x 310
 classes the second table gives +0. The full layout pages a text that doesn't fit, as the compact one does. On 310 x
 240 and 220 x 310, the longest zone offer a radio can send (two 16-character names, an 8-digit ID and both counts)
 takes a page, one press, in English, Spanish, French and Italian, and fits in Chinese. A shorter English offer can
-take a page on both as well, such as 17 channels for "County repeaters" from "Regional club". Near the full layout's
-smallest size an ordinary English zone offer takes a page too: measured in the simulator, it pages at 220 x 200 to
-220 x 240 and at 200 high up to 300 wide, and fits at 220 x 250 and taller and at 320 x 200. Other confirmations were
+take a page on both as well, such as 17 channels for "County repeaters" from "Regional club" (measured by hand, not
+in the suite). Near the full layout's smallest size an ordinary English zone offer takes a page too: measured by hand
+in the simulator, not in the suite, it pages at 220 x 200 to 220 x 240 and at 200 high up to 300 wide, and fits at
+220 x 250 and taller and at 320 x 200. Other confirmations were
 measured only on the classes in the tables.
 
 `uiFlowTestPanels` checks each flow below on each compact class, and in the original look on every color class where

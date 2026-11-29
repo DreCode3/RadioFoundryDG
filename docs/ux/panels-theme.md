@@ -143,6 +143,10 @@ carries over. Up and Down follow the numbers.
   a key held) and what OK or Back do when it isn't their usual job: "OK save  Back cancel" in a value editor, "Back
   stop scan", "OK send". A plain "OK open" in a list repeats the bar, so it isn't shown; every hint that remains is
   news. This follows P8 and P9: each press is explained, but nothing the user already sees is said twice.
+- **A long hint keeps its words.** The row drops its last groups whole while it doesn't fit, then uses the screen's
+  whole width. On the full layout a row still too wide takes two lines from one left edge, with Home's pane ending
+  above the first, and at the full layout's least height (200 to 202 px) Home's zone line gives way to the second
+  line. Anything still too wide is cut at its end, never in its middle, on either layout.
 - **Hint row off hides only the hint row.** The bar stays, because it is how the two soft keys are labeled.
 - **Keys locked.** Home's bar says how to unlock the keys in large text, in place of the labels, because nothing else
   works until then (P8: a press that does nothing explains itself).
@@ -209,7 +213,8 @@ On a display under 220 pixels wide or under 200 high (down to 158 x 127) the pan
   on a page of its own, as a long message's Full message page does; OK turns to the next page, then from the last one
   shows the choices. A consequence such as "This can't be undone" is read before the choice, never cut or skipped (P7).
   Each page adds one press before the choices, an exception to the confirmations' press budgets
-  ([task-flows.md](task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
+  ([task-flows.md](task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)). The full layout does the
+  same where a text doesn't fit, most often for a long zone offer.
 - **The position stays a pair.** The GPS Status and Grid pages show latitude and longitude together, ahead of the
   satellite count where all three don't fit; the Signal page keeps its bars, its satellite numbers giving way first.
 - **A long value leaves its label room.** A value too long for its row is shortened at its end before it covers the
