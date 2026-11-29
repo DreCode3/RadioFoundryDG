@@ -1,12 +1,10 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 The RadioFoundry Authors -->
 <!-- Final text for the upstream GitHub Discussions board (Ideas). Fork-only: post the text below the line, not this file.
-     Facts as of feat/gd88-gui at 88506560 (Nov 29, 2026). The CI row and the Measured cost table are from the full CI
-     at 88506560 (fork-notes/tools/ci-par.sh; its summary and size report in ../rf-work.noindex/ci-88506560/). Attach
+     Facts as of feat/gd88-gui at 3c2543d7 (Nov 29, 2026). The CI row and the Measured cost table are from the full CI
+     at 3c2543d7 (fork-notes/tools/ci-par.sh; its summary and size report in ../rf-work.noindex/ci-3c2543d7/). Attach
      the images listed at the end; copies with a README are in ../rf-port-out/discussion/. The PR series in detail:
-     upstream-pr-plan.md.
-     Pending before posting: the DM-32 maximal build, which overflowed by 1,888 B at 88506560 (a fix is being
-     measured). Replace "DM-32 maximal: pending" in the CI row with its result, then delete this note. -->
+     upstream-pr-plan.md. -->
 
 ---
 
@@ -127,7 +125,7 @@ against the code it replaced.
 | Gallery | Five classes in panels, 189 PNGs each (159 screens and 30 palette and highlight pages): `320x240iR10-panels` (the GD-88 look as the radio draws it; before the dual watch change, each of its frames with a counterpart in my frozen reference renders, 165 of 189, was pixel-identical to it), `240x320i10x5` (220 x 310) and the compact `160x128-panels`, `160x128iL2T1-panels` (158 x 127) and `220x176iR10-panels`. Their night pages draw the Night palette |
 | Text that fits | Text alternates (`{long|short}`) for narrow screens, whole-word short forms in English, Spanish, Italian, French and Chinese, never a font under 8x16 in panels |
 | Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs on `main`, five with the bring-up branch's 320 x 240 class, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly, then that every choice is drawn and focused in its turn; the crash report's start-up question runs only in the look a class starts in; the original look's confirmations whose text is cut, with their first frame and pages, on its own classes, 128 x 64 included; a choice reached by queued keys) |
-| CI | `tools/ci.sh` on every board at `88506560` (Nov 29, run board by board in parallel by a fork-only script): 802 firmware configurations, every one but the DM-32 maximal built with zero warnings, and the checks step passed. DM-32 maximal: pending. Skipped: the similarity scan (it needs the reference trees) and the `uv380_family` board (no `board.mk` yet). The fork's pixel-baseline scripts (not in upstream) compared 2,939 rendered frames with 0 unintended changes; upstream's equivalent is the gallery diff and `uiSim --layout` |
+| CI | `tools/ci.sh` on every board at `3c2543d7` (Nov 29, run board by board in parallel by a fork-only script): 802 firmware configurations built with zero warnings, and the checks step passed. Skipped: the similarity scan (it needs the reference trees) and the `uv380_family` board (no `board.mk` yet). The fork's pixel-baseline scripts (not in upstream) compared 2,939 rendered frames with 0 unintended changes; upstream's equivalent is the gallery diff and `uiSim --layout` |
 | Not done | HIL and on-air checks of the new UI; native-speaker review of the French, Italian, Spanish and Chinese wording |
 
 Docs on the branch: a Themes section in `docs/spec/ui.md`, `docs/dev/ui-themes.md` (how to add a theme),
@@ -209,20 +207,20 @@ hand.
 
 ## Measured cost
 
-Image sizes from the full CI at `88506560` (default builds; "panels off" is ci's `no-UI_THEME_PANELS` build):
+Image sizes from the full CI at `3c2543d7` (default builds; "panels off" is ci's `no-UI_THEME_PANELS` build):
 
 | Radio | Default image | Panels off | Panels costs |
 |---|---:|---:|---|
-| DM-32UV | 810,596 | 787,708 | 22,888 B (full layout) |
-| GD-88 | 804,920 | 777,196 | 27,724 B (both layouts) |
-| MD-380 | 623,844 | 585,516 | 38,328 B, of which about 17.3 KB are the anti-aliased fonts panels draws (the original look keeps the bitmap ones) |
-| DB25-D PRO | 774,244 | 735,600 | 38,644 B, of which about 17.4 KB fonts |
+| DM-32UV | 809,652 | 786,764 | 22,888 B (full layout) |
+| GD-88 | 803,980 | 776,256 | 27,724 B (both layouts) |
+| MD-380 | 623,828 | 585,540 | 38,288 B, of which about 17.3 KB are the anti-aliased fonts panels draws (the original look keeps the bitmap ones) |
+| DB25-D PRO | 773,304 | 734,660 | 38,644 B, of which about 17.4 KB fonts |
 | DM-1701 | 712,412 | not built | 0 B of panels code |
 | MD-UV380 | 713,680 | not built | 0 B of panels code |
 
 Dual watch's call list in panels added about 690 B to each panels radio (632 B on the MD-380) and no code to the
 others; its short form "A and B receiving" adds about 20 B of text per language to every radio's language tables. Every radio has room left in its default image: the least is 23,600 B on the MD-UV380, then 24,868 B on the DM-1701
-(at `88506560`).
+(at `3c2543d7`).
 
 On the radios without panels, what the branch adds over upstream `main` is shared behavior only. Measured on the
 DM-1701 and MD-UV380 maximal builds (LTO, at `fa8e74cd`): about +7.6 KB, of which 2.6 KB is the bring-up branch and the
@@ -231,7 +229,7 @@ changes then recovered space without changing a frame: language tables with an o
 20-byte Settings rows (400 B), and LTO for the third-party code in those two boards' maximal builds (about 3.7 KB).
 Default images came out 384 to 720 B smaller than before them. That was enough for the DM-1701 (1,016 B free in its
 maximal build) but left the MD-UV380's 272 B short, so its maximal build also leaves `FONT_AA` out (6,080 B,
-`cee9bbcd`): 4,176 B free at `88506560`, after the dual watch work and the reader below. That board has no
+`cee9bbcd`): 4,160 B free at `3c2543d7`, after the dual watch work and the reader below. That board has no
 `FONT_AA_THEME_ONLY`, so with `FONT_AA` its original look itself would draw the anti-aliased fonts. The cost is that
 the maximal build no longer covers `FONT_AA` on that board; the MD-380, DB25-D, DM-32UV and GD-88 builds still do.
 
@@ -243,7 +241,7 @@ which 23 B on each are named variables), none of it panels code, and 196 B and
 refused-PTT changes, `030d0135` to `014d070c`, which add nothing to the other three.) From `030d0135` to `4b200bca`
 the three boards without panels grew 1,172 B, 1,296 B and 1,624 B. The DM-1701's maximal build then overflowed by
 544 B (a clean build at `7d7121bf`; 588 B with the version stamp of a build with uncommitted files), so it leaves
-`FONT_AA` out as the MD-UV380's does: 5,440 B free, and 4,176 B on the MD-UV380 (at `88506560`). Neither board has `FONT_AA_THEME_ONLY`, so with `FONT_AA` their original look itself would draw the
+`FONT_AA` out as the MD-UV380's does: 5,408 B free, and 4,160 B on the MD-UV380 (at `3c2543d7`). Neither board has `FONT_AA_THEME_ONLY`, so with `FONT_AA` their original look itself would draw the
 anti-aliased fonts; their maximal builds no longer cover that option, and the other color boards still build the font
 code.
 
