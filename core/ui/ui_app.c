@@ -2205,8 +2205,9 @@ static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def
 }
 
 // The page, or the rows, of what the confirmation decides on now: one read of its body, checked, measured against the
-// layout in use now, and drawn as read (a second read could find it gone)
-static void confirm_draw(const ui_scr_def_t *d)
+// layout in use now, and drawn as read (a second read could find it gone). Not inlined: inlined, its covered() tests
+// cost the UI task's own frame 8 bytes in an LTO build, on every chain (the deepest runs through ui_app_tick)
+static __attribute__((noinline)) void confirm_draw(const ui_scr_def_t *d)
 {
 	const char *body = d->body();
 	confirm_new(d, body, false);
