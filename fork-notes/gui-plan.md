@@ -824,6 +824,20 @@ resources spent on diminishing returns):
      (731,808 B and 733,072 B maximal). VIBRATE and the language stride unchanged. FreeRTOS built with LTO hasn't run on
      a radio: only the CI-only maximal image uses it.
 
+   - The Fable verifier agrees with round 6's fixes at `5f42c341` ([report](reports/codex-review/fable-round3.md)), with
+     five notes.
+   - Decided Nov 29 (user): a choice acts only if its row is uncovered when the key acts.
+   - Done in `0efaf4a5`..`56a54287`: `row_shown` also requires `!covered()`, in both looks
+     (`test_choice_acts_only_when_uncovered`: Factory reset under a call alert, a zone offer's Import and Reject under a
+     message banner, each acting once the cover goes; all 10 subtests fail without it; two tests that picked under a
+     cover now wait); the spec and the manual name the two-line notice as a cover and say a row acts only uncovered
+     (`cec6a813`); the simulator keeps the import's zone (`expect:zs_into`) and Add to zone imports into the zone picked,
+     never A's in the nested case (`f80a4fd9`; 80 subtests fail with a fixed zone); `03954118`'s one behavior change
+     noted here and in the PR plan; the French reset question in the post's reported list. Host suite exit 0 (92
+     prototype tests), `uiSim --layout` 0 problems, 271 ellipses, gallery unchanged, `cc.sh` 162 differ and 0 of 2,939
+     from `5f89c26f`; GD-88 default 804,908 B, maximal 2,664 B free; ui 204 free, MD-380 316, MD-9600 96; 59, 59, 80
+     unresolved; DM-1701 maximal 5,456 B and MD-UV380 4,192 B free; i18n, doc links, generic check, reuse lint clean.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
