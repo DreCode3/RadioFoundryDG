@@ -122,14 +122,16 @@ link's `ui.screen`), flags, and callbacks for list rows, SELECT, CONTEXT, the ta
 a body, raw keys, drawing and entry. List screens need only `count` and `item`; the generic list code does focus,
 scrolling, numbered shortcuts (`SF_NUMBERED`: 1-9, then 0 for the 10th row; later rows have none), T9 filtering (`SF_FILTER`), and the long-press target.
 
-A screen that decides takes a key only once it was drawn with no banner or volume bar over it since it came on top
-(by a push, or by the screen above it leaving): a confirmation (`SF_CONFIRM`, and `SF_CONFIRM_ASK` where it asks), in
-every theme, and a pick list whose OK writes at once (`SF_DRAWN_FIRST`: Add to zone). A key queued while the screen
-opened picks nothing the user hasn't seen; the screen is drawn and the next key acts. BACK still leaves. Such a
-screen's OK and digits also pick only a row its last frame with no banner or volume bar over it drew (`ui_list_shown`
-from the frame's top): a Down queued past the rows on screen, or a digit for a row below them (3 for Reject under
-Import and Preview), focuses that row and shows it, and the next key picks it. Ordinary lists act on the row reached
-at once.
+A screen that decides takes a key only once it was drawn with nothing over it since it came on top (by a push, or by
+the screen above it leaving): no banner, no volume bar and no notice on two lines, whose first line covers the
+screen's last. That is a confirmation (`SF_CONFIRM`, and `SF_CONFIRM_ASK` where it asks), in every theme, and a pick
+list whose OK writes at once (`SF_DRAWN_FIRST`: Add to zone). A key queued while the screen opened picks nothing the
+user hasn't seen; the screen is drawn and the next key acts. BACK still leaves. Such a screen's OK and digits also
+pick only a row its last frame with nothing over it drew (`ui_list_shown` from the frame's top), and only while
+nothing covers the screen as the key acts: a Down queued past the rows on screen, or a digit for a row below them (3
+for Reject under Import and Preview), focuses that row and shows it, and the next key picks it; a key that comes
+while a cover is up picks nothing until a frame without it has been drawn. Ordinary lists act on the row reached at
+once.
 
 A confirmation's text is read whole before its choices take a key, in every theme. Where it fits above them
 (`ui_list_body_fits`) it is drawn with them. Where it doesn't, a theme with `UI_THEME_OPT_BODY_FIRST` shows it on pages
@@ -1181,16 +1183,16 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
   page (`ui_draw_confirm_page`, as the message screen's Full message page).
   Up and Down scroll; OK turns to the next page, a page's worth of lines at a time, and from the last page shows the
   choices; Back leaves as on the choices; another key shows "Not used here". OK turns nothing until the page it leaves
-  was drawn with no banner or volume bar over it (a key queued before the page was painted, or pressed under a message
-  banner or the knob's volume bar), so every line is shown before the choices. The choices take a key only once they
-  were drawn with no banner or volume bar over them, also where the text fits above them from the start, so a key
-  queued while the screen opened picks nothing; Back leaves at once. Each draw reads what the confirmation decides on
-  once and draws the page or the choices from that read: one gone (a zone offer withdrawn) leaves the page for the
-  screen's empty state ("No share waiting"), one whose text or serial changed (a newer offer) is read again from its
-  start. A key looks only at the offer's serial. The page and its choices are their screen's: back on a confirmation
-  after another one was opened above it, its text is read again from its start. The page's bottom row is the
-  confirmation's own hint once its last line shows. The compact layout needs it; the full layout's confirmations fit.
-  Each page adds one press before the choices
+  was drawn with nothing over it (a key queued before the page was painted, or pressed under a message banner, the
+  knob's volume bar or a notice on two lines), so every line is shown before the choices. The choices take a key only
+  once they were drawn with nothing over them and while nothing covers them, also where the text fits above them from
+  the start, so a key queued while the screen opened picks nothing; Back leaves at once. Each draw reads what the
+  confirmation decides on once and draws the page or the choices from that read: one gone (a zone offer withdrawn)
+  leaves the page for the screen's empty state ("No share waiting"), one whose text or serial changed (a newer offer)
+  is read again from its start. A key looks only at the offer's serial. The page and its choices are their screen's:
+  back on a confirmation after another one was opened above it, its text is read again from its start. The page's
+  bottom row is the confirmation's own hint once its last line shows. The compact layout needs it; the full layout's
+  confirmations fit. Each page adds one press before the choices
   ([task-flows.md](../ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 - **The focused row slides** in the compact layout: where its label, in its shortest form, doesn't fit beside the
   value (in its shortest form), it rests shortened for 1 s, slides left 2 px every 100 ms until its end shows, rests

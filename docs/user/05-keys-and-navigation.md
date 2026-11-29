@@ -116,8 +116,9 @@ In the Original look the question first shows its choices under the start of its
 doesn't fit there (Factory reset on a 128 x 64 screen, a long zone offer on a small screen), **OK** or a number key
 shows the whole text on a page first, the same way, and the next **OK** on its last page shows the choices again,
 ready to choose. On any question, a choice not yet on the screen is shown and highlighted before a key picks it.
-In both looks, the volume bar covers part of the screen for about 3 seconds after you turn the volume knob, and
-**OK** on a question's page waits until the bar has gone.
+In both looks, a question waits while something covers part of it: a message banner, a notice on two lines, or the
+volume bar, which shows for about 3 seconds after you turn the volume knob. **OK** on its page and the keys that
+choose wait until the cover has gone.
 
 In long lists (Contacts, Channels, a zone's channels) the number keys filter the list by name, the way a phone
 keypad spells words. **2** is ABC, **3** is DEF, and so on to **9** (WXYZ). Each key narrows the list to names with a
