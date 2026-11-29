@@ -1394,6 +1394,16 @@ static const char *panels_why_line(const font_t *f, const font_t **f1, const cha
 		*f1 = small;
 	}
 	*text = line;
+	const char *rest = ui_wrap_line(small, why, room, line, cap);
+	if (gfx_text_width(small, rest) <= room)
+		return rest;
+	// The rest too long for the second line: ui_wrap_line counts the space after a word against the width, so a word
+	// that ends at the line's end moved to the next line ("Encrypted" / "channels can't..."). Asked for one space more
+	// it breaks after that word, and where the line it gives fits the room that is the break ("Encrypted channels" /
+	// "can't send text")
+	const char *more = ui_wrap_line(small, why, room + gfx_text_width(small, " "), line, cap);
+	if (gfx_text_width(small, line) <= room)
+		return more;
 	return ui_wrap_line(small, why, room, line, cap);
 }
 

@@ -777,13 +777,13 @@ class PrototypeTest(unittest.TestCase):
     def test_compact_refused_ptt_reason_wraps_onto_two_lines(self):
         # On the 160 px classes a refused PTT's reason too wide for the call line wraps onto the second one, which
         # gives way to it (decided Nov 28): every reason (pttrefuse:<n>, the view of a radio that refused for reason
-        # n) shows whole over at most two lines in every language, inside the screen, nothing cut. Only a text two
-        # lines don't hold is cut, at its end: English's "Encrypted channels can't send text" (a data refusal),
-        # Italian's "Canale ripetitore: PTT off" on panels' own 132 px lines (a repeater channel shows it on the
-        # reference body's wider ones, whole) and "La radio ha rifiutato di trasmettere"
+        # n) shows whole over at most two lines in every language, inside the screen, nothing cut. A word that ends
+        # at the line's end stays on it where the rest would not fit the second line otherwise ("Encrypted channels" /
+        # "can't send text", "Canale ripetitore:" / "PTT off" on panels' own 146 and 148 px lines). Only a text two
+        # lines don't hold is cut, at its end: Italian's "La radio ha rifiutato di trasmettere"
         sims = {"en": SIM, "es": SIM, "it": SIM.with_name("uiSimIt"), "fr": SIM.with_name("uiSimFr"), "zh": SIM_ZH}
         names = {1: "rxonly", 6: "nocodec", 17: "sfrrpt", 19: "refused"}
-        three_lines = {"en": (27,), "it": (17, 19)}
+        three_lines = {"it": (19,)}
         for lang, binary in sims.items():
             for geometry in ("160x128-panels", "160x128iL2T1-panels"):
                 for n in range(1, 28):

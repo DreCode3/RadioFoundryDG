@@ -695,10 +695,12 @@ resources spent on diminishing returns):
      short forms are removed** (keys, `ui_deny_short`, translations; the catalogs are as before `065f05b4`): wrapped,
      the long text fits two lines in every catalog, so nothing used them. Test:
      `test_compact_refused_ptt_reason_wraps_onto_two_lines`, every reason (`pttrefuse:<n>`) in five languages on both
-     160 px classes and both bodies; it fails with one line in either body and with a middle cut. Three texts need a
-     third line on panels' own 132 px lines and are cut at their end: English "Encrypted channels can't send text" (a
-     data refusal, not PTT's), Italian "La radio ha rifiutato di trasmettere", and Italian "Canale ripetitore: PTT
-     off" (which a repeater channel shows on the reference body's wider lines, whole). Host suite exit 0, `uiSim
+     160 px classes and both bodies; it fails with one line in either body and with a middle cut. Three texts were
+     cut at their end on panels' own call lines (146 px on 158 x 127, 148 px on 160 x 128; "132 px" here before was
+     wrong, R5-07): English "Encrypted channels can't send text" (a data refusal, not PTT's), Italian "La radio ha
+     rifiutato di trasmettere", and Italian "Canale ripetitore: PTT off" (which a repeater channel shows on the
+     reference body's wider lines, whole). Only the Italian generic refusal needs a third line: the other two fit two
+     lines with a better break, done in the round below. Host suite exit 0, `uiSim
      --layout` 0 problems (English; the other languages' 239 unchanged), `cc.sh` against `rf-base-step8` 162 differ
      and 0 of 2,939 differ from `48ce059e` (no gallery frame shows a refusal on a 160 px class), 1,248 original-look
      runtime frames identical. GD-88 803,972 B, ui 1,664 deepest, 204 free; MD-380 623,252 B, ui 1,548, 308 free
