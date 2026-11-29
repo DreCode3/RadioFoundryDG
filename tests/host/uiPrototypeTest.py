@@ -584,6 +584,18 @@ class PrototypeTest(unittest.TestCase):
         self.run_sim(SIM.with_name("uiSimFr"), "fr", "220x176iR10-panels", "p25t:2,7,8,1,11 expect:layout=0 "
                      "expect:cuts=1 expect:hides=de_TX")
 
+    def test_panels_cuts_no_english_text_in_its_middle(self):
+        # Panels' hint row keeps a row with no group left to drop whole across the screen where it fits there, else
+        # cuts it at its end: on 220 x 310 a refused PTT's repair hint "Pick a user channel to talk" (216 px in 8x16)
+        # was "Pick a user c...nnel to talk". Every refusal on own, repeater and trunked channels, the five panels
+        # classes, English
+        for geometry in ("160x128-panels", "160x128iL2T1-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5"):
+            for state in ("", "sfrrpt ", "t3 "):
+                for n in range(28):
+                    with self.subTest(geometry=geometry, state=state, reason=n):
+                        self.run_script(state + "pttrefuse:%d pttdown expect:midcuts=0" % n, geometry)
+        self.run_script("sfrrpt pttdown expect:shows=Pick_a_user_channel_to_talk expect:layout=0", "240x320i10x5")
+
     @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
     def test_original_gps_text_is_not_cut(self):
         # The compact panels layout cuts a GPS row's translation too wide for its 8x16 rows at its end; the original look

@@ -1128,18 +1128,20 @@ static void panels_bottom(const char *text, unsigned flags, const char *soft_key
 		*cut = 0;
 	}
 	if (row[0]) {
-		if (panels_small())
-			ui_fit_end(rf, row, room, fit, sizeof fit);	// a group the compact row can't hold, at its end
-		else
-			gfx_text_fit(rf, row, room, fit, sizeof fit);
+		// A row with no group left to drop: across the screen where it fits there ("Pick a user channel to talk", 216 px
+		// on 220 px), else cut at its end, never in its middle, as the compact row is
+		if (gfx_text_width(rf, row) > room && gfx_text_width(rf, row) <= gfx_width() - 4)
+			room = gfx_width() - 4;
+		ui_fit_end(rf, row, room, fit, sizeof fit);
 		color_t ink = ui_col.dim;
 		if (flags & UI_BAR_ALERT) {
 			// Over the alarm color (the emergency screen): on the pane's own ground, in the body text's ink
 			panels_pane(panels_hint_top() - 2, rf->h + 4, ui_col.bg);
 			ink = ui_col.fg;
 		}
-		gfx_text(rf, gfx_text_width(rf, fit) <= gfx_width() - 2 * m->margin ? m->margin : 6, panels_hint_top(), fit,
-			 ink);
+		int fw = gfx_text_width(rf, fit);
+		gfx_text(rf, fw <= gfx_width() - 2 * m->margin ? m->margin : fw <= gfx_width() - 12 ? 6 : 2, panels_hint_top(),
+			 fit, ink);
 	}
 	const char *left = (flags & (PANELS_BAR_MENU | PANELS_BAR_IDLE)) ? TR(FIND_CHIP_MENU, "Menu") :
 		(keys & 1u) || (flags & PANELS_BAR_KEYS) || ((flags & UI_BAR_LIST) && (flags & UI_BAR_NUMBERED)) ? "OK" : NULL;

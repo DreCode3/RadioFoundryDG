@@ -3416,6 +3416,19 @@ static bool check(const char *kv, char *err, size_t len)
 		}
 		snprintf(got, sizeof got, "%d", n);
 	}
+	else if (strcmp(key, "midcuts") == 0) {	// the drawn texts shortened in their middle: an ellipsis with text after it
+		int n = 0;	// a text with UTF-8 in it (Chinese) is left out: the ellipsis's byte occurs inside its characters
+		for (int i = 0; i < live_n; i++) {
+			const unsigned char *t = (const unsigned char *)live[i].s;
+			bool utf8 = false, mid = false;
+			for (size_t j = 0; t[j] != 0; j++) {
+				utf8 |= t[j] >= 0xC0 && t[j + 1] >= 0x80 && t[j + 1] < 0xC0;
+				mid |= t[j] == (unsigned char)GLYPH_ELLIPSIS[0] && t[j + 1] != 0;
+			}
+			n += mid && !utf8;
+		}
+		snprintf(got, sizeof got, "%d", n);
+	}
 	else if (strcmp(key, "posreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_position_reads);
 	else if (strcmp(key, "powerreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_power_reads);
 	else if (strcmp(key, "setchecks") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_set_checks);
