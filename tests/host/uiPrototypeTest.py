@@ -951,6 +951,15 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script(offer + "msg:9991234,Hi queued:1 ok expect:depth=2 expect:zs_imports=0 "
                                 "wait:9000 ok expect:zs_imports=1", geometry)
 
+    def presses(self, binary, lang, geometry, script):
+        """The presses the simulator counted for script (its last line, "presses N")."""
+        if not binary.exists():
+            self.skipTest(binary.name + " not built")
+        run = subprocess.run([binary, "--geom", geometry, "--script", script], capture_output=True, text=True,
+                             errors="replace", timeout=15, env=dict(os.environ, UI_LANG=lang))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        return int((run.stdout + run.stderr).strip().split()[-1])
+
     def frame_bytes(self, binary, lang, geometry, script):
         """The PNG the simulator writes after script, as bytes (the same frame gives the same bytes)."""
         if not binary.exists():
@@ -984,6 +993,9 @@ class PrototypeTest(unittest.TestCase):
                     page2 = self.frame_bytes(binary, lang, geometry, busy + "ok")
                     self.assertEqual(self.frame_bytes(binary, lang, geometry, busy + burst), page2)
                     self.assertEqual(self.frame_bytes(binary, lang, geometry, busy + burst + ",ok"), page2)
+                    # Every key of the burst is pressed, the 1 at its end included
+                    self.assertEqual(self.presses(binary, lang, geometry, busy + burst + ",ok,1"),
+                                     self.presses(binary, lang, geometry, busy + burst + ",ok") + 1)
                     self.run_sim(binary, lang, geometry, busy + burst + ",ok,1 expect:confirmpage=1 "
                                  "expect:zs_imports=0 rows 1 expect:zs_imports=1")
                     # A page drawn under a banner isn't read: Downs pressed while a message covers the text stop at
@@ -1003,6 +1015,8 @@ class PrototypeTest(unittest.TestCase):
                     open_ = busy + "expect:confirmpage=2 ok "
                     page2 = self.frame_bytes(binary, lang, geometry, open_ + "ok")
                     self.assertEqual(self.frame_bytes(binary, lang, geometry, open_ + burst), page2)
+                    self.assertEqual(self.presses(binary, lang, geometry, open_ + burst + ",ok,1"),
+                                     self.presses(binary, lang, geometry, open_ + burst + ",ok") + 1)
                     self.run_sim(binary, lang, geometry, open_ + burst + ",ok,1 expect:zs_imports=0 rows 1 "
                                  "expect:zs_imports=1")
         hidden = 0

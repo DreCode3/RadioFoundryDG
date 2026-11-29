@@ -3297,6 +3297,17 @@ static const char *screen(void)
 	return s.screen;
 }
 
+// A script's text into a buffer, whole: a token or value too long for it fails the script, never runs cut (a key list
+// that lost its last key would pass for one that pressed it)
+static bool copy_whole(char *dst, size_t cap, const char *src, char *err, size_t len)
+{
+	if ((size_t)snprintf(dst, cap, "%s", src) >= cap) {
+		snprintf(err, len, "too long for the simulator (%zu bytes at most): %.40s...", cap - 1, src);
+		return false;
+	}
+	return true;
+}
+
 static bool check(const char *kv, char *err, size_t len)
 {
 	char key[32], want[64], got[64];
@@ -3307,7 +3318,8 @@ static bool check(const char *kv, char *err, size_t len)
 	}
 	memcpy(key, kv, (size_t)(eq - kv));
 	key[eq - kv] = 0;
-	snprintf(want, sizeof want, "%s", eq + 1);
+	if (!copy_whole(want, sizeof want, eq + 1, err, len))
+		return false;
 	for (char *p = want; *p; p++)
 		if (*p == '_' && strcmp(key, "showsraw") != 0)
 			*p = ' ';
@@ -3793,7 +3805,8 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "queuedopen") == 0 && arg != NULL) {
 		// queuedopen:ok,ok: ticks until one opens another screen, then those keys before the screen's first frame
-		snprintf(open_keys, sizeof open_keys, "%s", arg);
+		if (!copy_whole(open_keys, sizeof open_keys, arg, err, len))
+			return false;
 		ui_app_status_t st0;
 		ui_app_status(&st0);
 		open_from_depth = st0.depth;
@@ -3816,8 +3829,9 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "queued") == 0 && arg != NULL) {
 		// queued:ok,ok: short presses that reach the UI one after another with no tick, so nothing is drawn between
 		// them (keys queued while the UI task was busy), then the ticks of one press
-		char names[64], *at;
-		snprintf(names, sizeof names, "%s", arg);
+		char names[128], *at;
+		if (!copy_whole(names, sizeof names, arg, err, len))
+			return false;
 		for (char *k = strtok_r(names, ",", &at); k != NULL; k = strtok_r(NULL, ",", &at)) {
 			size_t i = 0;
 			while (i < sizeof keys / sizeof keys[0] && strcmp(k, keys[i].name) != 0)
@@ -3838,7 +3852,8 @@ static bool run_token(char *t, char *err, size_t len)
 		// so a flow names the row it means and survives rows that a build adds or leaves out before it. Label is the
 		// English or the language in use, so a script reaches the same row in every language (UI_LANG)
 		char want[64];
-		snprintf(want, sizeof want, "%s", arg);
+		if (!copy_whole(want, sizeof want, arg, err, len))
+			return false;
 		for (char *p = want; *p; p++)
 			if (*p == '_')
 				*p = ' ';
@@ -4828,12 +4843,12 @@ int sim_color_find(const char *name)
 bool sim_run(const char *script, char *err, size_t err_len)
 {
 	char buf[1024];
-	snprintf(buf, sizeof buf, "%s", script);
+	if (!copy_whole(buf, sizeof buf, script, err, err_len))
+		return false;
 	char *save = NULL;
 	for (char *t = strtok_r(buf, " \t\n", &save); t != NULL; t = strtok_r(NULL, " \t\n", &save)) {
 		char tok[256];
-		snprintf(tok, sizeof tok, "%s", t);
-		if (!run_token(tok, err, err_len)) {
+		if (!copy_whole(tok, sizeof tok, t, err, err_len) || !run_token(tok, err, err_len)) {
 			char tmp[256];
 			snprintf(tmp, sizeof tmp, "%s (at '%s', screen %s)", err, t, screen());
 			snprintf(err, err_len, "%s", tmp);
