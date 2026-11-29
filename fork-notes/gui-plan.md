@@ -705,6 +705,18 @@ resources spent on diminishing returns):
      (the call lines' second buffer is 64 bytes for it: with 48 the LTO build lost 8 B on the deepest path); 59
      unresolved on both.
 
+   - Codex verification at `030d0135` ([report](reports/codex-review/r5-findings.md)): 20 of 24 fixed, 4 partly; 7 new
+     (R5-01 major). It also found consent gaps in the original look's own code, older than this work.
+   - Decided Nov 28 (user):
+     - **Fix the original look's consent gaps here too** (a destructive decision needs its complete warning seen first,
+       on every display including 128 x 64 and narrow screens; a covered replacement offer can't be acted on), and add
+       a section to the Discussion post listing every upstream issue this work found and fixed. A deliberate change to
+       the original look, approved by the owner.
+     - **Fix key bursts in panels' reader:** the decision is allowed only after every warning line and the target
+       choice row were actually drawn; ordinary lists keep their behavior.
+     - The checks: Claude's check plus the adversarial Fable verification with remediation until both agree, then one
+       more Codex check, then the full CI.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
