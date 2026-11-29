@@ -1938,6 +1938,8 @@ static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d
 				ui_item_t it;
 				list_item(d, i, &it);
 				if (it.num == '0' + dg) {
+					if (drawn_first(d) && covered())
+						return true;	// a key under a cover does nothing, not even focus the row it names
 					f->focus = i;
 					update_focus_target();
 					if (!row_shown(d, i)) {

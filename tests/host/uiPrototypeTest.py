@@ -1170,6 +1170,14 @@ class PrototypeTest(unittest.TestCase):
             with self.subTest(geometry=geometry, flow="reject"):
                 self.run_script("zoneoffer:9991234 ctx rows expect:shownrow2=1 msg:9991234,Hi queued:3 "
                                 "expect:zs_pending=1 wait:9000 expect:banner= 3 expect:zs_pending=0", geometry)
+        # A digit under a cover does nothing, not even focus the row it names: 3 (Reject) under a message banner or the
+        # volume bar leaves Import focused, so the OK after the cover imports, as with no 3 (Codex R8-01)
+        for geometry in (GEOMETRY, "320x240", "160x128-panels", "128x64"):
+            for over, gone in (("msg:9991234,Hi", "wait:9000 expect:banner="), ("knob:50 knob:60", "wait:3500")):
+                with self.subTest(geometry=geometry, flow="covered digit", over=over):
+                    self.run_script("zoneoffer:9991234 ctx rows expect:dlfocus=Import " + over + " 3 "
+                                    "expect:zs_pending=1 " + gone + " expect:dlfocus=Import ok expect:zs_imports=1",
+                                    geometry)
         # The volume bar covers while it is on the screen, also after its timer ran out: a screen capture holding the
         # frames across its end leaves it drawn, and OK or 1 waits for the frame without it (Codex R7-01)
         held = "knob:50 knob:60 wait:2500 capture:1000 wait:600 expect:volbar=-1 "
