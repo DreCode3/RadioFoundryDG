@@ -2053,7 +2053,7 @@ static void list_draw(const ui_scr_def_t *d)
 // One gone shows the screen's empty state, another (a newer offer) is read from its first page and its rows drawn
 // uncovered before they take a key. The state is one frame's (confirm_level): a confirmation opened above it since,
 // and back, is read again from its first page too.
-// Page or rows is decided again at every draw, from the theme and the layout then in use (confirm_on, confirm_measure):
+// Page or rows is decided again at every draw, from the theme and the layout then in use (confirm_on, confirm_fit):
 // a theme chosen or a text size changed on a screen above it never leaves a cut body over rows that take a key
 #if UI_THEME_SELECT
 #define confirm_paging()	ui_theme_has(UI_THEME_OPT_BODY_FIRST)
@@ -2093,9 +2093,10 @@ static void confirm_unread(void)
 	confirm_seen = false;
 }
 
-// The page or the rows for a confirmation confirm_new found new: where the body doesn't fit whole above the rows,
-// measured as ui_draw_list draws them, its pages (UI_THEME_OPT_BODY_FIRST) or the rows under the cut text
-static inline __attribute__((always_inline)) void confirm_measure(const ui_scr_def_t *d, const char *body)
+// The page or the rows for a confirmation, measured at each draw and where a key finds it new: where the body doesn't
+// fit whole above the rows, measured as ui_draw_list draws them, its pages (UI_THEME_OPT_BODY_FIRST) or the rows under
+// the cut text. Not inlined: its list stays off the callers' frames (a key's and a draw's path)
+static __attribute__((noinline)) void confirm_fit(const ui_scr_def_t *d, const char *body)
 {
 	ui_list_t l;
 	memset(&l, 0, sizeof l);
@@ -2136,7 +2137,7 @@ static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const c
 	uint32_t sum = confirm_hash(body), serial = ui_menus_confirm_serial(stack[sp].scr, false);
 	if (!fresh && confirm_known && confirm_level == sp && sum == confirm_sum && serial == confirm_serial)
 		return false;
-	stack[sp].confirm = CF_ROWS;	// nothing of it read yet (confirm_measure: its page where it doesn't fit)
+	stack[sp].confirm = CF_ROWS;	// nothing of it read yet (confirm_fit: its page where it doesn't fit)
 	confirm_known = true;
 	confirm_level = sp;
 	confirm_sum = sum;
@@ -2144,12 +2145,6 @@ static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const c
 	confirm_unread();
 	dirty = true;
 	return true;
-}
-
-// The same in a frame of its own, off the callers' (a key's and a draw's path)
-static __attribute__((noinline)) void confirm_fit(const ui_scr_def_t *d, const char *body)
-{
-	confirm_measure(d, body);
 }
 
 // Checked before each key: where the confirmation has a serial and it is the one read here, nothing changed (no
@@ -2183,8 +2178,8 @@ static bool confirm_on(const ui_scr_def_t *d)
 	return true;
 }
 
-// On entry: the body on its page first where it doesn't fit above the rows. In ui_push, its one caller, on the UI
-// task's deepest path: the measure's list shares ui_push's frame with its row, and confirm_new's frame sits beside it
+// On entry: what it decides on, as new (its rows until its first draw measures it: no key comes before that draw,
+// top_drawn). In ui_push, its one caller, on the UI task's deepest path: confirm_new's frame sits beside its row
 static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d)
 {
 	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
@@ -2192,9 +2187,7 @@ static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def
 	if (!confirm || d->body == NULL)
 		return;
 	confirm_paged = confirm_paging();
-	const char *body = d->body();
-	if (confirm_new(d, body, true))
-		confirm_measure(d, body);
+	confirm_new(d, d->body(), true);
 }
 
 // The page, or the rows, of what the confirmation decides on now: one read of its body, checked, measured against the
