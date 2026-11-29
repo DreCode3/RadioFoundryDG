@@ -790,6 +790,26 @@ resources spent on diminishing returns):
      that board will likely need room found; the two lines of a wrapped hint can start at slightly different left edges
      (cosmetic).
 
+   - Codex verification at `4b200bca` ([report](reports/codex-review/r6-findings.md)): not ready, R6-01 (blocker) and the
+     nested Add to zone (blocker), eight minor. Fixed in `1bf56108`..`77ef7e8d`, each code change with a test that fails
+     without it: a two-line toast covers a confirmation like a banner (R6-01, `1bf56108`; Codex's three sequences, 6
+     subtests fail without it); Add to zone imports only the offer whose Import opened it (`7f1ba105`, the list's depth
+     kept with the serial; 80 subtests on every class, both looks, five languages fail without it); the CJK wrap breaks
+     an ASCII line where the plain one does (R6-02, `32ed616f`; `uiSimZh` has Italian; 4 fail; Chinese audits
+     unchanged); the full layout's least height drops the zone line for a two-line footer and both lines share a left
+     edge (R6-03, `3f99ef47`; 220 x 200..202 fail without it); no rendered focus on a confirmation's text page (R6-04,
+     `1b006126`); the simulator fails a token it would cut and the burst's last key is pressed (R6-05, `eed6a909`);
+     Add to zone's first frame after a queued Down (R6-06, `80eef517`; the guard's mutant fails 4); Chinese's last word
+     whole, in order (R6-07, `aba64a7b`, `expect:joined`); task-flows.md, the post's budgets, serial mutant, guards,
+     costs (with revision intervals; DM-1701's clean overflow 544 B) and the nested-picker row (R6-06..R6-08, R6-10,
+     R4-07, P-05: `b694e36c`, `748610df`, `77ef7e8d`); the PR plan places every commit (R6-09, `4bed2765`). The GD-88's
+     maximal build went 28 B over with these; `ui_overlay_top` marking every overlay, a one-byte focus clear, a measure
+     kept in `panels_bottom` and `covered()` without the volume screen's test bring it back: 48 B free. Host suite exit 0
+     (91 prototype tests), `uiSim --layout` 0 problems, 271 ellipses, gallery unchanged, `cc.sh` 162 differ and 0 of
+     2,939 from `5f89c26f`; GD-88 804,900 B, ui 204 free; MD-380 316, MD-9600 96; 59, 59, 80 unresolved; `ci.sh --quick
+     --steps firmware` on GD-88, DM-1701 (maximal 5,472 B free), MD-UV380 (4,208 B) passed; i18n, doc links, generic
+     check, reuse lint clean.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
