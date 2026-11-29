@@ -810,6 +810,10 @@ resources spent on diminishing returns):
      --steps firmware` on GD-88, DM-1701 (maximal 5,472 B free), MD-UV380 (4,208 B) passed; i18n, doc links, generic
      check, reuse lint clean.
 
+   - Decided Nov 29 (user): at the full layout's 200-202 px heights the zone-name line gives way to a two-line footer
+     (the existing short-screen rule; no shipped screen changes). And room is found on the GD-88's maximal build now
+     (48 B left after Codex round 6), before the upstream pull requests, by a measurement pass with no visible change.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
