@@ -20,7 +20,7 @@ MAXIMAL_VARS := LTO=1 LTO_3P=1
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by
 # default, so that the maximal build keeps satellite tracking and still fits the app region; Chinese stays out too
 # (its glyph table does not fit beside the rest); the anti-aliased fonts (FONT_AA, off by default; about 6 KB, and the
-# maximal build overflowed by 588 B with them, Nov 2026). This board has no FONT_AA_THEME_ONLY (core/ui/font.h):
+# maximal build overflowed by 544 B with them, a clean build in Nov 2026). This board has no FONT_AA_THEME_ONLY (core/ui/font.h):
 # with FONT_AA the original look itself would draw them in place of its bitmap fonts. The maximal build doesn't
 # cover FONT_AA on this board; the boards that build it by default cover its code (docs/feature-matrix.md)
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_ZH LANG_DEFAULT_ZH FONT_AA
