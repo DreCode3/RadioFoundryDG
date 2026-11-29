@@ -31,6 +31,10 @@
 #include "modem/hrc7000/hrc7000.h"
 #include "audio_pcm.h"
 #include "audio/afsk_tonegen/afsk_tonegen.h"
+#if CONFIG_FM_FLAT && GD88_TX
+#include "fm_rx_audio.h"
+#include "fm_flat_tx.h"
+#endif
 #if CONFIG_DMR && GD88_TX && CONFIG_SFR
 #include "rx2/rx2_dmr.h"
 #endif
@@ -357,6 +361,10 @@ static void init(void)
 #if CONFIG_APRS && GD88_TX
 	afsk_tonegen_attach(&afsk_board);
 #endif
+#if CONFIG_FM_FLAT && GD88_TX
+	hrc_fm_rx_attach(&modem);
+	hrc_fm_flat_tx_attach(&modem);
+#endif
 }
 
 static void volume_apply(void);
@@ -382,14 +390,26 @@ static void lo_band(uint32_t hz)
 #endif
 
 static volatile bool pcm_on;	// the modem plays CPU samples (a beep, DMR voice): gd88_speaker_pcm()
+#if CONFIG_FM_FLAT && GD88_TX
+static bool flat_tx;		// a data modem's samples are the modulation (gd88_flat_tx)
+static bool flat_rx;		// a data modem's flat receive: set up again at every receive tune (gd88_flat_rx_start)
+static bool flat_rx_digital;	// the main chip is in its digital set for it (rx_af_gain), so leaving undoes it
+static void flat_tx_end(void);
+static void flat_rx_drop(void);
+static void flat_rx_route(void);
+#define FLAT_RX			flat_rx
+#else
+#define FLAT_RX			false
+#endif
 
 // The speaker: on for an open squelch (audio()) or while the modem plays samples, from the modem's line out in DMR
-// and for samples, else from the main chip's AF
+// and for samples, else from the main chip's AF. A data modem's flat receive plays the CPU's samples alone: the
+// squelch's audio is the raw channel
 static void speaker(void)
 {
-	bool on = (audio_open || pcm_on) && !transmitting;
+	bool on = ((audio_open && !FLAT_RX) || pcm_on) && !transmitting;
 	uint32_t s = hrc_irq_save();	// also called from the audio task (gd88_speaker_pcm)
-	gd88_path_speaker(on, mode == RADIO_MODE_DMR || pcm_on);
+	gd88_path_speaker(on, mode == RADIO_MODE_DMR || pcm_on || FLAT_RX);
 	hrc_irq_restore(s);
 }
 
@@ -409,6 +429,10 @@ static void set_mode(radio_mode_t m)
 	if (!supported || m == mode) {
 		return;
 	}
+#if CONFIG_FM_FLAT && GD88_TX
+	flat_tx_end();	// FM only: DMR's set-up is its own
+	flat_rx_drop();
+#endif
 	if (m == RADIO_MODE_DMR) {
 		gd88_dmr_enter(rx_hz);
 		mode = RADIO_MODE_DMR;
@@ -467,6 +491,11 @@ static bool rx_set(uint32_t hz, radio_bw_t bw, const subtone_t *rx_tone_in, bool
 		rf_main->ops->bandwidth(rf_main->chip, bw == RADIO_BW_25K);
 		superhet_chips_rx_inverted(&rf, lo_hz_for(hz) > hz);
 		rf_main->ops->rx_tone(rf_main->chip, sh_tone(rx_tone.type), rx_tone.value);
+#if CONFIG_FM_FLAT && GD88_TX
+		if (flat_rx) {
+			flat_rx_route();	// the FM set-up above put the voice route back
+		}
+#endif
 	}
 #if GD88_BAND_LO_GPIO
 	lo_band(hz);
@@ -712,6 +741,9 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 		return false;
 	}
 	tx_off_us = plan.off_us;
+#if CONFIG_FM_FLAT
+	tx_hz = hz;	// a data modem's flat transmit sets the modulation level for it (gd88_flat_tx)
+#endif
 	// Deviation and sub-audio words while the chip still receives
 	rf_main->ops->tx_prepare(rf_main->chip, sh_tone(tone.type), tone.value, hz, MAIN_PA_GAIN);
 
@@ -740,6 +772,9 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 // True when there was one; rx() then retunes
 static bool tx_stop(void)
 {
+#if CONFIG_FM_FLAT && GD88_TX
+	flat_tx_end();
+#endif
 	if (!transmitting) {
 		return false;
 	}
@@ -937,8 +972,9 @@ static void audio(bool on)
 		return;		// the speaker stays muted until tx_stop() restores this
 	}
 	if (supported) {
-		// In DMR the modem samples the chip's audio whether or not the speaker is on, so the output stays on
-		if (mode == RADIO_MODE_DMR) {
+		// In DMR the modem samples the chip's audio whether or not the speaker is on, so the output stays on; so does
+		// a data modem's flat receive, which demodulates under the squelch
+		if (mode == RADIO_MODE_DMR || FLAT_RX) {
 			rf_main->ops->af(rf_main->chip, SUPERHET_AF_DMR);
 		} else {
 			rf_main->ops->af(rf_main->chip, on && !vol_muted ? SUPERHET_AF_FM : SUPERHET_AF_MUTE);
@@ -951,7 +987,7 @@ static void audio(bool on)
 // A BK4819 takes the level in dB; another part its own 0..15 gain by step, not matched to the DMR level
 static void volume_apply(void)
 {
-	if (!supported || mode == RADIO_MODE_DMR || transmitting) {
+	if (!supported || mode == RADIO_MODE_DMR || transmitting || FLAT_RX) {
 		return;
 	}
 	if (main_is_bk4819()) {
@@ -1006,7 +1042,8 @@ static void volume(uint8_t percent)
 // switches the shared front end off. Waking retunes with the last rx() settings
 static void rx_sleep(bool sleep)
 {
-	if (!supported || mode != RADIO_MODE_FM || transmitting || !have_rx || sleep == asleep) {
+	// Not while a data modem receives flat: it would miss every header the sleep falls on
+	if (!supported || mode != RADIO_MODE_FM || transmitting || !have_rx || sleep == asleep || (sleep && FLAT_RX)) {
 		return;
 	}
 	if (sleep) {
@@ -1089,6 +1126,134 @@ bool gd88_chip_reg(uint8_t chip, uint8_t page, uint8_t reg, uint32_t *val, bool 
 	*val = rfbus_read(bus, reg);
 	return true;
 }
+
+#if CONFIG_FM_FLAT && GD88_TX
+// ---- Flat paths for a data modem (hal_audio_tap.h; the bench settings in flat_gd88.c; gd88_rf.h says the route) ----
+
+// The microphone back on the mode's path and the HR_C7000's FM transmitter off. The main chip's digital TX words stay
+// until the transmission ends: tx_stop() puts the chip back in receive and the next tx() writes its FM words again
+static void flat_tx_end(void)
+{
+	if (!flat_tx) {
+		return;
+	}
+	hrc_fm_flat_tx_stop();
+	hrc7000_fm_idle(&modem);
+	gd88_path_mic_digital(false);
+	flat_tx = false;
+}
+
+// hal_audio_tap_t.fm_tx_inject with AUDIO_TAP_FLAT (flat_gd88.c): during an FM transmission the TCXO's control
+// voltage takes pull's samples from the HR_C7000's TX RAM, the main chip's own deviation off. NULL: the microphone is
+// the modulation again. False outside an FM transmission, or while APRS tones have the main chip
+bool gd88_flat_tx(audio_tap_pull_t pull)
+{
+	if (pull == NULL) {
+		flat_tx_end();
+		return true;
+	}
+	if (!supported || !transmitting || mode != RADIO_MODE_FM || flat_tx) {
+		return false;
+	}
+#if CONFIG_APRS
+	if (afsk_on) {
+		return false;
+	}
+#endif
+	const gd88_flat_bench_t *b = &gd88_flat_bench;
+	gd88_path_mic_digital(true);
+	if (b->tx_rf_digital) {
+		rf_main->ops->dmr_tx_prepare(rf_main->chip, MAIN_PA_GAIN);
+	}
+	// The modulation level for this frequency, as DMR transmit writes it, then the modem's FM transmitter
+	hrc7000_wr(&modem, C7_RF_MOD_BIAS, hrc7000_mod_bias_dc(gd88_cal_tx_center(), gd88_cal_mod(tx_hz)));
+	hrc7000_fm_tx(&modem, false);
+	if (b->dev_coef != 0u) {
+		hrc7000_wr(&modem, C7_FM_DEV_COEF, b->dev_coef);
+	}
+	flat_tx = true;	// so flat_tx_end undoes the above if the start fails
+	if (!hrc_fm_flat_tx_start(pull, b->tx_bw_clr, b->tx_other_half)) {
+		flat_tx_end();
+		return false;
+	}
+	return true;
+}
+
+// The receive route, at the start and after every FM receive set-up: the main chip's digital set (its AF at the
+// modem's level, no de-emphasis) or its FM set-up with the bench's filter word, then the HR_C7000's FM receive with
+// its band-pass off and the old channel's samples out of the ring
+static void flat_rx_route(void)
+{
+	const gd88_flat_bench_t *b = &gd88_flat_bench;
+	if (b->rx_af_gain != 0u) {
+		rf_main->ops->dmr_enter(rf_main->chip, b->rx_af_gain);
+		flat_rx_digital = true;
+	} else if (b->rf_rx_2b != 0u && rf.main_kind != SUPERHET_CHIP_7813) {	// 0x2B's layout is the BK4819's
+		uint32_t v = b->rf_rx_2b;
+		gd88_chip_reg(0, 0, 0x2Bu, &v, true);
+	}
+	hrc7000_fm_rx(&modem, rx_bw == RADIO_BW_25K);
+	if (!b->fm_play) {
+		uint32_t s = hrc_irq_save();	// the AUDIO_CONTROL shadow is shared with the audio task
+		hrc7000_audio_bits(&modem, 0, C7_AUDIO_FM_PLAY);
+		hrc_irq_restore(s);
+	}
+	hrc7000_fm_flat_rx(&modem, b->rx_bw_clr, true);
+	rf_main->ops->af(rf_main->chip, SUPERHET_AF_DMR);
+	hrc_fm_rx_flush();
+}
+
+// Flat receive ends without a retune: the mode change that ends it, or gd88_flat_rx_stop's retune, sets up next
+static void flat_rx_drop(void)
+{
+	if (!flat_rx) {
+		return;
+	}
+	hrc_fm_rx_stop();
+	flat_rx = false;
+	hrc7000_fm_idle(&modem);
+	if (flat_rx_digital) {
+		rf_main->ops->dmr_leave(rf_main->chip);
+		flat_rx_digital = false;
+	}
+}
+
+// hal_audio_tap_t.fm_rx_flat_start: the route above and the ring the core reads (fm_rx_audio.c). False outside FM
+// receive or without the ring
+bool gd88_flat_rx_start(void)
+{
+	if (!supported || mode != RADIO_MODE_FM || transmitting || !have_rx || flat_rx) {
+		return false;
+	}
+	if (!hrc_fm_rx_start()) {
+		return false;
+	}
+	flat_rx = true;
+	asleep = false;
+	flat_rx_route();
+	speaker();
+	return true;
+}
+
+// hal_audio_tap_t.fm_rx_flat_stop: the ring freed and FM receive set up again (the squelch's audio, the voice route)
+void gd88_flat_rx_stop(void)
+{
+	if (!flat_rx) {
+		return;
+	}
+	flat_rx_drop();
+	if (mode == RADIO_MODE_FM && !transmitting && have_rx) {
+		rx_set(rx_hz, rx_bw, &rx_tone, false);
+	}
+	audio(audio_open);
+	volume_apply();
+}
+
+bool gd88_flat_rx_on(void)
+{
+	return flat_rx;
+}
+#endif
 
 const hal_radio_t gd88_radio = {
 	.init = init,

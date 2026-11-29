@@ -127,6 +127,9 @@ const board_t board = {
 #if CONFIG_APRS && GD88_TX
 	.afsk = &afsk_tonegen,
 #endif
+#if CONFIG_FM_FLAT && GD88_TX
+	.audio_tap = &gd88_audio_tap,	// the flat paths for D-STAR (flat_gd88.c)
+#endif
 	.power = &gd88_power,
 	.battery_low_mv = 7000,
 	.battery_critical_mv = 6000,

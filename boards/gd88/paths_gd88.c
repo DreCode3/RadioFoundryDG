@@ -35,6 +35,11 @@ static bool spk_a, spk_b;
 static bool a_dmr, b_dmr;	// the receivers' modes
 static bool a_modem;		// A's speaker source is the modem's line out (DMR voice, beeps)
 static bool bcast;		// the broadcast FM tuner has the speaker
+#if CONFIG_FM_FLAT && GD88_TX
+static bool mic_digital;	// the microphone on A's digital path whatever A's mode (gd88_path_mic_digital)
+#else
+#define mic_digital		false
+#endif
 static bool muted;		// volume step 0 (gd88_path_mute): the amplifier off, B's speaker switch open
 static volatile bool spk_any;	// the amplifier on: B closes the switch in the speaker's path (gd88_path_speaker_wanted)
 static bool amp_on, amp_off_pending;
@@ -110,7 +115,7 @@ void gd88_path_service(uint32_t now)
 // off, so a mode change never leaves the microphone unconnected
 static void mic_path(void)
 {
-	uint8_t on = mic_byte(a_dmr, VFO_A);
+	uint8_t on = mic_byte(a_dmr || mic_digital, VFO_A);
 	bit(on, BIT_MIC, true);
 	for (uint8_t byte = 2u; byte <= 5u; byte++) {
 		if (byte != on) {
@@ -126,6 +131,9 @@ void gd88_path_init(void)
 	hrc_pin_out(PIN_DIG_AUDIO, false);
 	hrc_pin_out(PIN_SPK_AMP, false);
 	spk_a = spk_b = a_dmr = b_dmr = a_modem = bcast = spk_any = muted = amp_on = amp_off_pending = false;
+#if CONFIG_FM_FLAT && GD88_TX
+	mic_digital = false;
+#endif
 	mic_path();
 }
 
@@ -165,6 +173,20 @@ void gd88_path_tx_off(void)
 {
 	hrc_pin_write(PIN_TX_RX, false);
 }
+
+#if CONFIG_FM_FLAT && GD88_TX
+// A data modem's flat transmit: the main chip's transmit audio input gets nothing, and the codec ADC hears the
+// microphone for the modem's voice codec
+void gd88_path_mic_digital(bool on)
+{
+	uint32_t s = hrc_irq_save();
+	if (on != mic_digital) {
+		mic_digital = on;
+		mic_path();
+	}
+	hrc_irq_restore(s);
+}
+#endif
 
 void gd88_path_speaker(bool on, bool from_modem)
 {

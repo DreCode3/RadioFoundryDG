@@ -107,6 +107,39 @@ void gd88_path_speaker(bool on, bool from_modem);
 // audio goes to A
 void gd88_path_mute(bool muted);
 
+#if CONFIG_FM_FLAT && GD88_TX
+#include "hal_audio_tap.h"
+// --- Flat paths for a data modem (flat_gd88.c, radio_gd88.c; D-STAR's GMSK, docs/spec/dstar-modem.md 1.1) ---
+//
+// Transmit: the analog FM keying (A's chip, B's PA) with the main chip on its digital TX words (its own deviation
+// off) and the HR_C7000's FM transmitter taking its samples from the TX RAM. The modem's modulation output is the
+// TCXO's control voltage (write_bias), the route DMR's 4FSK takes on this radio. The microphone goes to the codec ADC,
+// where a data modem's voice codec reads it. Receive: the main chip's AF kept on at the modem's level whatever the
+// squelch (as in DMR), the HR_C7000 in FM receive with its RX RAM copy into the ring (fm_rx_audio.c), the speaker on
+// the modem's line out for the CPU's PCM alone. Each choice is a bench setting, none measured on this radio yet
+
+// The bench's settings (the debug link's knobs, flat_gd88.c). Taken at the next fm_tx_inject or receive tune
+typedef struct {
+	uint8_t rx_af_gain;		// receive: the main chip's digital set with this AF gain (1-15), 0 = its FM set-up
+	uint16_t rf_rx_2b;		// with rx_af_gain 0: the main chip's 0x2B (BK4819 layout), 0 = left as FM sets it
+	bool tx_rf_digital;		// transmit: the main chip's digital TX words (its own deviation off)
+	uint8_t tx_bw_clr, rx_bw_clr;	// HR_C7000 FM_BANDWIDTH bits cleared (subsets of HRC7000_FM_FLAT_TX_CLR / _RX_CLR)
+	uint32_t dev_coef;		// HR_C7000 FM_DEV_COEF on the flat transmit path, 0 = FM transmit's
+	bool fm_play;			// HR_C7000 FM playback (AUDIO_CONTROL b6) on during flat receive
+	bool tx_other_half;		// fill the TX RAM half FM_ADDR_SW doesn't name
+} gd88_flat_bench_t;
+extern gd88_flat_bench_t gd88_flat_bench;
+// The route switches (radio_gd88.c), radio task: hal_audio_tap_t fm_tx_inject (NULL = the microphone again) and
+// fm_rx_flat_start / stop
+bool gd88_flat_tx(audio_tap_pull_t pull);
+bool gd88_flat_rx_start(void);
+void gd88_flat_rx_stop(void);
+bool gd88_flat_rx_on(void);
+// The microphone to the codec ADC (A's digital transmit path) whatever A's mode, or back to the mode's path
+// (paths_gd88.c)
+void gd88_path_mic_digital(bool on);
+#endif
+
 // --- DMR (dmr_gd88.c, CONFIG_DMR) ---
 #if CONFIG_DMR
 #include "dmr_glue.h"

@@ -58,6 +58,11 @@ bool gd88_flash_init(void);
 void gd88_flash_stats(nand_sectors_stats_t *st);
 #endif
 
+#if CONFIG_FM_FLAT && GD88_TX
+#include "hal_audio_tap.h"
+extern const hal_audio_tap_t gd88_audio_tap;	// the flat paths for a data modem (flat_gd88.c)
+#endif
+
 // --- The second receiver on SoC B (rx2_gd88.c) ---
 extern const hal_rx2_t gd88_rx2;
 void gd88_rx2_init(void);

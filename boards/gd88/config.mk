@@ -11,6 +11,9 @@ CONFIG_NET_USRP ?= n
 # The split-duplex roles need a continuous base-station outbound that the per-burst TX path (B keys the PA per
 # burst) doesn't have
 CONFIG_HOTSPOT_SPLIT ?= n
+# D-STAR DV (docs/spec/dstar-modem.md; the flat FM paths in flat_gd88.c, not yet checked on the radio). Its engine,
+# buffers and screens fit beside the default build's features; its codec borrows the DMR vocoder's state RAM
+CONFIG_DSTAR ?= y
 # The 320x240 panel takes the large fonts (they are for 240 px and wider)
 CONFIG_FONT_XL ?= y
 CONFIG_FONT_AA ?= y
@@ -61,7 +64,7 @@ BOARD_NOT_WRITTEN += HOTSPOT_SPLIT	# the per-burst TX path has no continuous bas
 BOARD_NOT_WRITTEN += APRS_RX	# FM receive audio isn't taken from the modem's AF ADC as PCM yet
 BOARD_NOT_WRITTEN += APRS_IGATE	# needs APRS receive (above)
 BOARD_NOT_WRITTEN += AM_RX	# the air band isn't wired yet (board.radio->rx_am)
-BOARD_NOT_WRITTEN += AUDIO_PROBE	# the probe's audio tap (board.audio_tap) isn't written for this radio
+BOARD_NOT_WRITTEN += AUDIO_PROBE	# board.audio_tap has no probe hooks yet (only the flat paths, with D-STAR)
 # DMR needs the codec merged for voice, so FM stays the one mode every configuration needs
 BOARD_REQUIRED := FM
 # tools/ci.sh's maximal configuration links the third-party code (FreeRTOS) with LTO and ours without (LTO=3p,
