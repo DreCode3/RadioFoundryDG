@@ -1102,9 +1102,9 @@ call where the target line already names the contact, else "Private to" and the 
 too wide, then with the name cut at its end), and the second
 the time left; otherwise what needs attention (a refused PTT's reason, a pending hardware option, No TX frequency, DMR
 modem off, Commercial's No talk target; a refused PTT's reason too wide for the line takes the small font, then both
-lines, in both layouts: on the compact one, in 8x16 already, it wraps onto the second line, whose own content
-gives way while the refusal shows ("Try again on a" / "DMR channel" on 160 px), and only what two lines don't hold is
-cut, at its end). Large text draws the target larger and leaves out the details, and Amateur's
+lines, on the full layouts and the compact layout's 160 px classes: there, in 8x16 already, it wraps onto the
+second line, whose own content gives way while the refusal shows ("Try again on a" / "DMR channel"), and only what two
+lines don't hold is cut, at its end; 210 x 176 keeps one line, cut at its end). Large text draws the target larger and leaves out the details, and Amateur's
 main line takes the size Commercial's already uses; the zone and the foot's lines keep their size, so a Commercial
 channel with no target line looks the same with it on. Where the pane is short (the hint row above the bar) the main
 line loses quarters of enlargement first, then the target, the zone and the foot's first line take the small font,
@@ -1132,9 +1132,9 @@ and the unlock sentence while the keys are locked), with a long zone name cut at
 the hint row's room. A refused PTT there ("Can't transmit" and the reason: a repeater channel's "Repeater channel: PTT
 off") stays inside the screen on the full layouts: each line in 8x16 where the layout's font is too wide for it
 (the repeater channel's reason fits that in every catalog), then cut at its end. On the compact layout, whose activity
-region is one line, a reason too wide for it wraps onto two: its first line takes the details row, which gives way
-while the refusal shows ("Repeater channel:" / "PTT off" on 160 px), and what two lines don't hold is cut at its end,
-never in its middle as the original look's line is. The full layout's DMR call screen there keeps
+region is one line, a reason too wide for it wraps onto two on the 160 px classes: its first line takes the details
+row, which gives way while the refusal shows ("Repeater channel:" / "PTT off"), and what two lines don't hold is cut
+at its end, never in its middle as the original look's line is; 210 x 176 keeps the one line, cut at its end. The full layout's DMR call screen there keeps
 the reference hints ("Release PTT to stop", `ui_reference_home`).
 
 ### 9.12 Panels lists and grids

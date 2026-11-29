@@ -2735,9 +2735,10 @@ UI_THEME_SHARED void ui_reference_home_body(const radio_view_t *v, const ui_stat
 	} else {
 #if CONFIG_UI_THEME_PANELS
 		// In the panels theme's frame, where the activity region is one line (its compact layout), a refused
-		// PTT's reason too wide for that line wraps onto two: the details row gives way to its first
+		// PTT's reason too wide for that line wraps onto two on the 160 px classes: the details row gives way to
+		// its first. The 210 px class keeps one line, cut at its end
 		home_deny_wrap = false;
-		if (end_cut && v->state == RS_TX_DENIED &&
+		if (end_cut && v->state == RS_TX_DENIED && gfx_width() <= UI_DENY_WRAP_W &&
 		    ui_layout.activity_h < ui_layout.medium->h + ui_layout.small->h) {
 			char why[96];
 			home_deny_wrap = gfx_text_width(ui_layout.small, ui_deny_text(v, v->tx_deny, why, sizeof why)) >

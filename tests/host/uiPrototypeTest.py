@@ -792,6 +792,17 @@ class PrototypeTest(unittest.TestCase):
                                 "expect:hides=TS1 expect:hides=channel:_PTT", geometry)
                 # No refusal: the details row is back
                 self.run_script("sfrrpt pttdown pttup wait:3000 expect:shows=TS1", geometry)
+        # The 210 px compact class keeps the one line it had before the wrap (decided Nov 28): a reason too wide for it
+        # is cut at its end there, the second line left alone. Italian's and Spanish's generic refusals are the ones
+        # the wrap changed on that class; the 160 px classes wrap them
+        for lang, binary, line, rest, second in (
+                ("it", sims["it"], "La_radio_ha_rifiutato", "trasmettere", "rifiutato"),
+                ("es", SIM, "La_radio_no_quiso", "transmitir", "transmitir")):
+            with self.subTest(lang=lang, one_line_210=True):
+                self.run_sim(binary, lang, "220x176iR10-panels", "pttrefuse pttdown expect:txdeny=refused "
+                             "expect:layout=0 expect:cuts=1 expect:shows=" + line + " expect:hides=" + rest)
+                self.run_sim(binary, lang, "160x128-panels", "pttrefuse pttdown expect:txdeny=refused "
+                             "expect:layout=0 expect:shows=" + second)
         # One line where it fits: the 210 px compact class, the full layouts and the original look are as they were
         for geometry in ("220x176iR10-panels", "320x240iR10-panels", "240x320i10x5", "320x240", "160x128"):
             with self.subTest(geometry=geometry, one_line=True):

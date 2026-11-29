@@ -1454,12 +1454,15 @@ static bool panels_home_lines(const radio_view_t *v, const ui_state_t *s, int bo
 	sb_init(&b2, buf2, sizeof buf2);
 	if (v->state == RS_TX_DENIED) {
 		// Why PTT was refused, whole: in 8x16 where it is too wide (the full layouts' small font can be larger), then
-		// over both lines in it ("No codec: voice off"), in both layouts: the compact one's second line gives way
-		// to it ("Try again on a" / "DMR channel"). What two lines don't hold is cut at its end
+		// over both lines in it ("No codec: voice off"), on the full layouts and the compact layout's 160 px classes:
+		// there the second line gives way to it ("Try again on a" / "DMR channel"). What two lines don't hold is
+		// cut at its end. The 210 px compact class keeps its one line, cut at its end (decided Nov 28)
 		text = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
-		ft2 = &font_aa_8x16;
-		text2 = panels_why_line(f, &f1, &text, NULL, ft2, buf2, sizeof buf2);
-		c2 = c;
+		if (!panels_small() || gfx_width() <= UI_DENY_WRAP_W) {
+			ft2 = &font_aa_8x16;
+			text2 = panels_why_line(f, &f1, &text, NULL, ft2, buf2, sizeof buf2);
+			c2 = c;
+		}
 	} else if (v->state == RS_TX) {
 		bool voice = !v->aprs_tx && !ui_sending_data(v);
 		bool private_call;

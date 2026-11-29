@@ -20,6 +20,7 @@
 #define UI_ENTRY_MHZ	3
 #define UI_QUICK_TILES	9
 #define UI_TALL_PX	200	// displays at least this high keep the whole status strip above a screen's title row
+#define UI_DENY_WRAP_W	160	// panels' compact layout at most this wide: a refused PTT's reason wraps onto two lines
 #define UI_BANNER_TEXT	64	// two lines at the widest display class
 
 // Banners (information-architecture.md 3, "Banners and interruptions"): over any screen, no focus change
