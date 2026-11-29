@@ -27,11 +27,11 @@ TESTS   += gd88bBoardTest gd88bBoardTestTx
 gd88bBoardTest: $(HERE)gd88bBoardTest.c $(ROOT)/boards/gd88b/board.c $(HERE)hostplat/platform.h \
 		$(ROOT)/platform/hrc7000/dmr_rfburst_timing.h
 	$(CC) $(CFLAGS) -I$(dir $<)hostplat -I$(ROOT)/hal -I$(ROOT)/boards/gd88b -I$(ROOT)/platform/hrc7000 -I$(dir $<)../common $(FMONLY) \
-		-DGD88_TX=0 -DGD88_DMR_TX=0 -Wshadow -Wno-int-to-pointer-cast -o $@ $<
+		-DGD88_TX=0 -DGD88_DMR_TX=0 -Wshadow -Wno-int-to-pointer-cast -o $@ $< $(BOARDQ)
 gd88bBoardTestTx: $(HERE)gd88bBoardTest.c $(ROOT)/boards/gd88b/board.c $(HERE)hostplat/platform.h \
 		$(ROOT)/platform/hrc7000/dmr_rfburst_timing.h
 	$(CC) $(CFLAGS) -I$(dir $<)hostplat -I$(ROOT)/hal -I$(ROOT)/boards/gd88b -I$(ROOT)/platform/hrc7000 -I$(dir $<)../common $(FMONLY) \
-		-DGD88_TX=0 -DGD88_DMR_TX=1 -Wshadow -Wno-int-to-pointer-cast -o $@ $<
+		-DGD88_TX=0 -DGD88_DMR_TX=1 -Wshadow -Wno-int-to-pointer-cast -o $@ $< $(BOARDQ)
 
 # SoC A's audio routing: the microphone's path in the crosspoint chain, held through a transmission, against a
 # recorded chain and the host stand-in for the platform header

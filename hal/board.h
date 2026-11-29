@@ -176,15 +176,9 @@ typedef struct {
 
 extern const board_t board;
 
-// The entries of board.bands in force now: the receive-only extension counts only while it is on
-static inline uint8_t board_band_count(void)
-{
-#if defined(CONFIG_RX_EXT) && !CONFIG_RX_EXT
-	return board.band_count;	// a build without the switch: the table as it is, no test on every band lookup
-#endif
-	return (board.rx_ext_count != 0u && !*board.rx_ext_on) ? (uint8_t)(board.band_count - board.rx_ext_count)
-							       : board.band_count;
-}
+// The entries of board.bands in force now: the receive-only extension counts only while it is on. This, board_in_band
+// and board_has_gps are out of line (core/app/board_query.c): many files ask them
+uint8_t board_band_count(void);
 
 static inline void board_rx_ext_set(bool on)
 {
@@ -210,16 +204,7 @@ static inline bool board_has_battery(void)
 }
 
 // hz is in one of the radio's bands (board.bands), and one that may transmit when need_tx
-static inline bool board_in_band(uint32_t hz, bool need_tx)
-{
-	for (uint8_t i = 0; i < board_band_count(); i++) {
-		const band_t *b = &board.bands[i];
-		if (hz >= b->lo_hz && hz <= b->hi_hz && (b->tx || !need_tx)) {
-			return true;
-		}
-	}
-	return false;
-}
+bool board_in_band(uint32_t hz, bool need_tx);
 
 // The board's hardware options: how many (0 on a board without, a constant 0 in a build without: the code that walks
 // them folds away), and option i < board_hwopt_count()
@@ -320,11 +305,7 @@ static inline void board_gps_enable(bool on)
 
 // The radio has a GPS receiver now: CAP_GPS with the driver built and, where the board detects the module at run time,
 // its answer
-static inline bool board_has_gps(void)
-{
-	return (board.caps & CAP_GPS) != 0 && board.gps != NULL &&
-	       (board.gps->present == NULL || board.gps->present());
-}
+bool board_has_gps(void);
 
 // The GPS module is powered and listened to now (a board that doesn't say: whenever it has one)
 static inline bool board_gps_running(void)

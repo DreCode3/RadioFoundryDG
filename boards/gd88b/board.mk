@@ -16,6 +16,8 @@ CORE_BASE_DIRS :=
 BOARD_CORE_DIRS := core/rx2
 # The debug link's text helpers: B's diagnostic lines and the crash log's summary use them
 BOARD_CORE_FILES := core/debuglink/dl_fmt.c
+# The band check hal/board.h declares (board_in_band), which the radio code shared with A asks
+BOARD_CORE_FILES += core/app/board_query.c
 # Its own debug link server, answering through A (core/rx2/rx2_dl.c, docs/spec/rx2-link.md 2.3): the log ring, the
 # chip checks, its RF chips' registers (CHIP_REG) and the crash log's view sections, without the debug link itself. B has no host port, so this is its
 # debug link; GD88B_DEBUG=0 builds it without (B then answers every forwarded command "unknown")
