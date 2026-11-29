@@ -2228,6 +2228,21 @@ static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def
 	confirm_new(d, d->body(), true);
 }
 
+#if CONFIG_UI_THEME_PANELS
+// The page of a confirmation's body with its hint and keys, in a frame of its own beside the rows' (not under them on
+// the UI task's deepest path)
+static __attribute__((noinline)) uint16_t confirm_page(const ui_scr_def_t *d, const char *title, const char *body,
+	uint8_t *rows)
+{
+	uint16_t keys = 0;
+	const char *hint = confirm_hint(d, &keys);
+	return (uint16_t)ui_draw_confirm_page(view, &ui_st, title, body, &confirm_first, hint, keys, rows);
+}
+#else
+#define confirm_page(d, title, body, rows)	\
+	(uint16_t)ui_draw_confirm_page(view, &ui_st, title, body, &confirm_first, confirm_hint(d), rows)
+#endif
+
 // The page, or the rows, of what the confirmation decides on now: one read of its body, checked, measured against the
 // layout in use now, and drawn as read (a second read could find it gone). Not inlined: inlined, its covered() tests
 // cost the UI task's own frame 8 bytes in an LTO build, on every chain (the deepest runs through ui_app_tick)
@@ -2245,11 +2260,7 @@ static __attribute__((noinline)) void confirm_draw(const ui_scr_def_t *d)
 	}
 	const char *name = list_title_name(d);
 	uint8_t rows = 0;
-	uint16_t keys = 0;
-	const char *hint = confirm_hint(d UI_KEYS_ARG(&keys));
-	(void)keys;
-	confirm_max = (uint16_t)ui_draw_confirm_page(view, &ui_st, name != NULL ? name : tr(d->prefix), body,
-		&confirm_first, hint UI_KEYS_ARG(keys), &rows);
+	confirm_max = confirm_page(d, name != NULL ? name : tr(d->prefix), body, &rows);
 	confirm_rows = rows;
 	confirm_seen = !covered();
 	if (confirm_seen && confirm_first <= confirm_read && confirm_first + rows > confirm_read)
