@@ -207,10 +207,10 @@ static bool drawn_first(const ui_scr_def_t *d)
 }
 
 // Whether a key may pick row i of the screen on top: any row of an ordinary list; on a screen that decides, a row its
-// last uncovered frame drew
+// last uncovered frame drew, and nothing over the screen as the key acts (a cover that came since hides the row)
 static bool row_shown(const ui_scr_def_t *d, uint16_t i)
 {
-	return !drawn_first(d) || (i >= rows_top && i - rows_top < rows_n);
+	return !drawn_first(d) || (!covered() && i >= rows_top && i - rows_top < rows_n);
 }
 
 void ui_push(uint8_t scr, uint16_t arg)

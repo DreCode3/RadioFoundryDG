@@ -946,10 +946,12 @@ class PrototypeTest(unittest.TestCase):
                     self.run_script(offer + "queued:" + keys + " expect:depth=2 expect:zs_imports=0 ok expect:zs_imports=1",
                                     geometry)
                 self.run_script(offer + "queued:1,back expect:depth=1 expect:zs_imports=0", geometry)
-                # Back on it from a screen above (Quick), and under a message banner: not before its next clear frame
+                # Back on it from a screen above (Quick): not before its next clear frame. Under a message banner
+                # neither Import's 1 nor the list's OK acts (a row acts only uncovered); once it has gone they do
                 self.run_script(offer + "1 quick queued:back,ok expect:zs_imports=0 ok expect:zs_imports=1", geometry)
-                self.run_script(offer + "msg:9991234,Hi queued:1 ok expect:depth=2 expect:zs_imports=0 "
-                                "wait:9000 ok expect:zs_imports=1", geometry)
+                self.run_script(offer + "msg:9991234,Hi queued:1,ok expect:depth=1 expect:zs_imports=0 wait:9000 1 "
+                                "expect:depth=2 msg:9991234,Hi ok expect:zs_imports=0 wait:9000 ok expect:zs_imports=1",
+                                geometry)
 
     def presses(self, binary, lang, geometry, script):
         """The presses the simulator counted for script (its last line, "presses N")."""
@@ -1097,12 +1099,14 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("knob:3 wait:5000 zoneoffer:9991234 ctx rows knob:5 zoneswap:9995678 wait:1500 1 "
                                 "expect:zs_imports=0 expect:zs_pending=2 wait:3500 rows 1 expect:zs_imports=1",
                                 geometry)
-        # Add to zone (it writes the codeplug at once) opened under the bar takes no OK until the bar goes
+        # Under the bar Import's 1 opens nothing, and Add to zone (it writes the codeplug at once) takes no OK; once
+        # the bar has gone they do
         for geometry, read in (("160x128", ""), ("128x64", ""), ("160x128-panels", "ok rows "),
                                ("160x128iL2T1-panels", "ok rows ")):
             with self.subTest(geometry=geometry, zone=True):
-                self.run_script("hints:off knob:3 wait:5000 zoneoffer:9991234,c ctx " + read + "knob:5 1 expect:depth=2 "
-                                "ok expect:zs_imports=0 wait:3500 ok expect:zs_imports=1", geometry)
+                self.run_script("hints:off knob:3 wait:5000 zoneoffer:9991234,c ctx " + read + "knob:5 1 expect:depth=1 "
+                                "wait:3500 1 expect:depth=2 knob:6 ok expect:zs_imports=0 wait:3500 ok "
+                                "expect:zs_imports=1", geometry)
 
     def test_add_to_zone_takes_only_its_own_offer(self):
         # Add to zone imports the offer whose Import opened it, from that list only: channel A's list (Simplex focused)
@@ -1141,6 +1145,27 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script("zoneoffer:9991234,c ctx rows queued:1,down expect:depth=2 "
                                 "expect:dlfocus=Local_repeaters expect:zs_imports=0 down expect:dlfocus=Simplex",
                                 geometry)
+
+    def test_choice_acts_only_when_uncovered(self):
+        # A choice acts only if its row is uncovered when the key acts (decided Nov 29), not only when a frame drew it
+        # before: a banner that came over the drawn choices holds the keys under it. Factory reset with a call alert
+        # over its choices: Up and OK queued under it reset nothing, and once the alert has gone the highlighted Yes is
+        # shown and OK resets. A zone offer's Import (1) and Reject (3) under a message banner likewise wait for it
+        reset = "ok 8 9 row:Factory_reset ok "
+        then = ("alert:9991234 queued:up,ok expect:factoryreset=0 wait:10000 expect:banner= expect:dlfocus=Yes,_reset "
+                "ok expect:factoryreset=1")
+        for geometry, read in (("160x128", ""), ("128x64", "ok ok expect:confirmpage=0 rows "),
+                               ("160x128-panels", "ok expect:confirmpage=0 rows "), (GEOMETRY, "rows ")):
+            with self.subTest(geometry=geometry, flow="reset"):
+                self.run_script(reset + read + then, geometry)
+        for geometry in (GEOMETRY, "320x240", "160x128-panels", "128x64"):
+            with self.subTest(geometry=geometry, flow="import"):
+                self.run_script("zoneoffer:9991234 ctx rows msg:9991234,Hi queued:1 expect:zs_imports=0 "
+                                "expect:zs_pending=1 wait:9000 expect:banner= 1 expect:zs_imports=1", geometry)
+        for geometry in ("320x240", "240x320i10x5"):
+            with self.subTest(geometry=geometry, flow="reject"):
+                self.run_script("zoneoffer:9991234 ctx rows expect:shownrow2=1 msg:9991234,Hi queued:3 "
+                                "expect:zs_pending=1 wait:9000 expect:banner= 3 expect:zs_pending=0", geometry)
 
     def test_two_line_toast_covers_like_a_banner(self):
         # A toast too long for one line takes a second above it, over the screen's last line: a confirmation's page or
