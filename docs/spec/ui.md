@@ -129,10 +129,11 @@ list whose OK writes at once (`SF_DRAWN_FIRST`: Add to zone). A key queued while
 user hasn't seen; the screen is drawn and the next key acts. BACK still leaves. Such a screen's OK and digits also
 pick only a row its last frame with nothing over it drew (`ui_list_shown` from the frame's top), and only while
 nothing covers the screen as the key acts: a Down queued past the rows on screen, or a digit for a row below them (3
-for Reject under Import and Preview), focuses that row and shows it, and the next key picks it. A key that comes
-while a cover is on the screen is dropped, not kept for later: it picks nothing, and the user presses again once a
-frame without the cover has been drawn. A cover is on the screen until that frame, also a volume bar whose time ran
-out while the frames were held (a screen capture). Ordinary lists act on the row reached at once.
+for Reject under Import and Preview) while nothing covers the screen, focuses that row and shows it, and the next key
+picks it. A key that comes while a cover is on the screen is dropped, not kept for later: it picks nothing, a digit
+leaves the focus where it was, and the user presses again once a frame without the cover has been drawn. A cover is
+on the screen until that frame, also a volume bar whose time ran out while the frames were held (a screen capture).
+Ordinary lists act on the row reached at once.
 
 A confirmation's text is read whole before its choices take a key, in every theme. Where it fits above them
 (`ui_list_body_fits`) it is drawn with them. Where it doesn't, a theme with `UI_THEME_OPT_BODY_FIRST` shows it on pages

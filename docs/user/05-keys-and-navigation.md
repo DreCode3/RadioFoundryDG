@@ -118,7 +118,8 @@ shows the whole text on a page first, the same way, and the next **OK** on its l
 ready to choose. On any question, a choice not yet on the screen is shown and highlighted before a key picks it.
 In both looks, something can cover part of a question: a message banner, a notice on two lines, or the volume bar,
 which shows for about 3 seconds after you turn the volume knob. While a cover shows, **OK** on a page and the keys that
-choose do nothing. Press the key again once the cover has gone.
+choose do nothing. A number key doesn't even move the highlight to its choice. Press the key again once the cover
+has gone.
 
 In long lists (Contacts, Channels, a zone's channels) the number keys filter the list by name, the way a phone
 keypad spells words. **2** is ABC, **3** is DEF, and so on to **9** (WXYZ). Each key narrows the list to names with a
