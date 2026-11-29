@@ -244,6 +244,8 @@ moves its focus, which a test checks. The layered guards are tested together:
 | A second OK queued behind Import adds the channel to a zone whose list was never drawn (Add to zone writes the codeplug at once) | `ui_menus.c` (`offer_zone_screen`), `ui_app.c` | `40deafc3` |
 | Import and Reject act on the offer waiting when the key arrives, not the one the screen showed: a newer offer can be imported unread. Add to zone likewise imports whatever offer waits, so a channel's Add to zone left under a newer channel offer's screens imports the newer channel into the older list's selection. Each list now imports only the offer whose Import opened it | `ui_menus.c` (`offer_select`, `offer_zone_select`) | `f9c7a60d`, `7f1ba105` |
 | The offer's text is built in 128 bytes, so the longest offer (134 bytes in English, 143 in Spanish) loses its end ("system not set up") before it is drawn | `ui_menus.c` (`offer_body`) | `14e691ed` |
+| A choice the user has already seen acts under a cover that arrives later: Up and OK reset the radio under a call alert that hides "Yes, reset" (Factory reset on 160 x 128), and 1 imports a zone offer under a message banner. A choice now acts only while nothing covers its screen as the key acts; a key pressed under the cover does nothing, and the user presses it again once the cover has gone | `ui_app.c` (`row_shown`) | `0efaf4a5` (`f5b7848f`: the volume bar covers until a frame without it is drawn) |
+| With Chinese built in, word wrap keeps the space it breaks at as the line's last character, where a build without Chinese breaks before the space, so the same English or Italian text wraps differently in the two builds | `ui_screens.c` (`ui_wrap_line`, its CJK path) | `32ed616f` |
 
 Reported, not fixed here (each for a separate PR):
 
@@ -251,11 +253,11 @@ Reported, not fixed here (each for a separate PR):
 |---|---|
 | The layout check undercounts the width of mixed Chinese and Latin text, so it can pass a clipped glyph (L-06) | `tests/host/sim/ui_sim.c` |
 | The call age's French word order comes out backwards ("5s il y a") wherever `sb_age` is used (L-10) | `core/ui/fmt.c` |
-| Word wrap counts the space after a word against the line's width, so a word that ends exactly at the line's end moves to the next line. Panels works around it where a reason would otherwise be cut; the shared function, and so the original look's wrapping, is unchanged | `ui_screens.c` (`ui_wrap_line`) |
+| Word wrap counts the space after a word against the line's width, so a word that ends exactly at the line's end moves to the next line. Panels works around it where a reason would otherwise be cut. The shared function still does this, so the original look's wrapping keeps it; `32ed616f` (above) changed only where a build with Chinese breaks | `ui_screens.c` (`ui_wrap_line`) |
 | The original look's dual watch lines and the "Can't transmit" headline aren't fitted to the screen, so Spanish, Italian and French run off it on 160 x 128 and 240 x 320 (L-02, N-03; panels fits its own) | `ui_screens.c` |
 | The GPS status page's satellite count runs off the original look's 160 x 128 and 160 x 120 screens in Chinese (L-05) | `ui_gps.c` |
 | The French Factory reset question reads only "Réinit. usine ?" on every display: it doesn't say the reset can't be undone, which the English and the other catalogs say. For the native-speaker review | `core/ui/lang/fr.po` (`RESET_ASK`) |
-| Add to zone stores the zone's index: a zone deleted by another task between the list's draw and OK shifts the index, so the channel can join the zone below it (which offer is imported is fixed above; this is which zone) | `ui_svc_zone.c` |
+| Add to zone stores the picked zone by its index, as upstream's storage path takes it: when the zone list changes from the computer while the list is open (a zone deleted between the list's last draw and OK), the same index names another zone, so the channel can join the zone after the one shown (which offer is imported is fixed above; this is which zone) | `ui_svc_zone.c` |
 
 ## Radios and display sizes
 
@@ -304,7 +306,8 @@ the maximal build no longer covers `FONT_AA` on that board; the MD-380, DB25-D, 
 
 The confirmation reader in the original look, which fixes upstream's own consent gaps (above), is shared code. From
 `014d070c` to `5f89c26f` (the reader and that round's consent changes) it adds 1,076 B to the DM-1701's default image,
-1,408 B to the MD-9600's and 1,580 B to the DM-1801 Pro's (23 to 40 B of RAM), none of it panels code, and 196 B and
+1,408 B to the MD-9600's and 1,580 B to the DM-1801 Pro's (32 B, 40 B and 32 B of RAM as the linker reports it, of
+which 23 B on each are named variables), none of it panels code, and 196 B and
 112 B to the GD-88 and MD-380. (From `030d0135` those two boards' 404 B and 304 B also hold 208 B and 192 B of panels'
 refused-PTT changes, `030d0135` to `014d070c`, which add nothing to the other three.) From `030d0135` to `4b200bca`
 the three boards without panels grew 1,172 B, 1,296 B and 1,624 B. The DM-1701's maximal build then overflowed by
