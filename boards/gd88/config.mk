@@ -68,7 +68,7 @@ BOARD_REQUIRED := FM
 # docs/build-config.md): 776 B smaller (Nov 2026), and the stack check keeps every call graph. The default image keeps
 # LTO off
 MAXIMAL_VARS := LTO=3p
-# Left out of tools/ci.sh's maximal configuration: the backlight test pages (BACKLIGHT_TEST, about 1.8 KB here), a bench
-# diagnostic, off by default, so that the maximal build fits the app region. The other boards' maximal builds cover
-# its code
+# Left out of tools/ci.sh's maximal configuration for headroom: the backlight test pages (BACKLIGHT_TEST), a bench
+# diagnostic, off by default. The maximal build fits with them (816 B free, Nov 2026); leaving them out adds about
+# 1.8 KB to that. The other boards' maximal builds cover its code
 MAXIMAL_SKIP += BACKLIGHT_TEST
