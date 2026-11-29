@@ -148,6 +148,7 @@ static void hub_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t hub_screen = {
 	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .prefix = TRN(TITLE_MENU, "Menu"),
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.hint = TRN(HINT_1_9_OPEN_BACK, "1-9 open  Back"),
 	.count = hub_count, .item = hub_item, .select = hub_select,
 };
@@ -405,6 +406,7 @@ static const char *act_title(void)
 static const ui_scr_def_t actions_screen = {
 	.name = "actions", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .hint = TRN(ACT_HINT, TEXT_ALT_OPEN "1-9 pick  PTT talk  Back"
 		TEXT_ALT_NEXT "1-9 pick  PTT talk" TEXT_ALT_CLOSE),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.count = act_count, .item = act_item, .select = act_select, .target = act_target, .title = act_title,
 };
 
@@ -544,6 +546,7 @@ static void compose_enter(void)
 
 static const ui_scr_def_t compose_screen = {
 	.name = "compose", .flags = SF_LIST | SF_FIELD | SF_OK_ACTS, .prefix = TRN(MSG_TITLE_TO, "To"),
+	SCR_KEYS(UI_KEY_SEND, UI_KEY_BACK)
 	.hint = TRN(MSG_HINT_COMPOSE, "OK send  Back"),
 	.count = compose_count, .item = compose_item, .select = compose_select, .title = compose_title, .enter = compose_enter,
 };
@@ -720,6 +723,7 @@ static void contacts_context(uint16_t i)
 
 static const ui_scr_def_t contacts_screen = {
 	.name = "contacts", .flags = SF_LIST | SF_FILTER | SF_FIELD | SF_OK_ACTS, .prefix = TRN(TITLE_CONTACTS, "Contacts"),
+	SCR_KEYS(UI_KEY_TALK, UI_KEY_BACK)
 	.hint = TRN(CONTACT_HINT_LIST, TEXT_ALT_OPEN "0-9 find  OK talk  # more"
 		TEXT_ALT_NEXT "0-9  OK talk  # more" TEXT_ALT_CLOSE),
 	.empty = CONFIG_CONTACT_EDIT ? TRN(CONTACT_EMPTY_NO_MATCH, "No contact matches") :
@@ -734,6 +738,7 @@ static uint16_t none_count(void) { return 0; }
 static void none_item(uint16_t i, ui_item_t *it) { (void)i; (void)it; }
 static const ui_scr_def_t contacts_screen = {
 	.name = "contacts", .flags = SF_LIST | SF_FIELD, .prefix = TRN(TITLE_CONTACTS, "Contacts"),
+	SCR_KEYS(UI_KEY_NONE, UI_KEY_BACK)
 	.hint = TRN(HINT_BACK, "Back"),
 	.empty = TRN(WHY_CONTACTS_NOT_IN_BUILD, "Contacts: not in this build"), .count = none_count, .item = none_item,
 };
@@ -932,9 +937,9 @@ static void msgs_context(uint16_t i)
 	ui_open_actions(&t);
 }
 
-static const char *msgs_hint(bool *ok_acts)
+static const char *msgs_hint(uint16_t *keys)
 {
-	(void)ok_acts;	// open, compose: a list's usual job
+	// open, compose: a list's usual job
 	uint16_t focus = ui_frame()->focus;
 	bool aprs;
 	uint16_t index;
@@ -949,11 +954,13 @@ static const char *msgs_hint(bool *ok_acts)
 		return TR(HINT_OK_OPEN_BACK, "OK open  Back");
 	if (aprs_new_available())
 		return TR(MSG_HINT_NEW, "OK compose  Back");
+	UI_HINT_KEYS(keys, UI_KEY_NONE, UI_KEY_BACK);	// nothing to open
 	return TR(HINT_BACK, "Back");
 }
 
 static const ui_scr_def_t messages_screen = {
 	.name = "messages", .flags = SF_LIST | SF_FIELD | SF_HINT_FN, .prefix = TRN(TITLE_MESSAGES, "Messages"),
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.hint_fn = msgs_hint,
 	.empty = TRN(MSG_EMPTY, "No messages yet"),
 	.count = msgs_count, .item = msgs_item, .select = msgs_select, .context = msgs_context,
@@ -1129,6 +1136,7 @@ static const char *msg_body(void)
 
 static const ui_scr_def_t message_screen = {
 	.name = "message", .flags = SF_LIST | SF_FIELD, .prefix = TRN(WORD_MESSAGE, "Message"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = TRN(HINT_OK_CHOOSE_MORE_BACK, "OK choose  # more  Back"),
 	.count = msg_count, .item = msg_item, .select = msg_select, .context = msg_context, .target = msg_target,
 	.title = msg_title, .body = msg_body, .enter = msg_enter,
@@ -1243,6 +1251,7 @@ static void recent_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t recent_screen = {
 	.name = "recent", .flags = SF_LIST | SF_FIELD, .prefix = TRN(TITLE_CALL_LOG, "Call log"),
+	SCR_KEYS(UI_KEY_TALK, UI_KEY_BACK)
 	.hint = TRN(RECENT_HINT, "PTT talk  # more  Back"),
 	.empty = TRN(EMPTY_NO_CALLS_HEARD, "No calls heard yet"),
 	.count = recent_count, .item = recent_item, .select = recent_select, .context = recent_context,
@@ -1385,6 +1394,7 @@ static void chans_context(uint16_t i)
 
 static const ui_scr_def_t channels_screen = {
 	.name = "zones", .flags = SF_LIST | SF_FILTER | SF_FIELD | SF_OK_ACTS, .prefix = TRN(TITLE_ZONES, "Zones"),
+	SCR_KEYS(UI_KEY_GO, UI_KEY_BACK)
 	.hint = TRN(ZONE_HINT_LIST, TEXT_ALT_OPEN "OK go  # channels  0-9 find"
 		TEXT_ALT_NEXT "OK go  # channels" TEXT_ALT_CLOSE),
 	.empty = TRN(ZONE_EMPTY_NO_ZONES, "No zones"),
@@ -1786,6 +1796,7 @@ static const char *share_title(void) { return share_name; }
 
 static const ui_scr_def_t share_screen = {
 	.name = "zone_share", .flags = SF_LIST | SF_NUMBERED, .prefix = TR_NONE,
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"),
 	.count = share_count, .item = share_item, .select = share_select, .title = share_title,
 };
@@ -1919,6 +1930,7 @@ static void share_to_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t share_to_screen = {
 	.name = "zone_share_to", .flags = SF_LIST | SF_FILTER | SF_OK_ACTS, .prefix = TRN(SHARE_TITLE_TO, "Share to"),
+	SCR_KEYS(UI_KEY_SEND, UI_KEY_BACK)
 	.hint = TRN(SHARE_HINT_TO, TEXT_ALT_OPEN "0-9 find or ID  OK send  Back"
 		TEXT_ALT_NEXT "0-9 find or ID  OK send" TEXT_ALT_CLOSE),
 	.empty = TRN(SHARE_EMPTY_TYPE_AN_ID, "No contacts: type an ID"),
@@ -2065,6 +2077,7 @@ static const char *offer_title(void)
 
 static const ui_scr_def_t offer_screen = {
 	.name = "zone_offer", .flags = SF_LIST | SF_NUMBERED | SF_CONFIRM, .hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.empty = TRN(SHARE_EMPTY_NO_SHARE_WAITING, "No share waiting"),
 	.count = offer_count, .item = offer_item, .select = offer_select, .body = offer_body, .enter = offer_enter,
 	.title = offer_title,
@@ -2110,6 +2123,7 @@ static const char *preview_title(void) { return offer.name; }
 
 static const ui_scr_def_t preview_screen = {
 	.name = "zone_offer_preview", .flags = SF_LIST | SF_OK_ACTS, .prefix = TR_NONE,
+	SCR_KEYS(UI_KEY_DONE, UI_KEY_BACK)
 	.hint = TRN(SHARE_HINT_PREVIEW, "OK or Back returns"),
 	.empty = TRN(SHARE_EMPTY_NO_ZONE_OFFER, "No zone offer waiting"),
 	.count = preview_count, .item = preview_item, .select = preview_select, .title = preview_title,
@@ -2148,6 +2162,7 @@ static void offer_zone_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t offer_zone_screen = {
 	// OK writes the codeplug at once: no key before the zones were drawn (SF_DRAWN_FIRST)
+	SCR_KEYS(UI_KEY_ADD, UI_KEY_BACK)
 	.name = "zone_offer_zone", .flags = SF_LIST | SF_OK_ACTS | SF_DRAWN_FIRST,
 	.prefix = TRN(SHARE_TITLE_ADD_TO_ZONE, "Add to zone"),
 	.hint = TRN(SHARE_HINT_ADD_TO_ZONE, "OK add  Back"),
@@ -2184,6 +2199,7 @@ static bool offer_waiting(void)
 
 static const ui_scr_def_t zone_screen = {
 	.name = "zone", .flags = SF_LIST | SF_FILTER | SF_FIELD | SF_OK_ACTS, .prefix = TR_NONE,
+	SCR_KEYS(UI_KEY_GO, UI_KEY_BACK)
 	.hint = ZONE_HINT, .empty = TRN(ZONE_EMPTY_NO_CHANNELS, "Empty zone"),
 	.count = ui_filter_count, .item = zone_item, .select = zone_select, .context = ZONE_CONTEXT,
 	.title = zone_title, .enter = zone_enter,
@@ -2419,9 +2435,9 @@ static void text_draw(void)
 
 	// TRN only marks the text for the catalog: tr() translates it where it is shown (list_draw did this before)
 	if (text_prefix != TEXT_MESSAGE)
-		ui_draw_hint(tr(TRN(TEXT_HINT_KEEP, TEXT_ALT_OPEN "Back delete  # ABC/123/abc  OK keep" TEXT_ALT_NEXT "Back del  # mode  OK" TEXT_ALT_CLOSE)), false);
+		ui_draw_hint_keys(tr(TRN(TEXT_HINT_KEEP, TEXT_ALT_OPEN "Back delete  # ABC/123/abc  OK keep" TEXT_ALT_NEXT "Back del  # mode  OK" TEXT_ALT_CLOSE)), UI_KEYS(UI_KEY_KEEP, UI_KEY_DELETE));
 	else
-		ui_draw_hint(tr(TRN(TEXT_HINT_SEND, TEXT_ALT_OPEN "Back delete  # ABC/123/abc  OK send" TEXT_ALT_NEXT "Back del  # mode  OK" TEXT_ALT_CLOSE)), false);
+		ui_draw_hint_keys(tr(TRN(TEXT_HINT_SEND, TEXT_ALT_OPEN "Back delete  # ABC/123/abc  OK send" TEXT_ALT_NEXT "Back del  # mode  OK" TEXT_ALT_CLOSE)), UI_KEYS(UI_KEY_SEND, UI_KEY_DELETE));
 }
 
 static bool text_key_fn(const input_event_t *ev)
@@ -2708,6 +2724,7 @@ static void chlist_context(uint16_t i)
 
 static const ui_scr_def_t chlist_screen = {
 	// Menu > Programming > Channels: programming, not field use (P4's three levels)
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.name = "channels", .flags = SF_LIST | SF_FILTER, .prefix = TRN(TITLE_CHANNELS, "Channels"),
 	.hint = TRN(CHAN_HINT_LIST, TEXT_ALT_OPEN "OK details  # go  0-9 find"
 		TEXT_ALT_NEXT "OK details  # go" TEXT_ALT_CLOSE),
@@ -3940,6 +3957,7 @@ static void chinfo_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t chinfo_screen = {
 	.name = "channel", .flags = SF_LIST | SF_OK_ACTS, .empty = TRN(CHAN_EMPTY_CHANNEL, "Empty channel"),
+	SCR_KEYS(UI_KEY_CHANGE, UI_KEY_BACK)
 #if CONFIG_CHANNEL_EDIT
 	.hint = TRN(HINT_OK_CHANGE_HOLD_OK_SAVE, TEXT_ALT_OPEN "OK change  Hold OK save  Back"
 		TEXT_ALT_NEXT "OK change  Hold OK save" TEXT_ALT_NEXT "Hold OK save" TEXT_ALT_CLOSE),
@@ -4006,6 +4024,7 @@ static const char *discard_title(void)
 
 static const ui_scr_def_t discard_screen = {
 	.name = "discard", .flags = SF_LIST | SF_BACK_ACTS | SF_CONFIRM, .prefix = TR_NONE, .title = discard_title,
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_KEEP_EDITING)
 	.hint = TRN(DISCARD_HINT, TEXT_ALT_OPEN "OK choose  Back keep editing"
 		TEXT_ALT_NEXT "OK choose  Back" TEXT_ALT_CLOSE),
 	.count = discard_count, .item = discard_item, .select = discard_select, .body = discard_body,
@@ -4253,6 +4272,7 @@ static bool ct_key(const input_event_t *ev)
 
 static const ui_scr_def_t contact_edit_screen = {
 	.name = "contactedit", .flags = SF_LIST | SF_FIELD | SF_OK_ACTS, .prefix = TRN(CONTACT_TITLE_NEW, "New contact"),
+	SCR_KEYS(UI_KEY_CHANGE, UI_KEY_BACK)
 	.hint = TRN(HINT_OK_CHANGE_HOLD_OK_SAVE, TEXT_ALT_OPEN "OK change  Hold OK save  Back"
 		TEXT_ALT_NEXT "OK change  Hold OK save" TEXT_ALT_NEXT "Hold OK save" TEXT_ALT_CLOSE),
 	.count = ct_count, .item = ct_item, .select = ct_select, .key = ct_key,
@@ -4377,6 +4397,7 @@ static const char *zchan_title(void) { return zc_name; }
 static const ui_scr_def_t zchan_screen = {
 	.name = "zchannel", .flags = SF_LIST | SF_NUMBERED, .hint = CONFIG_ZONE_SHARE ?
 		TRN(HINT_1_6_PICK_BACK, "1-6 pick  Back") : TRN(HINT_1_5_PICK_BACK, "1-5 pick  Back"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.count = zchan_count, .item = zchan_item, .select = zchan_select, .title = zchan_title, .enter = zchan_enter,
 };
 
@@ -4444,6 +4465,7 @@ static void zpick_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t zpick_screen = {
 	.name = "zpick", .flags = SF_LIST | SF_FILTER | SF_OK_ACTS, .prefix = TRN(ZONE_TITLE_ADD_CHANNEL, "Add channel"),
+	SCR_KEYS(UI_KEY_ADD, UI_KEY_BACK)
 	.hint = TRN(ZONE_HINT_ADD_CHANNEL, TEXT_ALT_OPEN "OK add  0-9 find  Back"
 		TEXT_ALT_NEXT "OK add  Back" TEXT_ALT_CLOSE),
 	.empty = TRN(ZONE_EMPTY_ALL_CHANNELS_IN, "Every channel is in it"),
@@ -4492,6 +4514,7 @@ static void chz_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t chz_screen = {
 	.name = "chzones", .flags = SF_LIST | SF_OK_ACTS, .prefix = TRN(ZONE_TITLE_IN_ZONES, "In zones"),
+	SCR_KEYS(UI_KEY_CHANGE, UI_KEY_BACK)
 	.hint = TRN(ZONE_HINT_IN_ZONES, "OK in/out  Back"),
 	.empty = TRN(ZONE_EMPTY_NO_ZONES, "No zones"),
 	.count = chz_count, .item = chz_item, .select = chz_select,
@@ -4600,6 +4623,7 @@ static void zopt_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t zopt_screen = {
 	.name = "zoneedit", .flags = SF_LIST | SF_NUMBERED, .prefix = TRN(WORD_ZONE, "Zone"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = CONFIG_ZONE_SHARE ? TRN(HINT_1_4_PICK_BACK, "1-4 pick  Back") :
 		TRN(HINT_1_3_PICK_BACK, "1-3 pick  Back"),
 	.count = zopt_count, .item = zopt_item, .select = zopt_select, .title = ze_title, .enter = ze_read,
@@ -4663,6 +4687,7 @@ static const char *zdel_body(void)
 
 static const ui_scr_def_t zdel_screen = {
 	.name = "zonedel", .flags = SF_LIST | SF_CONFIRM, .prefix = TRN(ZONE_TITLE_DELETE, "Delete zone"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_CANCEL)
 	.hint = TRN(HINT_OK_CHOOSE_BACK_CANCELS, "OK choose  Back cancel"),
 	.count = zdel_count, .item = zdel_item, .select = zdel_select, .body = zdel_body,
 };
@@ -4753,6 +4778,7 @@ static const char *chpick_title(void) { return ui_frame()->arg == 0 ? TR(CHAN_LA
 static const ui_scr_def_t chpick_screen = {
 	.name = "chpick", .flags = SF_LIST | SF_FILTER, .hint = TRN(HINT_OK_PICK_FIND_BACK,
 		TEXT_ALT_OPEN "OK pick  0-9 find  Back" TEXT_ALT_NEXT "OK pick  0-9 find" TEXT_ALT_CLOSE),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.empty = TRN(CHAN_EMPTY_NONE_STORED, "None stored"),
 	.count = ui_filter_count, .item = chpick_item, .select = chpick_select, .title = chpick_title,
 	.enter = chpick_enter,
@@ -5005,6 +5031,7 @@ static void info_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t info_screen = {
 	.name = "info", .flags = SF_LIST | SF_FIELD, .hint = TRN(HINT_BACK, "Back"), .count = info_count,
+	SCR_KEYS(UI_KEY_NONE, UI_KEY_BACK)
 	.item = info_item,
 	.select = info_select, .title = info_title, .body = info_body,
 };
@@ -5216,6 +5243,7 @@ static void dmr_id_enter(void)
 
 static const ui_scr_def_t dmr_id_screen = {
 	.name = "dmr-id", .flags = SF_LIST | SF_FIELD | SF_OK_ACTS, .prefix = TRN(SET_ROW_DMR_ID_AND_NAME, "DMR ID and name"),
+	SCR_KEYS(UI_KEY_EDIT, UI_KEY_BACK)
 #if CONFIG_DMR
 	.hint = TRN(HINT_TYPE_OK_EDIT_SAVE_BACK, TEXT_ALT_OPEN "0-9 type  OK edit/save  Back"
 		TEXT_ALT_NEXT "0-9 type  OK edit/save" TEXT_ALT_CLOSE),
@@ -5386,6 +5414,7 @@ static void ds_enter(void)
 
 static const ui_scr_def_t ds_screen = {
 	.name = "data-services", .flags = SF_LIST | SF_OK_ACTS, .prefix = TRN(SET_ROW_DATA_SERVICES, "Data services"),
+	SCR_KEYS(UI_KEY_EDIT, UI_KEY_BACK)
 	.hint = TRN(HINT_TYPE_OK_EDIT_SAVE_BACK, TEXT_ALT_OPEN "0-9 type  OK edit/save  Back"
 		TEXT_ALT_NEXT "0-9 type  OK edit/save" TEXT_ALT_CLOSE),
 	.count = ds_count, .item = ds_item, .select = ds_select, .key = ds_key, .enter = ds_enter, .body = ds_body,
@@ -5521,7 +5550,8 @@ static void trim_draw(void)
 	if (y + 2 + L->small->h <= L->hint_y && gfx_text_width(L->small, how) <= w)
 		gfx_text(L->small, (w - gfx_text_width(L->small, how)) / 2, L->hint_y - L->small->h - 1, how, ui_col.dim);
 	ui_draw_bottom(&ui_st, trim_typing ? TR(TRIM_HINT_TYPING, "0-9 type  # +/-  OK set") :
-		TR(TRIM_HINT, "Up Down  # +/-  OK done"));
+		TR(TRIM_HINT, "Up Down  # +/-  OK done"),
+		trim_typing ? UI_KEYS(UI_KEY_SET, UI_KEY_BACK) : UI_KEYS(UI_KEY_DONE, UI_KEY_BACK));
 }
 
 static void trim_set_typed(void)
@@ -6236,6 +6266,7 @@ static void roam_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t roam_screen = {
 	.name = "roaming", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .prefix = TRN(TITLE_ROAMING, "Roaming"),
+	SCR_KEYS(UI_KEY_CHANGE, UI_KEY_BACK)
 	.hint = TRN(HINT_1_7_PICK_BACK, "1-7 pick  Back"),
 	.count = roam_count, .item = roam_item, .select = roam_select, .body = roam_body,
 };
@@ -6433,6 +6464,7 @@ static void crash_enter(void)
 
 static const ui_scr_def_t crash_screen = {
 	.name = "crash", .flags = SF_LIST | SF_NUMBERED | SF_CONFIRM_ASK, .prefix = TRN(SET_ROW_CRASH_LOG, "Crash log"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"),
 	.count = crash_count, .item = crash_item, .select = crash_select, .body = crash_body, .enter = crash_enter,
 };
@@ -6462,6 +6494,7 @@ static void crash_to_raw_each(ui_raw_fn fn, void *ctx, bool labels) { (void)labe
 
 static const ui_scr_def_t crash_to_screen = {
 	.name = "crash_to", .flags = SF_LIST | SF_FILTER, .prefix = TRN(CRASH_TITLE_SEND_TO, "Send to"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = TRN(HINT_FIND_OK_PICK_BACK, TEXT_ALT_OPEN "0-9 find  OK pick  Back"
 		TEXT_ALT_NEXT "0-9 find  OK pick" TEXT_ALT_CLOSE),
 	.empty = TRN(EMPTY_NO_CONTACTS_USE_QDMR, "No contacts: add them in qdmr"),
@@ -6557,9 +6590,17 @@ static uint16_t menu_count(const menu_entry_t *m, uint16_t n)
 static uint16_t menu_last;	// the highest number of the menu on screen, found on each count (before the hint)
 
 // The hint names the last number ("1-5 open"), from the keys and the translated rest
-static const char *menu_hint(bool *ok_acts)
+#if CONFIG_UI_THEME_PANELS
+static bool scan_menu_switches(void);
+#endif
+static const char *menu_hint(uint16_t *keys)
 {
-	(void)ok_acts;
+#if CONFIG_UI_THEME_PANELS
+	if (scan_menu_switches())
+		UI_HINT_KEYS(keys, UI_KEY_CHANGE, UI_KEY_BACK);
+#else
+	(void)keys;
+#endif
 	static char hint[24];
 	sbuf_t b;
 	sb_init(&b, hint, sizeof hint);
@@ -6610,6 +6651,14 @@ static const char *scan_menu_value(void)
 
 static uint16_t scan_menu_count(void) { return menu_counted(scan_menu, SCAN_COUNT); }
 
+#if CONFIG_UI_THEME_PANELS
+// Scan & Roam's Scan row has the focus: OK switches scanning on or off where it is, a value changes and nothing opens
+static bool scan_menu_switches(void)
+{
+	return ui_frame()->scr == SCR_SCAN_MENU && menu_entry_of(scan_menu, SCAN_COUNT, ui_frame()->focus) == SCAN_ON;
+}
+#endif
+
 static void scan_menu_item(uint16_t row, ui_item_t *it)
 {
 	sbuf_t b;
@@ -6651,6 +6700,7 @@ static void scan_menu_select(uint16_t row, bool hold)
 
 static const ui_scr_def_t scan_menu_screen = {
 	.name = "scan-menu", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_HINT_FN,
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.prefix = TRN(TITLE_SCAN_ROAM, "Scan & Roam"),
 	.hint_fn = menu_hint, .count = scan_menu_count, .item = scan_menu_item, .select = scan_menu_select,
 };
@@ -6707,6 +6757,7 @@ static void loc_select(uint16_t row, bool hold)
 
 static const ui_scr_def_t location_screen = {
 	.name = "location", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_HINT_FN,
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.prefix = TRN(TITLE_LOCATION, "Location"),
 	.hint_fn = menu_hint, .count = loc_count, .item = loc_item, .select = loc_select,
 };
@@ -6788,6 +6839,7 @@ static void conn_select(uint16_t row, bool hold)
 
 static const ui_scr_def_t connections_screen = {
 	.name = "connections", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_HINT_FN,
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.prefix = TRN(TITLE_CONNECTIONS, TEXT_ALT_OPEN "Connections" TEXT_ALT_NEXT "Links" TEXT_ALT_CLOSE),
 	.hint_fn = menu_hint, .count = conn_count, .item = conn_item, .select = conn_select,
 };
@@ -7708,6 +7760,7 @@ static bool settings_key(const input_event_t *ev)
 
 static const ui_scr_def_t settings_screen = {
 	.name = "settings", .flags = SF_LIST | SF_NUMBERED, .prefix = TRN(TITLE_SETTINGS, "Settings"),
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.hint = TRN(SET_HINT_OPEN_FIND_BACK, TEXT_ALT_OPEN "1-9 open  0 find  Back" TEXT_ALT_NEXT "1-9 open  Back"
 		TEXT_ALT_CLOSE),
 	.count = settings_count, .item = settings_item, .select = settings_select, .key = settings_key,
@@ -7898,6 +7951,7 @@ static void sc_enter(void) { sc_row = SIG_STEPS; }
 static const ui_scr_def_t sc_screen = {
 	.name = "sig-chain", .flags = SF_LIST | SF_OK_ACTS, .hint = TRN(SIG_HINT_TYPE_OK_NEXT_BACK,
 		TEXT_ALT_OPEN "0-9 type  OK next  Back" TEXT_ALT_NEXT "0-9 type  OK next" TEXT_ALT_CLOSE),
+	SCR_KEYS(UI_KEY_NEXT, UI_KEY_BACK)
 	.count = sc_count, .item = sc_item, .select = sc_select, .key = sc_key, .enter = sc_enter, .body = sc_body,
 	.title = sc_title,
 };
@@ -8418,29 +8472,40 @@ static const char *group_title(void)
 
 // What OK does on the focused row: flips it, opens its pick list, edits or saves its number, opens its page, does its
 // one job, or nothing (a Radio info value without a page)
-static const char *group_hint(bool *ok_acts)
+// A settings row's hint and keys: Change on every row that sets a value, whether OK switches it in place or opens its
+// list or editor; Save and Cancel in an open editor; Open on a row that opens a page; no OK on a row that only shows
+static const char *group_hint(uint16_t *keys)
 {
 	const set_item_t *s = set_item_at(ui_frame()->focus);
+	UI_HINT_KEYS(keys, UI_KEY_NONE, UI_KEY_BACK);
 	if (s == NULL)
 		return TR(HINT_BACK, "Back");
-	UI_HINT_OK_ACTS(ok_acts, true);	// change, save: more than the list's usual open and choose
+	UI_HINT_OK_ACTS(keys, true);	// change, save: more than the list's usual open and choose
+	UI_HINT_KEYS(keys, UI_KEY_CHANGE, UI_KEY_BACK);
 	switch (s->type) {
 	case ST_LIST:
 		if (set_other_value(s) < s->n)
 			return TR(HINT_OK_CHANGE_BACK, "OK change  Back");	// two values: OK switches them
-		UI_HINT_OK_ACTS(ok_acts, false);
+		UI_HINT_OK_ACTS(keys, false);
 		return TR(HINT_OK_CHOOSE_BACK, "OK choose  Back");
 	case ST_NUMBER:
+		if (set_editing)
+			UI_HINT_KEYS(keys, UI_KEY_SAVE, UI_KEY_CANCEL);
 		return set_editing ? TR(HINT_OK_SAVE_BACK_CANCEL, "OK save  Back cancel") :
 			TR(HINT_OK_CHANGE_BACK, "OK change  Back");
 	case ST_ACTION:
 		switch (s->id) {
-		case SA_INFO_BATTERY: case SA_INFO_DMR_ID: case SA_INFO_NAME: return TR(HINT_BACK, "Back");
+		case SA_INFO_BATTERY: case SA_INFO_DMR_ID: case SA_INFO_NAME:
+			UI_HINT_KEYS(keys, UI_KEY_NONE, UI_KEY_BACK);
+			return TR(HINT_BACK, "Back");
 #if CONFIG_POSITION && CONFIG_GPS && CONFIG_SATELLITE_TLE
-		case SA_SAVE_GPS_POS: return TR(HINT_OK_SAVE_BACK, "OK save  Back");
+		case SA_SAVE_GPS_POS:
+			UI_HINT_KEYS(keys, UI_KEY_SAVE, UI_KEY_BACK);
+			return TR(HINT_OK_SAVE_BACK, "OK save  Back");
 #endif
 		default:
-			UI_HINT_OK_ACTS(ok_acts, false);
+			UI_HINT_OK_ACTS(keys, false);
+			UI_HINT_KEYS(keys, UI_KEY_OPEN, UI_KEY_BACK);
 			return TR(HINT_OK_OPEN_BACK, "OK open  Back");
 		}
 	default: return TR(HINT_OK_CHANGE_BACK, "OK change  Back");
@@ -8449,6 +8514,7 @@ static const char *group_hint(bool *ok_acts)
 
 static const ui_scr_def_t group_screen = {
 	.name = "group", .flags = SF_LIST | SF_HINT_FN, .hint_fn = group_hint,
+	SCR_KEYS(UI_KEY_CHANGE, UI_KEY_BACK)
 	.count = group_count, .item = group_item, .select = group_select, .key = group_key, .enter = group_enter,
 	.title = group_title,
 };
@@ -8545,6 +8611,7 @@ static const char *pick_title(void)
 
 static const ui_scr_def_t pick_screen = {
 	.name = "pick", .flags = SF_LIST, .hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.title = pick_title, .count = pick_count, .item = pick_list_item, .enter = pick_enter, .select = pick_select,
 };
 
@@ -8626,6 +8693,7 @@ static void hwopt_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t hwopt_screen = {
 	.name = "hwopt", .flags = SF_LIST | SF_OK_ACTS, .prefix = TRX(HW_TITLE, "Hardware"),
+	SCR_KEYS(UI_KEY_NEXT, UI_KEY_BACK)
 	.hint = TRN(HW_HINT, "OK next  Hold OK store"),
 	.count = hwopt_count, .item = hwopt_item, .select = hwopt_select, .enter = hwopt_enter,
 };
@@ -8663,6 +8731,7 @@ static const char *confirm_body(void)
 
 static const ui_scr_def_t confirm_screen = {
 	.name = "confirm", .flags = SF_LIST | SF_CONFIRM, .prefix = TRN(SET_ROW_FACTORY_RESET, "Factory reset"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_CANCEL)
 	.hint = TRN(HINT_OK_CHOOSE_BACK_CANCELS, "OK choose  Back cancel"),
 	.count = confirm_count, .item = confirm_item, .select = confirm_select, .body = confirm_body,
 };
@@ -8721,6 +8790,7 @@ static void prog_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t group_screen = {
 	.name = "programming", .flags = SF_LIST, .prefix = TRN(SET_ROW_PROGRAMMING, "Programming"),
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.hint = TRN(HINT_OK_OPEN_BACK, "OK open  Back"),
 	.count = prog_count, .item = prog_item, .select = prog_select,
 };
@@ -8729,6 +8799,7 @@ static uint16_t settings_count(void) { return 0; }
 
 static const ui_scr_def_t settings_screen = {
 	.name = "settings", .flags = SF_LIST, .prefix = TRN(TITLE_SETTINGS, "Settings"),
+	SCR_KEYS(UI_KEY_NONE, UI_KEY_BACK)
 	.hint = TRN(HINT_BACK, "Back"), .empty = TRN(SET_EMPTY_USE_QDMR, "Set them with qdmr"),
 	.count = settings_count,
 };
@@ -8884,6 +8955,7 @@ static const char *picker_title(void)
 
 static const ui_scr_def_t picker_screen = {
 	.name = "picker", .flags = SF_LIST | SF_FIELD | SF_OK_ACTS,
+	SCR_KEYS(UI_KEY_USE, UI_KEY_BACK)
 	.prefix = TRN(PICKER_TITLE, TEXT_ALT_OPEN "Talkgroup / Contact" TEXT_ALT_NEXT "TG / Contact" TEXT_ALT_CLOSE),
 	.hint = TRN(PICKER_HINT, TEXT_ALT_OPEN "PTT once  OK use  Hold OK set"
 		TEXT_ALT_NEXT "OK use  Hold OK set" TEXT_ALT_NEXT "Hold OK set" TEXT_ALT_CLOSE),
@@ -8924,6 +8996,7 @@ static void scan_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t scan_screen = {
 	.name = "scan", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .prefix = TRN(WORD_SCAN, "Scan"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = TRN(HINT_1_3_PICK_BACK, "1-3 pick  Back"),
 	.count = scan_count, .item = scan_item, .select = scan_select,
 };
@@ -8989,6 +9062,7 @@ static void lang_list_enter(void)
 
 static const ui_scr_def_t lang_screen = {
 	.name = "language", .flags = SF_LIST, .prefix = TRN(SET_LABEL_LANGUAGE, "Language"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"),
 	.count = lang_list_count, .item = lang_list_item, .select = lang_list_select, .enter = lang_list_enter,
 };
@@ -9028,6 +9102,7 @@ static const char *cpf_body(void)
 
 static const ui_scr_def_t cpf_screen = {
 	.name = "codeplug-foreign", .flags = SF_LIST | SF_CONFIRM, .prefix = TRN(CPLUG_TITLE_OLD, "Old codeplug"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_CANCEL)
 	.hint = TRN(HINT_OK_CHOOSE_BACK_CANCELS, "OK choose  Back cancel"),
 	.count = cpf_count, .item = cpf_item, .select = cpf_select, .body = cpf_body,
 };

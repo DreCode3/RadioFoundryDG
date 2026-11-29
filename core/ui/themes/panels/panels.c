@@ -1803,7 +1803,8 @@ static void panels_home_footer(const ui_state_t *s, const char *hint, int bottom
 static void __attribute__((noinline)) panels_draw_home(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
-	const char *hint = ui_home_hint(v, s);
+	uint16_t keys;
+	const char *hint = ui_home_hint(v, s, &keys);
 	int bottom = panels_home_bottom(s, hint);
 	int top = panels_home_frame(v, s, bottom) + 2;	// the zone's cell clear of the mode's
 	bool commercial = s->gui_profile == 0, large = s->large_text;
@@ -1937,7 +1938,8 @@ static int panels_row_h(void)
 // noinline: its caller's frame stays small
 static void __attribute__((noinline)) panels_home_operational(const radio_view_t *v, const ui_state_t *s)
 {
-	const char *hint = ui_home_hint(v, s);
+	uint16_t keys;
+	const char *hint = ui_home_hint(v, s, &keys);
 	int bottom = panels_home_bottom(s, hint);
 	ui_layout_regions(&ui_layout, ui_layout.strip_h, panels_home_row(s, hint) ? panels_home_hint_top(s, hint) :
 		panels_footer_top());
@@ -1987,7 +1989,8 @@ static const ui_dual_style_t panels_dual[][2] = {
 
 static void panels_home_dual(const radio_view_t *v, const ui_state_t *s)
 {
-	const char *hint = ui_dual_hint(v, s);
+	uint16_t keys;
+	const char *hint = ui_dual_hint(v, s, &keys);
 	int bottom = panels_home_bottom(s, hint);
 	int top = panels_home_frame(v, s, bottom);
 	int pad = panels_small() ? 2 : 4;

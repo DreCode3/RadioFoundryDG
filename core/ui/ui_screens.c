@@ -960,6 +960,13 @@ void ui_draw_hint(const char *text, bool toast)
 }
 
 #if CONFIG_UI_THEME_PANELS
+void ui_draw_hint_keys(const char *text, uint16_t keys)
+{
+	draw_hint(text, UI_BAR_KEYS(keys), NULL);
+}
+#endif
+
+#if CONFIG_UI_THEME_PANELS
 // OK opens the menu on Home, as ui_home_key's SELECT does: unless a frequency is being typed (OK tunes it); locked keys
 // do nothing
 bool ui_home_ok_menu(const ui_state_t *s)
@@ -979,15 +986,20 @@ UI_THEME_SHARED const char *ui_home_soft_key(const ui_state_t *s)
 	return NULL;
 }
 
-UI_THEME_SHARED void ui_draw_bottom_key(const ui_state_t *s, const char *hint, const char *soft_key)
+UI_THEME_SHARED void ui_draw_bottom_key(const ui_state_t *s, const char *hint, const char *soft_key
+	UI_KEYS_VALUE(keys_in))
 {
+	unsigned keys = 0;
+#if CONFIG_UI_THEME_PANELS
+	keys = UI_BAR_KEYS(keys_in);
+#endif
 	if (s->toast != NULL)
 		ui_draw_hint(s->toast, true);
 	else if (s->hints && hint != NULL)
-		draw_hint(hint, 0, soft_key);
+		draw_hint(hint, keys, soft_key);
 #if CONFIG_UI_THEME_PANELS
 	else if (hint != NULL && ui_theme_soft_keys())
-		draw_hint(hint, UI_BAR_NO_HINTS, soft_key);	// the soft keys' labels stay
+		draw_hint(hint, UI_BAR_NO_HINTS | keys, soft_key);	// the soft keys' labels stay
 #endif
 }
 
@@ -2627,39 +2639,63 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 	}
 }
 
-UI_THEME_SHARED const char *ui_home_hint(const radio_view_t *v, const ui_state_t *s)
+// What OK and Back do on Home (UI_KEYS): OK opens the menu, Back clears what it clears now (ui_home_key)
+#define HOME_KEYS(keys, back)	UI_SET_KEYS(keys, UI_KEY_MENU, back)
+UI_THEME_SHARED const char *ui_home_hint(const radio_view_t *v, const ui_state_t *s UI_KEYS_PARAM(keys))
 {
-	if (v->state == RS_TX_DENIED)
+	HOME_KEYS(keys, UI_KEY_BACK);
+#if CONFIG_UI_THEME_PANELS
+	uint16_t note = UI_KEYS(UI_KEY_MENU, UI_KEY_BACK) | UI_KEYS_NOTE;
+#endif
+	if (v->state == RS_TX_DENIED) {
+		UI_PUT_KEYS(keys, note);
 		return deny_action(v);
-	if (s->entry)
+	}
+	if (s->entry) {
+		UI_SET_KEYS(keys, UI_KEY_TUNE, UI_KEY_DELETE);
 		return TR(FREQ_HINT_ENTRY, "OK tune  Back delete");
-	if (s->locked)
+	}
+	if (s->locked) {
+		UI_SET_KEYS(keys, UI_KEY_NONE, UI_KEY_NONE);
 		return TR(LOCK_HINT_HOLD_STAR, TEXT_ALT_OPEN "Keys locked: hold * to unlock"
 			TEXT_ALT_NEXT "Locked: hold * to unlock"
 			TEXT_ALT_NEXT "Hold * to unlock" TEXT_ALT_CLOSE);
-	if (s->scanning)
+	}
+	if (s->scanning) {
+		HOME_KEYS(keys, UI_KEY_STOP_SCAN);
 		return TR(HOME_HINT_SCANNING, "# skip  Back stop scan");
-	if (board_hwopt_pending() != NULL)
+	}
+	if (board_hwopt_pending() != NULL) {
+		UI_PUT_KEYS(keys, note);
 		return hwopt_action();
+	}
 #if CONFIG_DMR
 	if (v->ch.mode == RADIO_MODE_DMR) {
-		if (v->dmr.reply_active)
+		if (v->dmr.reply_active) {
+			HOME_KEYS(keys, UI_KEY_END_REPLY);
 			return TR(HOME_HINT_REPLY, "# caller  Back end reply");
+		}
 		// Not during a call the radio would play: its call line says so already (the panels theme draws this hint
 		// beside it; the reference theme's call screen has no hint row)
 		if (!v->dmr.codec && !(CONFIG_UI_THEME_PANELS && v->state == RS_RX && v->dmr.active &&
-				       v->dmr.state == RDMR_RX))
+				       v->dmr.state == RDMR_RX)) {
+			UI_PUT_KEYS(keys, note);
 			return TR(WHY_NO_CODEC, "No codec: voice off");
-		if (v->dmr.hear_all)
+		}
+		if (v->dmr.hear_all) {
+			HOME_KEYS(keys, UI_KEY_MONITOR_OFF);
 			return TR(HOME_HINT_DMON, "Digital monitor  Back off");
+		}
 	}
 #endif
-	if (v->temporary)
+	if (v->temporary) {
+		HOME_KEYS(keys, UI_KEY_UNDO);
 		return TR(HOME_HINT_UNSAVED, TEXT_ALT_OPEN "Back undo  Hold OK save" TEXT_ALT_NEXT "Hold OK save"
 			TEXT_ALT_CLOSE);
+	}
 #if CONFIG_DMR
 	if (v->ch.mode == RADIO_MODE_DMR && v->dmr.target_manual)
-		return v->vfo ?
+		return HOME_KEYS(keys, UI_KEY_DEFAULT), v->vfo ?
 			TR(HOME_HINT_TALK_TARGET_VFO, TEXT_ALT_OPEN "Back: VFO's talk target"
 				TEXT_ALT_NEXT "Back default target" TEXT_ALT_CLOSE) :
 			TR(HOME_HINT_TALK_TARGET_CHANNEL, TEXT_ALT_OPEN "Back: channel's talkgroup"
@@ -2785,7 +2821,10 @@ UI_THEME_SHARED void ui_reference_home(const radio_view_t *v, const ui_state_t *
 	ui_draw_top(v, s, NULL, NULL);
 	ui_reference_home_body(v, s, false);
 	ui_draw_banner(s);
-	ui_draw_bottom_key(s, ui_home_hint(v, s), ui_home_soft_key(s));
+	uint16_t keys = 0;
+	const char *hint = ui_home_hint(v, s UI_KEYS_ARG(&keys));
+	(void)keys;
+	ui_draw_bottom_key(s, hint, ui_home_soft_key(s) UI_KEYS_ARG(keys));
 }
 
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
@@ -3436,15 +3475,20 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 	}
 }
 
-UI_THEME_SHARED const char *ui_dual_hint(const radio_view_t *v, const ui_state_t *s)
+UI_THEME_SHARED const char *ui_dual_hint(const radio_view_t *v, const ui_state_t *s UI_KEYS_PARAM(keys))
 {
 	const ui_dual_t *d = &s->dual;
-	if (v->state == RS_TX_DENIED)
+	HOME_KEYS(keys, UI_KEY_STOP);	// Back stops the watch
+	if (v->state == RS_TX_DENIED) {
+		UI_PUT_KEYS(keys, UI_KEYS(UI_KEY_MENU, UI_KEY_BACK) | UI_KEYS_NOTE);
 		return deny_action(v);
-	if (s->entry)
+	}
+	if (s->entry) {
+		UI_SET_KEYS(keys, UI_KEY_TUNE, UI_KEY_DELETE);
 		return TR(FREQ_HINT_ENTRY, "OK tune  Back delete");
+	}
 	if (s->locked)
-		return TR(LOCK_HINT_HOLD_STAR, TEXT_ALT_OPEN "Keys locked: hold * to unlock"
+		return UI_SET_KEYS(keys, UI_KEY_NONE, UI_KEY_NONE), TR(LOCK_HINT_HOLD_STAR, TEXT_ALT_OPEN "Keys locked: hold * to unlock"
 			TEXT_ALT_NEXT "Locked: hold * to unlock"
 			TEXT_ALT_NEXT "Hold * to unlock" TEXT_ALT_CLOSE);
 	// Talk back on the channel a call came in on: the way back now
@@ -3541,7 +3585,10 @@ static void reference_home_dual(const radio_view_t *v, const ui_state_t *s)
 	int top = ui_draw_top(v, s, NULL, NULL);
 	ui_home_dual_body(v, s, top, ui_layout.hint_y, &dual_reference);
 	ui_draw_banner(s);
-	ui_draw_bottom_key(s, ui_dual_hint(v, s), ui_home_soft_key(s));
+	uint16_t keys = 0;
+	const char *hint = ui_dual_hint(v, s UI_KEYS_ARG(&keys));
+	(void)keys;
+	ui_draw_bottom_key(s, hint, ui_home_soft_key(s) UI_KEYS_ARG(keys));
 }
 
 void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
@@ -3554,9 +3601,9 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 }
 #endif
 
-void ui_draw_bottom(const ui_state_t *s, const char *hint)
+void ui_draw_bottom_keys(const ui_state_t *s, const char *hint UI_KEYS_VALUE(keys))
 {
-	ui_draw_bottom_key(s, hint, NULL);
+	ui_draw_bottom_key(s, hint, NULL UI_KEYS_ARG(keys));
 }
 
 UI_THEME_SHARED void ui_fit_end(const font_t *f, const char *s, int max_w, char *out, size_t len);
@@ -3810,7 +3857,7 @@ static size_t label_len(const char *t)
 // ... end_hint: the bottom row's once the last line shows (a confirmation's: OK goes on to its rows), NULL: Back.
 // *page: the lines a page shows (NULL: not wanted)
 static int draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
-	uint16_t *first, bool labels, const char *end_hint, uint8_t *page)
+	uint16_t *first, bool labels, const char *end_hint UI_KEYS_VALUE(keys), uint8_t *page)
 {
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->tiny;
@@ -3865,23 +3912,25 @@ static int draw_text_page(const radio_view_t *v, const ui_state_t *s, const char
 		gfx_fill(w - 3, y + rows * f->h - 2, 3, 2, ui_col.dim);
 	ui_draw_banner(s);
 	if (end_hint != NULL && *first >= max_first)
-		ui_draw_bottom(s, end_hint);
+		ui_draw_bottom(s, end_hint, keys);
 	else
-		ui_draw_bottom(s, max_first > 0 ? TR(PAGE_HINT_MORE, "Up/Dn more  Back") : TR(HINT_BACK, "Back"));
+		ui_draw_bottom(s, max_first > 0 ? TR(PAGE_HINT_MORE, "Up/Dn more  Back") : TR(HINT_BACK, "Back"), keys);
 	return max_first;
 }
 
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
 {
-	return draw_text_page(v, s, title, text, first, labels, NULL, NULL);
+	return draw_text_page(v, s, title, text, first, labels, NULL UI_KEYS_ARG(UI_KEYS(UI_KEY_NONE, UI_KEY_BACK)), NULL);
 }
 
 int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
-	uint16_t *first, const char *hint, uint8_t *page)
+	uint16_t *first, const char *hint UI_KEYS_VALUE(keys), uint8_t *page)
 {
 	ui_focus_drawn[0] = 0;	// the confirmation's text page: no row on it is focused (one byte: no half label to read)
-	return draw_text_page(v, s, title, text, first, false, hint, page);
+	// OK turns the pages, the last one to the rows; Back is the confirmation's
+	return draw_text_page(v, s, title, text, first, false, hint UI_KEYS_ARG(UI_KEYS(UI_KEY_NEXT, UI_KEYS_BACK(keys))),
+		page);
 }
 
 // s shortened at the end, at a word if one ends late enough, with an ellipsis: for a preview of longer text (a
@@ -4000,7 +4049,8 @@ static int list_body_end(const ui_list_t *l, int y, int y_end)
 static void list_bar_set(const ui_state_t *s, const ui_list_t *l, bool editing)
 {
 	ui_list_bar = UI_BAR_LIST | (l->numbered ? UI_BAR_NUMBERED : 0u) | (editing || l->ok_acts ? UI_BAR_OK_ACTS : 0u) |
-		(editing || l->back_acts ? UI_BAR_BACK_ACTS : 0u) | (s == NULL || s->hints ? 0u : UI_BAR_NO_HINTS);
+		(editing || l->back_acts ? UI_BAR_BACK_ACTS : 0u) | (s == NULL || s->hints ? 0u : UI_BAR_NO_HINTS) |
+		UI_BAR_KEYS(editing ? UI_KEYS(UI_KEY_SAVE, UI_KEY_CANCEL) : l->keys);	// an open value editor saves or cancels
 }
 #else
 #define list_bar_set(s, l, editing)	((void)(s), (void)(l), (void)(editing))
@@ -4296,7 +4346,7 @@ void ui_draw_emergency(const radio_view_t *v, const ui_state_t *s, uint32_t id, 
 	}
 #if CONFIG_UI_THEME_PANELS
 	draw_hint(s->toast != NULL ? s->toast : TR(EMERG_HINT, "OK acknowledge  Back hide"),
-		s->toast != NULL ? UI_BAR_TOAST : UI_BAR_ALERT, NULL);
+		s->toast != NULL ? UI_BAR_TOAST : UI_BAR_ALERT | UI_BAR_KEYS(UI_KEYS(UI_KEY_ACKNOWLEDGE, UI_KEY_HIDE)), NULL);
 #else
 	ui_draw_hint(s->toast != NULL ? s->toast : TR(EMERG_HINT, "OK acknowledge  Back hide"), s->toast != NULL);
 #endif
@@ -4364,7 +4414,7 @@ void ui_draw_volume(const radio_view_t *v, const ui_state_t *s)
 	gfx_text(big, (w - gfx_text_width(big, buf)) / 2, y, buf, ui_col.fg);
 	y += big->h + 6;
 	volume_segments(4, y, w - 8, L->row_h > 10 ? L->row_h : 10, s->volume);
-	ui_draw_bottom(s, TR(VOL_HINT, "Up Down change  OK done"));
+	ui_draw_bottom(s, TR(VOL_HINT, "Up Down change  OK done"), UI_KEYS(UI_KEY_DONE, UI_KEY_BACK));
 }
 
 // --- Hotspot ---
@@ -4420,7 +4470,12 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 		sb_str(&b, TR(HOTSPOT_EMPTY_NO_CALLS, "No calls yet"));
 	}
 	call_line(L->small, y, buf, ui_col.fg);
+#if CONFIG_UI_THEME_PANELS
+	draw_hint(s->toast != NULL ? s->toast : TR(HOTSPOT_HINT_OK_STOPS, "OK stop hotspot"),
+		s->toast != NULL ? UI_BAR_TOAST : UI_BAR_KEYS(UI_KEYS(UI_KEY_STOP, UI_KEY_NONE)), NULL);
+#else
 	ui_draw_hint(s->toast != NULL ? s->toast : TR(HOTSPOT_HINT_OK_STOPS, "OK stop hotspot"), s->toast != NULL);
+#endif
 }
 #endif
 

@@ -569,6 +569,7 @@ static bool satellite_passes_key(const input_event_t *ev)
 
 const ui_scr_def_t ui_satellite_passes_screen = {
 	.name = "satellite-passes", .flags = SF_LIST | SF_FIELD, .prefix = TRN(SATELLITE_2, "Satellite"),	// Location's row that opens it
+	SCR_KEYS(UI_KEY_TRACK, UI_KEY_BACK)
 	.hint = TRN(UP_DOWN_PICK_BACK, "Up Down pick  Back"), .empty = TRN(NO_PASSES_IN_NEXT_24H, "No passes in next 24h"),
 	.count = satellite_pass_count, .item = satellite_pass_item, .select = satellite_pass_select,
 	.key = satellite_passes_key, .enter = satellite_passes_enter,
@@ -666,7 +667,7 @@ static void satellite_draw(void)
 	ui_draw_bottom(&ui_st, arm_active ? TR(UP_DOWN_SATELLITE_OK_TRACK, TEXT_ALT_OPEN
 		"Up Down satellite  OK track  Hold OK arm  # TLE  Back" TEXT_ALT_NEXT "OK track  Hold OK arm" TEXT_ALT_CLOSE) :
 		TR(UP_DOWN_SATELLITE_OK_TRACK_2, TEXT_ALT_OPEN "Up Down satellite  OK track  # TLE  Back"
-			TEXT_ALT_NEXT "OK track  # TLE  Back" TEXT_ALT_CLOSE));
+			TEXT_ALT_NEXT "OK track  # TLE  Back" TEXT_ALT_CLOSE), UI_KEYS(UI_KEY_TRACK, UI_KEY_BACK));
 	ui_draw_banner(&ui_st);
 }
 

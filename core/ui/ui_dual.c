@@ -1284,6 +1284,7 @@ static void actions_select(uint16_t i, bool hold)
 
 const ui_scr_def_t ui_dual_screen = {
 	.name = "dual", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .prefix = TRN(WORD_DUAL_WATCH, "Dual watch"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = TRN(HINT_1_5_PICK_BACK, "1-5 pick  Back"),
 	.count = actions_count, .item = actions_item, .select = actions_select,
 };
@@ -1403,6 +1404,7 @@ static const char *pick_title(void)
 
 const ui_scr_def_t ui_dual_pick_screen = {
 	.name = "dual_pick", .flags = SF_LIST | SF_FILTER | SF_FIELD | SF_OK_ACTS,
+	SCR_KEYS(UI_KEY_WATCH, UI_KEY_BACK)
 	.prefix = TRN(DUAL_TITLE_WATCH_ON, "Watch on"),
 	.hint = TRN(DUAL_HINT_PICK, TEXT_ALT_OPEN "OK watch  0-9 find  Back"
 		TEXT_ALT_NEXT "OK watch  Back" TEXT_ALT_CLOSE),
@@ -1464,6 +1466,7 @@ static const char *zone_title(void)
 
 const ui_scr_def_t ui_dual_zone_screen = {
 	.name = "dual_zone", .flags = SF_LIST | SF_FIELD, .prefix = TRN(DUAL_TITLE_ZONE_FOR, "Zone for"),
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
 	.hint = TRN(HINT_OK_PICK_BACK, "OK pick  Back"), .count = zone_count, .item = zone_item, .select = zone_select,
 	.enter = zone_enter,
 	.title = zone_title,

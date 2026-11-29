@@ -86,10 +86,17 @@ typedef enum {
 #define SF_CONFIRM_ASK	0x400u
 // A pick list whose OK writes at once (Add to zone): no key but Back until it was drawn uncovered, as a confirmation
 #define SF_DRAWN_FIRST	0x800u
-// A hint_fn sets *ok_acts with it: only the panels theme reads it (ui_list_t.ok_acts), so without it nothing is set
+// What OK and Back do on the screen (ui_scr_def_t.keys, UI_KEYS): set with SCR_KEYS(ok, back) in its definition, and
+// by a hint_fn (UI_HINT_KEYS) where they follow its focused row. With them, UI_KEYS_OK_ACTS where the row's OK does more
+// than open or pick it (SF_OK_ACTS for a whole list; UI_HINT_OK_ACTS). Only the panels theme reads them, so without it
+// nothing is set
 #if CONFIG_UI_THEME_PANELS
-#define UI_HINT_OK_ACTS(p, v)	(*(p) = (v))
+#define SCR_KEYS(ok, back)	.keys = UI_KEYS(ok, back),
+#define UI_HINT_KEYS(p, ok, back)	(*(p) = (uint16_t)((*(p) & UI_KEYS_OK_ACTS) | UI_KEYS(ok, back)))
+#define UI_HINT_OK_ACTS(p, v)	(*(p) = (uint16_t)((v) ? *(p) | UI_KEYS_OK_ACTS : *(p) & ~UI_KEYS_OK_ACTS))
 #else
+#define SCR_KEYS(ok, back)
+#define UI_HINT_KEYS(p, ok, back)	((void)(p))
 #define UI_HINT_OK_ACTS(p, v)	((void)(p))
 #endif
 
@@ -137,11 +144,15 @@ typedef struct {
 	tr_id_t prefix;		// title (TRN; TR_NONE: none)
 	union {
 		tr_id_t hint;			// TRN; TR_NONE: none
-		// SF_HINT_FN: the hint, built in the language in use; it sets *ok_acts where the focused row's OK does more
-		// than open or pick it (as SF_OK_ACTS says for a whole list)
-		const char *(*hint_fn)(bool *ok_acts);
+		// SF_HINT_FN: the hint, built in the language in use. *keys comes in as the screen's (keys, with
+		// UI_KEYS_OK_ACTS from SF_OK_ACTS); it changes them where they follow the focused row (UI_HINT_KEYS,
+		// UI_HINT_OK_ACTS). NULL in a build without the panels theme
+		const char *(*hint_fn)(uint16_t *keys);
 	};
 	tr_id_t empty;		// shown when count is 0 (TRN; TR_NONE: none)
+#if CONFIG_UI_THEME_PANELS
+	uint16_t keys;		// what OK and Back do here (SCR_KEYS): 0 names neither (a padding slot where tr_id_t is 2 bytes)
+#endif
 	uint16_t (*count)(void);
 	void (*item)(uint16_t i, ui_item_t *it);
 	void (*select)(uint16_t i, bool hold);		// SELECT; hold = long SELECT (save / make permanent)

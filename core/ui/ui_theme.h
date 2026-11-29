@@ -29,7 +29,10 @@ enum { UI_THEME_ID_DEFAULT, UI_THEME_ID_REFERENCE, UI_THEME_ID_PANELS };
 // The hint is an instruction on a screen in an alarm color (a received emergency): a theme whose hint row lies over that
 // color draws it at its body text's contrast
 #define UI_BAR_ALERT	0x40u
-// Bits from 0x100 are a theme's own
+// Bits 0x100 to 0x8000 are a theme's own. Bits 16 to 31 are what OK and Back do on the screen (UI_KEYS, ui_screens.h),
+// for a theme whose bar names the keys' actions
+#define UI_BAR_KEYS(keys)	((unsigned)(keys) << 16)
+#define UI_BAR_KEYS_OF(flags)	((uint16_t)((flags) >> 16))
 // The flags of the bottom row of the list being drawn or measured (ui_draw_list, ui_list_body_fits), set before its
 // head and its cells, for a theme whose rows take the hint row's room where it would be empty
 extern unsigned ui_list_bar;
@@ -185,18 +188,19 @@ const char *ui_mode_word(const radio_view_t *v);	// the mode word: AM, a channel
 #if CONFIG_DUAL_WATCH
 const char *ui_dual_mode_word(const ui_dual_pane_t *p);	// ... of a dual watch pane
 int ui_dual_tag_w(const font_t *nf);			// the width of a dual watch pane's letter tag
-const char *ui_dual_hint(const radio_view_t *v, const ui_state_t *s);	// its Home's key hints
+const char *ui_dual_hint(const radio_view_t *v, const ui_state_t *s, uint16_t *keys);	// its Home's key hints
 // Its Home's panes and the lines under them between top and bottom, in a theme's style
 void ui_home_dual_body(const radio_view_t *v, const ui_state_t *s, int top, int bottom, const ui_dual_style_t *style);
 #endif
 bool ui_sending_data(const radio_view_t *v);		// on the air without PTT: a data burst
 void ui_hwopt_needed(sbuf_t *b);			// what a pending hardware option needs from a person
 void ui_home_entry_text(const ui_state_t *s, char *buf, size_t len);	// the frequency being typed on Home
-const char *ui_home_hint(const radio_view_t *v, const ui_state_t *s);	// Home's key hints
+// Home's key hints, and what OK and Back do there (UI_KEYS, with UI_KEYS_NOTE where the hint is a note)
+const char *ui_home_hint(const radio_view_t *v, const ui_state_t *s, uint16_t *keys);
 const char *ui_home_soft_key(const ui_state_t *s);	// the label of Home's assigned soft key, NULL without one
 bool ui_home_ok_menu(const ui_state_t *s);		// OK opens the menu on Home (ui_home_key): its soft key is Menu
 // The bottom row: a toast if one is up, else the hint (with the soft key's label) when hints are on
-void ui_draw_bottom_key(const ui_state_t *s, const char *hint, const char *soft_key);
+void ui_draw_bottom_key(const ui_state_t *s, const char *hint, const char *soft_key, uint16_t keys);
 // Text shortened at its end to max_w
 void ui_fit_end(const font_t *f, const char *s, int max_w, char *out, size_t len);
 // One line of word-wrapped text into line; returns where the next line starts

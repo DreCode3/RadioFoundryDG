@@ -250,8 +250,52 @@ void ui_crit_exit(void);
 int ui_draw_top(const radio_view_t *v, const ui_state_t *s, const char *prefix, const char *name);
 void ui_draw_title(const font_t *f, int x, int y, int max_w, const char *prefix, const char *name, color_t c);
 void ui_draw_hint(const char *text, bool toast);
-// The bottom row: the toast if there is one, else the hint (unless hints are off)
-void ui_draw_bottom(const ui_state_t *s, const char *hint);
+
+// What OK and Back do on a screen, as ids, never text: a theme whose soft key bar names the two keys' actions (the
+// panels theme's full layout) shows its own word for each. A screen declares them with its hint (ui_scr_def_t.keys,
+// SCR_KEYS; a hint_fn; ui_draw_bottom's keys): OK's in the low byte, Back's in the high one (UI_KEYS). Only a build with
+// that theme has them: without it the macros below drop them unread
+#if CONFIG_UI_THEME_PANELS
+typedef enum {
+	UI_KEY_NONE,		// no label: the key does nothing here, or nothing worth a word
+	// OK's
+	UI_KEY_OPEN, UI_KEY_SELECT, UI_KEY_CHANGE, UI_KEY_SAVE, UI_KEY_TALK, UI_KEY_GO, UI_KEY_SEND, UI_KEY_ADD,
+	UI_KEY_USE, UI_KEY_EDIT, UI_KEY_NEXT, UI_KEY_DONE, UI_KEY_SET, UI_KEY_TUNE, UI_KEY_WATCH, UI_KEY_TRACK,
+	UI_KEY_STOP, UI_KEY_ACKNOWLEDGE, UI_KEY_KEEP, UI_KEY_MENU,
+	// Back's
+	UI_KEY_BACK, UI_KEY_CANCEL, UI_KEY_DELETE, UI_KEY_KEEP_EDITING, UI_KEY_HIDE, UI_KEY_UNDO, UI_KEY_END_REPLY,
+	UI_KEY_STOP_SCAN, UI_KEY_MONITOR_OFF, UI_KEY_DEFAULT,
+	UI_KEY_COUNT
+} ui_key_t;
+#define UI_KEYS(ok, back)	((uint16_t)((unsigned)(ok) | (unsigned)(back) << 8))
+#define UI_KEYS_OK(k)		((unsigned)(k) & 0x7Fu)
+#define UI_KEYS_BACK(k)		((unsigned)(k) >> 8 & 0x7Fu)
+// With the keys, not a key: OK does more than open or pick a list's row (SF_OK_ACTS, ui_list_t.ok_acts), for the
+// compact layout's hint row, which keeps such an OK group
+#define UI_KEYS_OK_ACTS		0x80u
+// ... Home's hint is a note (why PTT is refused and its fix, a hardware option's path, no codec), not a key's group
+#define UI_KEYS_NOTE		0x8000u
+// The bottom row: the toast if there is one, else the hint (unless hints are off), OK and Back doing what keys says
+void ui_draw_bottom_keys(const ui_state_t *s, const char *hint, uint16_t keys);
+#define ui_draw_bottom(s, hint, keys)	ui_draw_bottom_keys(s, hint, keys)
+// A hint (not a toast) whose keys do what keys says
+void ui_draw_hint_keys(const char *text, uint16_t keys);
+// A function's parameter for the keys it fills in, and the argument for it
+#define UI_KEYS_PARAM(name)	, uint16_t *name
+#define UI_KEYS_VALUE(name)	, uint16_t name
+#define UI_KEYS_ARG(x)		, (x)
+#define UI_SET_KEYS(p, ok, back)	(*(p) = UI_KEYS(ok, back))
+#define UI_PUT_KEYS(p, keys)		(*(p) = (uint16_t)(keys))
+#else
+void ui_draw_bottom_keys(const ui_state_t *s, const char *hint);
+#define ui_draw_bottom(s, hint, keys)	ui_draw_bottom_keys(s, hint)
+#define ui_draw_hint_keys(text, keys)	ui_draw_hint(text, false)
+#define UI_KEYS_PARAM(name)
+#define UI_KEYS_VALUE(name)
+#define UI_KEYS_ARG(x)
+#define UI_SET_KEYS(p, ok, back)	((void)0)
+#define UI_PUT_KEYS(p, keys)		((void)0)
+#endif
 // The banner, if one is up, over the lower part of the screen
 void ui_draw_banner(const ui_state_t *s);
 
@@ -308,6 +352,7 @@ typedef struct {
 	bool numbered;			// numeric shortcuts select entries
 	bool ok_acts;			// OK does more than open or pick a row (SF_OK_ACTS): its hint isn't the usual one
 	bool back_acts;			// Back does more than leave (SF_BACK_ACTS)
+	uint16_t keys;			// what OK and Back do (UI_KEYS)
 #endif
 } ui_list_t;
 #if CONFIG_UI_THEME_PANELS
@@ -324,7 +369,7 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 // ... a confirmation's body (SF_CONFIRM) on its pages before its rows take a key: the confirmation's hint once its last
 // line shows; *page the lines a page shows
 int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
-	uint16_t *first, const char *hint, uint8_t *page);
+	uint16_t *first, const char *hint UI_KEYS_VALUE(keys), uint8_t *page);
 // The list's body fits above its rows as ui_draw_list draws it, without being shortened
 bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l);
 // The rows the last ui_draw_list drew (from *top on): a key picks only one of those on a screen that decides (ui_app.c)

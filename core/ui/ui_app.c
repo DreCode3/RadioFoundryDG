@@ -1993,6 +1993,14 @@ static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d
 	}
 }
 
+#if CONFIG_UI_THEME_PANELS
+// A screen's keys as its definition gives them, with UI_KEYS_OK_ACTS from SF_OK_ACTS (a hint_fn may change both)
+static uint16_t screen_keys(const ui_scr_def_t *d)
+{
+	return (uint16_t)(d->keys | ((d->flags & SF_OK_ACTS) ? UI_KEYS_OK_ACTS : 0u));
+}
+#endif
+
 static const char *list_title_name(const ui_scr_def_t *d)
 {
 	return d->title != NULL ? d->title() : NULL;
@@ -2014,17 +2022,18 @@ static void list_draw_body(const ui_scr_def_t *d, const char *body)
 	l.item = d->item;
 	l.empty = tr(d->empty);
 #if CONFIG_UI_THEME_PANELS
-	bool ok_acts = (d->flags & SF_OK_ACTS) != 0;
-	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn(&ok_acts) : tr(d->hint);
+	uint16_t keys = screen_keys(d);
+	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn(&keys) : tr(d->hint);
 #else
-	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn(NULL) : tr(d->hint);	// nothing reads ok_acts (UI_HINT_OK_ACTS)
+	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn(NULL) : tr(d->hint);	// nothing reads the keys (UI_HINT_KEYS)
 #endif
 	l.body = body;
 #if CONFIG_UI_THEME_PANELS
 	l.kind = f->scr == SCR_HUB ? UI_LIST_HUB : f->scr == SCR_SETTINGS ? UI_LIST_MENU : UI_LIST_PLAIN;
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
-	l.ok_acts = ok_acts;
+	l.ok_acts = (keys & UI_KEYS_OK_ACTS) != 0;
 	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
+	l.keys = keys & (uint16_t)~UI_KEYS_OK_ACTS;
 #endif
 	if ((d->flags & SF_FILTER) && filter_keys[0]) {
 		sbuf_t b;
@@ -2089,9 +2098,14 @@ static uint32_t confirm_sum;			// the body being decided on
 static uint32_t confirm_serial;			// and its serial
 static uint8_t confirm_level;			// the stack level the above are of
 
-static const char *confirm_hint(const ui_scr_def_t *d)
+static const char *confirm_hint(const ui_scr_def_t *d UI_KEYS_PARAM(keys))
 {
+#if CONFIG_UI_THEME_PANELS
+	*keys = screen_keys(d);
+	return (d->flags & SF_HINT_FN) ? d->hint_fn(keys) : tr(d->hint);
+#else
 	return (d->flags & SF_HINT_FN) ? d->hint_fn(NULL) : tr(d->hint);
+#endif
 }
 
 static uint32_t confirm_hash(const char *t)
@@ -2121,11 +2135,15 @@ static __attribute__((noinline)) void confirm_fit(const ui_scr_def_t *d, const c
 	l.name = list_title_name(d);
 	l.body = body;
 	l.count = d->count();
-	l.hint = confirm_hint(d);
 #if CONFIG_UI_THEME_PANELS
+	uint16_t keys;
+	l.hint = confirm_hint(d, &keys);
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
-	l.ok_acts = (d->flags & SF_OK_ACTS) != 0;
+	l.ok_acts = (keys & UI_KEYS_OK_ACTS) != 0;
 	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
+	l.keys = keys & (uint16_t)~UI_KEYS_OK_ACTS;
+#else
+	l.hint = confirm_hint(d);
 #endif
 	if (ui_list_body_fits(&ui_st, &l)) {
 		if (stack[sp].confirm == CF_READING || stack[sp].confirm == CF_PREVIEW)
@@ -2224,8 +2242,11 @@ static __attribute__((noinline)) void confirm_draw(const ui_scr_def_t *d)
 	}
 	const char *name = list_title_name(d);
 	uint8_t rows = 0;
+	uint16_t keys = 0;
+	const char *hint = confirm_hint(d UI_KEYS_ARG(&keys));
+	(void)keys;
 	confirm_max = (uint16_t)ui_draw_confirm_page(view, &ui_st, name != NULL ? name : tr(d->prefix), body,
-		&confirm_first, confirm_hint(d), &rows);
+		&confirm_first, hint UI_KEYS_ARG(keys), &rows);
 	confirm_rows = rows;
 	confirm_seen = !covered();
 	if (confirm_seen && confirm_first <= confirm_read && confirm_first + rows > confirm_read)

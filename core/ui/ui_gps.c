@@ -607,7 +607,7 @@ static void gps_draw(void)
 		default: draw_status(&p, y); break;
 		}
 	}
-	ui_draw_bottom(&ui_st, TR(GPS_HINT, "Up Down page  Back"));
+	ui_draw_bottom(&ui_st, TR(GPS_HINT, "Up Down page  Back"), UI_KEYS(UI_KEY_NONE, UI_KEY_BACK));
 	ui_draw_banner(&ui_st);
 }
 

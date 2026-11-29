@@ -365,14 +365,14 @@ static void test_own_ops(void)
 	      got.bottom_soft == NULL);
 	ui_draw_hint("hint", false);
 	CHECK(got.bottom == 2 && got.bottom_flags == 0);
-	ui_draw_bottom(&state, "keys");
+	ui_draw_bottom(&state, "keys", 0);
 	CHECK(got.bottom == 3 && strcmp(got.bottom_text, "keys") == 0 && got.bottom_flags == 0);
 	state.toast = "done";
-	ui_draw_bottom(&state, "keys");
+	ui_draw_bottom(&state, "keys", 0);
 	CHECK(got.bottom == 4 && strcmp(got.bottom_text, "done") == 0 && got.bottom_flags == UI_BAR_TOAST);
 	state.toast = NULL;
 	state.hints = false;
-	ui_draw_bottom(&state, "keys");
+	ui_draw_bottom(&state, "keys", 0);
 	CHECK(got.bottom == 4);		// hints off and no toast: no bottom row
 	state.hints = true;
 
