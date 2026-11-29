@@ -459,7 +459,8 @@ resources spent on diminishing returns):
    - **The two maximal overflows fixed** (Nov 27, `487576a5..cee9bbcd`; measurement in
      `../rf-port-out/storage/measure.md`): `LTO_3P=1` in both boards' `MAXIMAL_VARS` (3,720 / 3,692 B), language tables
      with an offset every 16 strings (448 B), Settings row descriptors at 20 bytes (400 B), and FONT_AA in the
-     MD-UV380's `MAXIMAL_SKIP` (6,080 B; its default image draws no anti-aliased font). Maximal now 1,016 B free on the
+     MD-UV380's `MAXIMAL_SKIP` (6,080 B; its default image draws no anti-aliased font, and with `FONT_AA` its original
+     look would draw them: it has no `FONT_AA_THEME_ONLY`). Maximal now 1,016 B free on the
      DM-1701 and 5,816 B on the MD-UV380; default images 384 to 720 B smaller (gd88b and rt10 the same). Full CI
      (`ci-par.sh`, every board, at `e5104c5e`, then the registry step again after a comment fix) passed; 2755 frames, 0
      differ.
@@ -750,8 +751,11 @@ resources spent on diminishing returns):
      MD-380 and MD-UV380 at `efbb13b7`, the DM-1701's maximal build failing there, and on the DM-1701 and MD-UV380
      again at `cfa6fef1`; i18n, doc links, generic check, keys, license grep and reuse lint clean.
 
-   - Decided Nov 28 (user): the DM-1701's maximal build leaves out `FONT_AA` (`cfa6fef1`), as the MD-UV380's does: only
-     panels draws those fonts and panels doesn't fit that display; the other color boards still cover the code.
+   - Decided Nov 28 (user): the DM-1701's maximal build leaves out `FONT_AA` (`cfa6fef1`), as the MD-UV380's does. The
+     reason given then (only panels draws those fonts) was wrong for both boards (Fable round 2, P-03): neither has
+     `FONT_AA_THEME_ONLY`, so with `FONT_AA` the original look itself would draw the anti-aliased fonts. Their maximal
+     builds no longer cover that option there; the font code is still built for the other color boards.
+   - Decided Nov 28 (user): the FONT_AA skip stays on both boards, with its reason corrected.
 
 ## Planned, not now
 
