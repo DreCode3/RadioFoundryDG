@@ -10,9 +10,9 @@ CONFIG_DISPLAY_INSET ?= 0
 CONFIG_DISPLAY_INSET_TOP ?= 1
 CONFIG_DISPLAY_INSET_LEFT ?= 2
 # The panels theme's compact layout fits the 158 x 127 left inside the insets, but the default image has no room for it
-# with the anti-aliased fonts (about 2.4 KB would be left): off by default, and left out of ci's maximal configuration,
-# which already overflows without it. A build that turns it on starts in the original look, with the larger UI stack
-# its deepest chain needs on this platform (548 words)
+# with the anti-aliased fonts (about 3 KB short by the compact theme's cost on the boards that build it, Nov 2026): off
+# by default, and left out of ci's maximal configuration, which already overflows without it. A build that turns it on
+# starts in the original look, with the larger UI stack its deepest chain needs on this platform (548 words)
 CONFIG_UI_THEME_PANELS ?= n
 CONFIG_UI_THEME_DEFAULT ?= 1
 MCU_DEFS += -DUI_TASK_STACK_WORDS=$(if $(filter y,$(CONFIG_UI_THEME_PANELS)),548,516)
