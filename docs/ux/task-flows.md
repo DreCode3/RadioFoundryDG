@@ -441,9 +441,11 @@ takes its budget plus those presses. Where the text fits above the choices it sh
 is: the flows below in panels on the full-layout classes 310 x 240 and 220 x 310, and in the original look on the
 classes the second table gives +0. The full layout pages a text that doesn't fit, as the compact one does. On 310 x
 240 and 220 x 310, the longest zone offer a radio can send (two 16-character names, an 8-digit ID and both counts)
-takes a page, one press. Near the full layout's smallest size an ordinary English zone offer takes a page too: measured
-in the simulator, it pages at 220 x 200 to 220 x 240 and at 200 high up to 300 wide, and fits at 220 x 250 and taller
-and at 320 x 200. Other confirmations were measured only on the classes in the tables.
+takes a page, one press, in English, Spanish, French and Italian, and fits in Chinese. A shorter English offer can
+take a page on both as well, such as 17 channels for "County repeaters" from "Regional club". Near the full layout's
+smallest size an ordinary English zone offer takes a page too: measured in the simulator, it pages at 220 x 200 to
+220 x 240 and at 200 high up to 300 wide, and fits at 220 x 250 and taller and at 320 x 200. Other confirmations were
+measured only on the classes in the tables.
 
 `uiFlowTestPanels` checks each flow below on each compact class, and in the original look on every color class where
 its text is cut; `uiFlowTest` checks the original look on 128 x 64 with its key maps. Each run checks the first frame

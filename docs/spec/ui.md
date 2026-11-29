@@ -1194,10 +1194,13 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
   leaves the page for the screen's empty state ("No share waiting"), one whose text or serial changed (a newer offer)
   is read again from its start. A key looks only at the offer's serial. The page and its choices are their screen's:
   back on a confirmation after another one was opened above it, its text is read again from its start. The page's
-  bottom row is the confirmation's own hint once its last line shows. Whether a confirmation pages depends on whether
-  its text fits above its choices on that drawable, in either layout. The compact layout pages most of them; on 310 x
-  240 and 220 x 310 the full layout fits all but the longest zone offer, and near its smallest size (220 x 200) an
-  ordinary zone offer pages too. Each page adds one press before the choices
+  bottom row is the confirmation's own hint once its last line shows. A confirmation pages wherever its text doesn't
+  fit above its choices on that drawable, in either layout, so whether one pages depends on its text, its language and
+  the drawable. The compact layout pages most of them. Measured on the full layout: on 310 x 240 and 220 x 310 the
+  simulator's longest zone offer (`zoneoffer:<src>,long`) pages in English, Spanish, French and Italian and fits in
+  Chinese, and a shorter English offer pages too (17 channels for "County repeaters" from "Regional club"); near the
+  layout's smallest size (220 x 200) the simulator's ordinary English offer ("Club net") pages as well. Each page adds
+  one press before the choices
   ([task-flows.md](../ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 - **The focused row slides** in the compact layout: where its label, in its shortest form, doesn't fit beside the
   value (in its shortest form), it rests shortened for 1 s, slides left 2 px every 100 ms until its end shows, rests

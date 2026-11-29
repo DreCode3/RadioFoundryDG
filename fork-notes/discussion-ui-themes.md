@@ -157,10 +157,13 @@ Fixed since, by area:
   Colors, which pushed the Language, Backlight and Colors flows past their budgets. The page now lists the look's own
   rows first, then Brightness and Backlight, then Language and Theme, and every task flow through it is within its
   budget in both looks on every color display class. A confirmation whose text doesn't fit above its choices adds
-  presses, as an exception to the confirmations' budgets: one per page in panels (on the compact layout; on the full
-  layout where the text doesn't fit either, which on 310 x 240 and 220 x 310 is only the longest zone offer, and near
-  the full layout's smallest size, 220 x 200 to 220 x 240 or 200 high up to 300 wide, an ordinary English offer too),
-  and in the original look, where its text is cut, one to open the text plus one per page. A `uiFlowTest` build with panels checks both on the color classes, and `uiFlowTest`
+  presses, as an exception to the confirmations' budgets: one per page in panels, on either layout, and in the
+  original look, where its text is cut, one to open the text plus one per page. The compact layout pages most
+  confirmations, and the full layout pages one wherever its text doesn't fit above the choices. Measured examples on
+  310 x 240 and 220 x 310: the simulator's longest zone offer pages in English, Spanish, French and Italian and fits in
+  Chinese, and a shorter English offer (17 channels for "County repeaters" from "Regional club") pages too. Near the
+  full layout's smallest size (220 x 200 to 220 x 240, or 200 high up to 300 wide), the simulator's ordinary English
+  offer pages as well. A `uiFlowTest` build with panels checks both looks on the color classes, and `uiFlowTest`
   the original look on 128 x 64: each listed confirmation's pages one by one, then its choices, its exact count and its
   outcome (Factory reset included).
 - **Shared code.** The debug link's focus label is the words on screen, and empty on a list without a focus. A
