@@ -437,14 +437,16 @@ report's question) is counted in its task's flow and budget like any other scree
 on pages of its own, and each page takes one `SELECT` before the choices, so a consequence is read
 before the choice. The original look keeps its first frame there, the choices under the cut text, and its `SELECT`
 shows the same pages first: one press more, then one per page. That is an exception to the budgets above: such a flow
-takes its budget plus those presses. The full layouts, and the original look where the text fits, show the text above
-the choices, and their budgets hold as they are.
+takes its budget plus those presses. Where the text fits above the choices it shows there and the budget holds as it
+is: the flows below on panels' full layouts, and in the original look on the classes the second table gives +0. A
+longer text pages on the full layouts too: the longest zone offer a radio can send (two 16-character names, an 8-digit
+ID and both counts) takes a page there, one press.
 
-`uiFlowTestPanels` checks each flow below on each compact class, and in the original look on every class where its
-text is cut (`uiFlowTest` too, on 128 x 64 with its key maps): the first frame and the pages before each of these
-presses, the choices after the last one (every choice shown and focused in its turn as Down reaches it, the focus as
-drawn, in a run of its own), the press count is exact, and the outcome (a write, a send, an import, a reset) happens.
-The pages in English, panels:
+`uiFlowTestPanels` checks each flow below on each compact class, and in the original look on every color class where
+its text is cut; `uiFlowTest` checks the original look on 128 x 64 with its key maps. Each run checks the first frame
+and the pages before each of these presses, the choices after the last one (every choice shown and focused in its
+turn as Down reaches it, the focus as drawn, in a run of its own), the press count is exact, and the outcome (a
+write, a send, an import, a reset) happens. The pages in English, panels:
 
 | Flow | Budget | 220 x 176 | 160 x 128 | 158 x 127 |
 |---|---|---|---|---|
