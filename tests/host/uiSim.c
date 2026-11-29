@@ -250,6 +250,7 @@ static const struct { const char *name, *script; } audit_extra[] = {
 	{ "settings_call", "ok 8 4" DOWN12 },
 	{ "settings_receive", "ok 8 5" DOWN12 },
 	{ "settings_privacy", "ok 8 6" DOWN12 },
+	{ "settings_privacy_16", "ok 8 6 ok down down ok" },	// the 16-bit key type: its long name beside the row's label
 	{ "settings_lock", "ok 8 7" DOWN12 },
 	{ "settings_buttons", "ok 8 8" DOWN12 },
 	{ "settings_programming", "ok 8 9" DOWN12 },
