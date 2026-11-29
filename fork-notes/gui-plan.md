@@ -14,7 +14,7 @@ board first ([draft](discussion-ui-themes.md)).
 
 | Shared by every theme | A theme provides (presentation only) |
 |---|---|
-| Menu tree, settings, keys, navigation, Find, Quick, translations | Palettes (day and night), fonts, metrics, icon set, how lists, grids, toggle tiles, pickers, the soft key bar, the status strip and Home are drawn |
+| Menu tree, settings, keys, navigation, Find, Quick, translations | Palettes (day and night), fonts, metrics, icon set, how lists, grids, pickers, the soft key bar, the status strip and Home are drawn (toggle tiles dropped Nov 27, step 9) |
 
 Themes never change the menu structure or behavior. The current look becomes the reference theme ("Original
 RadioFoundry"); the user's look is the second theme, with Commercial and Amateur as its two Home layouts. No feature
@@ -45,7 +45,8 @@ build's default. Work goes ahead without waiting for the maintainers' reply to t
 
 ## Menu tree (shared by all radios, commercial conventions first)
 
-Main Menu, a 3x3 grid matching the keypad:
+Main Menu, numbered 1 to 9 in the keypad's order; panels draws it as a 3x3 grid, the original look as a numbered list
+(reworded Nov 28, step 9):
 
 | # | Item | Contents |
 |---|---|---|
@@ -63,7 +64,7 @@ Settings (Settings > group > item, never deeper):
 
 | # | Group | Contents |
 |---|---|---|
-| 1 | Display | Language and Theme (builds with more than one theme that fits; Language above Theme, decided Nov 28), the active theme's rows (reference: Colors, Highlight color, Filled status bar; panels: Display profile (Commercial / Amateur), Day/Night, GPS clock), Brightness, Backlight, Large text, Hint row, Talkgroup name first, Language, Battery saver, Auto power off, Low battery warning |
+| 1 | Display | The active theme's rows (reference: Colors, Highlight color, Filled status bar; panels: Display profile (Commercial / Amateur), Day/Night, GPS clock), Brightness, Backlight, Language and Theme (builds with more than one theme that fits), Large text, Hint row, Talkgroup name first, Language (builds with no Theme row), Battery saver, Auto power off, Low battery warning (the order decided Nov 28, step 9) |
 | 2 | Tones & alerts | Tone volume, Key tones, Voice prompts, Vibrate; sub-pages Alert tones (the on/off tones) and Signaling tones |
 | 3 | Audio | Mic gain, Mic AGC, Mic noise reduction |
 | 4 | Call settings | Reply window, TX timeout, Show talker alias, DMR monitor at start, Answer radio checks, Answer call alerts, Message format, Accept zone shares |
@@ -88,8 +89,8 @@ Decided Nov 26 (user):
 - "Talk to" goes everywhere, action rows included ("Talk to TG 91" in Find and caller actions becomes "Use TG 91", "Use Joe").
 - "DMR monitor at start" and Quick tile 8 "TG / Contact" are accepted for room; the picker title stays
   "Talkgroup / Contact".
-- The theme choice is Settings > Display's first row, named **Theme**, shown only on builds with more than one theme
-  that fits the display. The reference theme's palette row, named Theme until now, becomes **Colors**.
+- The theme choice is a Settings > Display row, named **Theme**, after Language (moved there Nov 28, step 9), shown
+  only on builds with more than one theme that fits the display. The reference theme's palette row, named Theme until now, becomes **Colors**.
 - "Talkgroup name first" works the same in both themes; a radio that starts in the panels theme starts with it on,
   so panels shows the name first by default ("USA · TG 3100"). A radio that starts in the reference theme (its
   display doesn't fit panels) starts with it off, as before. Decided by the theme the radio starts in, not by panels
@@ -394,7 +395,7 @@ resources spent on diminishing returns):
      - The GPS clock is off on this class (it never fits the strip, and Home has no mode bar here).
      - Keys locked: a new short form, **"Hold * to unlock"** (128 px, a `{long|short}` alternate, translated).
    - Decided Nov 27 (user), part C: the two maximal overflows (after the merge `a7ae3db2`: DM-1701 2,984 B,
-     MD-UV380 4,244 B over; the branch adds 7.1 KB there, about 5 KB shared UI and 3.9 KB from the bring-up branch)
+     MD-UV380 4,244 B over; the branch adds 7.1 KB there, about 5 KB shared UI and the rest from the bring-up branch)
      wait: "get the code complete and we'll optimize for storage later". Until then ci.sh's maximal step fails on
      those two boards only. The five English hint short forms in `../rf-port-out/partC/hint-short-forms.md` are
      approved ("0-9 type  OK edit/save", "Hold Back to unlock", "0 Settings  Hold OK save", "OK track  Hold OK arm",
@@ -462,7 +463,7 @@ resources spent on diminishing returns):
      MD-UV380's `MAXIMAL_SKIP` (6,080 B; its default image draws no anti-aliased font, and with `FONT_AA` its original
      look would draw them: it has no `FONT_AA_THEME_ONLY`). Maximal now 1,016 B free on the
      DM-1701 and 5,816 B on the MD-UV380; default images 384 to 720 B smaller (gd88b and rt10 the same). Full CI
-     (`ci-par.sh`, every board, at `e5104c5e`, then the registry step again after a comment fix) passed; 2755 frames, 0
+     (`ci-par.sh`, every board, at the tree of `cee9bbcd` but for one comment, then the registry step again after that comment's fix) passed; 2755 frames, 0
      differ.
 
 8. Upstream preparation (Nov 27). The docs for the framework and panels are written (`1d514260`..), with the
