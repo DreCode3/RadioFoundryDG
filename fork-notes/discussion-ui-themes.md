@@ -136,8 +136,8 @@ Fixed since, by area:
   caller and talkgroup or why the call isn't played; for a DMR call the radio doesn't play, the caller and talkgroup
   first (the caller alone where both don't fit one line), then why ("Encrypted: not played", "Other TG: not played",
   "No codec: voice off"; on the 160 pixel screens panels' own short forms "Encrypted", "Other TG" and "No codec" where
-  the long one doesn't fit, and "Repeater: PTT off" and "Hotspot: PTT off" for those two refused-PTT reasons, while
-  the original look keeps its words); SENDING while data goes
+  the long one doesn't fit, while the original look keeps its words; a refused PTT's reason
+  wraps onto the second line where one doesn't hold it); SENDING while data goes
   out, the DMR states before and after the speech goes through, the FM DTMF digits sent, and a private call's type on
   every screen size (on the smallest, the contact's name is cut at its end to keep it). The emergency instructions and
   the typed frequency trim are readable (about 1.5:1 before). A locked SFR or trunked Home keeps the unlock
