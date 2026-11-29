@@ -29,7 +29,8 @@ The two looks differed in these places; each is now shared behavior, and a theme
    messages, GPS (including searching), USB network, privacy. Icon or word is the theme's choice.
 3. Large text works in every layout.
 4. "Talkgroup name first" (key and setting) works in every theme.
-5. Menu tiles show their values (unread count, current zone, scanning), as a badge or a second line.
+5. Menu tiles show their values (unread count, current zone), as a badge or a second line. Not the scan's state: the
+   status strip shows it (decided Nov 29, step 10).
 6. Dual watch keeps its call history and the caller's contact name.
 7. Each theme declares its own appearance options; Settings > Display shows the active theme's rows (the reference
    theme: Colors, Highlight color, Filled status bar; ours: Day/Night). Appearance options are not features.
@@ -54,17 +55,17 @@ Main Menu, numbered 1 to 9 in the keypad's order; panels draws it as a 3x3 grid,
 | 2 | Messages | Inbox, New, Quick text, Sent, Drafts, Zone offers |
 | 3 | Call log | Missed, Incoming, Outgoing, last heard |
 | 4 | Zones | Zone picker, the zone's channels |
-| 5 | Scan | Scan on/off, scan lists, Roaming |
+| 5 | Scan & Roam | Scan on/off, scan lists, Roaming (renamed Nov 29, step 10) |
 | 6 | Location | GPS status, APRS, Satellite, Location settings last |
 | 7 | Connections | Hotspot, USB network, SFR (with its settings), Data services, PC and network settings |
 | 8 | Settings | Below |
-| 9 | (empty) | Planned: a user-chosen favorite |
+| 9 | Programming | Channels (edit, new), zone editing, VFO, Diagnostics, Crash log, Freq trim, RX past bands, Hardware, Factory reset (last): moved from Settings Nov 29, step 10. On radios without a context key, Last caller moves into Call log |
 
 Settings (Settings > group > item, never deeper):
 
 | # | Group | Contents |
 |---|---|---|
-| 1 | Display | The active theme's rows (reference: Colors, Highlight color, Filled status bar; panels: Display profile (Commercial / Amateur), Day/Night, GPS clock), Brightness, Backlight, Language and Theme (builds with more than one theme that fits), Large text, Hint row, Talkgroup name first, Language (builds with no Theme row), Battery saver, Auto power off, Low battery warning (the order decided Nov 28, step 9) |
+| 1 | Display | The active theme's rows (reference: Colors, Highlight color, Filled status bar; panels: Display profile (Commercial / Amateur), Day/Night, GPS clock), Brightness, Backlight, Language and Theme (builds with more than one theme that fits), Large text, Hint row, Talkgroup name first, Language (builds with no Theme row) (the order decided Nov 28, step 9; the battery rows moved to Power Nov 29, step 10) |
 | 2 | Tones & alerts | Tone volume, Key tones, Voice prompts, Vibrate; sub-pages Alert tones (the on/off tones) and Signaling tones |
 | 3 | Audio | Mic gain, Mic AGC, Mic noise reduction |
 | 4 | Call settings | Reply window, TX timeout, Show talker alias, DMR monitor at start, Answer radio checks, Answer call alerts, Message format, Accept zone shares |
@@ -72,10 +73,10 @@ Settings (Settings > group > item, never deeper):
 | 6 | Privacy | Encryption: key type, key |
 | 7 | Security & keypad lock | Auto lock, PTT when locked, Knob when locked (later: a PIN) |
 | 8 | Buttons | Long press time, Key repeat, Up/Down on Home, programmable keys |
-| 9 | Programming | Channels (edit, new), zone editing, VFO, Diagnostics, Crash log, Freq trim, RX past bands, Hardware, Factory reset (last) |
+| 9 | Power | Battery saver, Auto power off, Low battery warning (Nov 29, step 10); its icon is the status strip's full battery |
 | - | Radio info | Read-only: battery, DMR ID and name, versions, GPS, codeplug. No digit; reached by Up/Down |
 
-0 stays Find inside Settings. Channels leaves the main Menu (Programming has it). Tools is gone (Connections,
+0 stays Find inside Settings, and Settings' second page shows Find as a tile after Radio info (Nov 29, step 10). Channels leaves the main Menu (Programming has it). Tools is gone (Connections,
 Scan, Location and Programming take its items).
 
 ## Naming
@@ -101,6 +102,8 @@ Decided Nov 26 (user):
 ## Behavior of settings rows
 
 - On/off: OK flips it, the row shows the new state.
+- Two values: OK switches to the other one in place, as on/off does, in both looks (Nov 29, step 10). Language
+  always opens its list, also in a build with two languages.
 - Several values: a pick list with a check mark on the current value.
 - Numbers: a value editor with left and right markers, in the theme's accent color. Amber only for warnings.
 
@@ -879,6 +882,38 @@ resources spent on diminishing returns):
      (`12f40428`). The report copied (`71a0fcdc`). Checks: host suite exit 0 (92 prototype tests), `uiSim --layout` 0 problems, 271 ellipses, `cc.sh` the same 162 paths differ from step 8 as in Codex's set; GD-88 default 804,920 B, maximal 2,652 B free, ui 204 free; `ci.sh --quick --steps firmware` on GD-88, DM-1701 (maximal 5,440 B free) and MD-UV380 (4,176 B) passed; each new test fails with its fix removed (8 covered-digit subtests; each `check_capture` case).
 
    - Final docs QA (Fable 5.2, `../rf-port-out/docs-qa/final.md`): ready after fixes, D-01..D-36, applied in `43f76e20`..`5bc6fe64`. Decided Nov 29 (user): PR 8 carries the board lines it needs for CI (D-07); the reader and consent guards are PR 7b (D-08); the post's External review is a short summary (D-13); CLAUDE.md brought current (`4f8c2b16`). The full CI at `88506560` overflowed the DM-32 maximal by 1,888 B. Decided Nov 29 (user): shrink first, else LTO=3p and the skip as on the GD-88. `278bdd95` moves three board queries out of line (944 B on the DM-32) and `e9e4a5ad` leaves `BACKLIGHT_TEST` out of its maximal build: 916 B free, no LTO. Full CI at `3c2543d7`: 802 firmware configurations on 10 boards pass with zero warnings; its checks step warned once that the tracked board registry was older than `boards/gd88b/board.mk` (content byte-identical, a file time only; a fresh clone has none), and passed when re-run after the file was regenerated. GD-88 default 803,980 B, maximal 3,592 B free; DM-32 default 809,652 B; DM-1701 maximal 5,408 B, MD-UV380 4,160 B free.
+
+10. **GD-88 device feedback** (Nov 29). The owner tested the branch on the GD-88; mockups in
+    `../rf-port-out/mocks/gd88-feedback-1/` (branch `mock/gd88-feedback-1`, not merged).
+   - Decided Nov 29 (user), panels' full layout (220 x 200 and up) only; the compact layout and the original look keep
+     their bars:
+     - No hint row. The soft key bar's left label is OK's action on the screen (Change, Open, Pick, Talk...) and its right
+       label Back's (Back, Cancel, Delete...); a label too long for the 16x32 font steps down to 12x24, then takes a
+       shorter word (brought to the owner). Its middle holds the hints for other keys ("Hold OK save", "0-9 find",
+       "# more") in the largest of 12x24, 9x18 and 8x16 that fits, dropping trailing groups only where 8x16 doesn't
+       hold them. Hint row Off hides the middle hints; the bar keeps its labels and lists don't gain a row.
+     - Grids (the Menu, Settings, Quick) show their title in the bar's middle, no hint; their tiles take the room of the
+       title row and the hint row. The Menu stays 3x3, Settings 3x2 (two pages).
+     - Lists (settings lists, the Menu's pages, content lists, pick lists, editors, action menus) keep their title row
+       and show 5 rows of 12x24. Large text gives 4 rows with 16x32 labels and 12x24 values. Confirmations, readers and
+       special screens (Volume, Satellite, GPS, Emergency, text entry, Frequency trim) move their hints to the bar and
+       keep their bodies.
+     - Labels too long for 12x24 rows take an existing short form; new short forms go to the owner, never a cut word.
+     - Negative choices in bright red, kept on focus: Yes, discard; Yes, delete; Yes, reset; Remove from zone; Delete
+       zone; Start new; a zone offer's Reject. Changed values in bright red in the channel editor, the contact editor and
+       Programming > Hardware options. Day #CC0000, Night #FF6060. New item flags, since the amber `UI_ITEM_WARN` and
+       `UI_ITEM_TEMP` also mark unread messages and the channel in use.
+   - Decided Nov 29 (user), the menu tree and behavior, both looks (the original look's menus change with them):
+     - Programming becomes Menu 9 (slot 9's planned favorite moves on). On radios without a context key, where Last
+       caller was Menu's ninth entry, Last caller moves into Call log.
+     - Scan becomes "Scan & Roam", and its tile shows no scan state.
+     - Settings gains Power (digit 9, the full battery icon): Battery saver, Auto power off, Low battery warning, moved
+       from Display. The low-battery alert tone stays in Tones & alerts > Alert tones. Radio info keeps no digit.
+     - Settings' second page shows a Find tile after Radio info; 0 still opens Find, which searches every setting in
+       every group, places, channels and contacts.
+     - Any setting with exactly two values switches on OK, in place (Display profile, Day/Night, Theme, FM broadcast
+       step, USB address, SFR receive where it has two). Language always opens its list.
+   - Process: hold the Discussion post and the PR plan until this lands, then refresh them from one more full CI.
 
 ## Planned, not now
 
