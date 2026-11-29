@@ -927,6 +927,12 @@ resources spent on diminishing returns):
      columns where three leave 7 characters; the digits keep opening their entries. The bright red for negative choices
      and changed values applies on every panels screen, the compact layout included (the original look keeps its
      colors).
+   - Decided Nov 29 (user), after the bar and list renders (`../rf-port-out/mocks/gd88-feedback-2/`): a screen never
+     mixes 12x24 and 9x18 rows (any visible row that needs 9x18 puts them all in 9x18). Soft key short words Resume
+     (Keep editing), Confirm (Acknowledge), Stop (Monitor off); Quick's DMon and To VFO on the GD-88; the DM-32's
+     Settings title without its page count; cut translations on tiles go to native review; the flash cost (GD-88
+     default +5.3 KB) accepted. Short forms where the long label doesn't fit (`{long|short}`): Timeout warning, Monitor
+     at start, Answer checks, TG name first, Dual watch reply, Answer GPS, Network at start, Roam in zone, Lock to site.
    - Process: hold the Discussion post and the PR plan until this lands, then refresh them from one more full CI.
 
 ## Planned, not now
