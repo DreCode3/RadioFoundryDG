@@ -929,6 +929,12 @@ class PrototypeTest(unittest.TestCase):
                     covered = busy + "msg:9991234,Hi " + "down " * 12 + "wait:9000"
                     self.assertEqual(self.frame_bytes(binary, lang, geometry, covered),
                                      self.frame_bytes(binary, lang, geometry, busy + "msg:9991234,Hi wait:9000 ok"))
+                    # A replacement offer is read from nothing: an offer read to its choices, swapped and its first
+                    # page drawn, then a burst stops on the page with the new sender's name, and OK and 1 queued
+                    # behind it import nothing (English: the sender's page is the second there)
+                    if lang == "en":
+                        self.run_sim(binary, lang, geometry, busy + "ok ok zoneswap:9995678 wait:1500 " + burst +
+                                     " expect:shows=Maximilia queued:ok,1 expect:zs_imports=0")
             # The original look on 128 x 64 (two pages there): its first frame, then the text's pages the same way
             for geometry in ("128x64",):
                 with self.subTest(lang=lang, geometry=geometry, burst=True, look="original"):
