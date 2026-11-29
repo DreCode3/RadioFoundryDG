@@ -148,24 +148,25 @@ def fnv(glyphs):
 
 def compose(glyphs, stride):
     """Each glyph as stored: [top, n] and its rows, or, where that is shorter, the rows a glyph before it already has
-    taken from there. Such a glyph is [top, n | 0x80, runs], then per run (its first row, how many, the glyph it is
-    in, its first row there), then its own rows, the ones no run covers. A run's rows may be borrowed there in turn:
-    the reader follows them (core/ui/fonts.c font_row)"""
+    taken from there. Such a glyph is [top, n | 0x80, runs], then three bytes a run: a 16-bit word, low byte first,
+    of its first row here (bits 0-4), its length less one (5-9) and its first row there (10-14), then the glyph it is
+    in; then its own rows, the ones no run covers. A run's rows may be borrowed there in turn: the reader follows them
+    (core/ui/fonts.c font_row)"""
     out = []
     for slot, (top, rows) in enumerate(glyphs):
         n = len(rows)
         # The longest run of rows from each row on that a glyph before this one has: the first such glyph and row
         best = [(0, 0, 0)] * n
-        for i in range(n):
+        for i in range(min(n, 32)):
             for src in range(slot):
                 srows = glyphs[src][1]
-                for b in range(len(srows)):
+                for b in range(min(len(srows), 32)):	# a run's rows and length fit in 5 bits each
                     k = 0
-                    while i + k < n and b + k < len(srows) and rows[i + k] == srows[b + k]:
+                    while i + k < n and b + k < len(srows) and k < 32 and rows[i + k] == srows[b + k]:
                         k += 1
                     if k > best[i][0]:
                         best[i] = (k, src, b)
-        # The fewest bytes for rows[:i], then the fewest runs: an own row costs its bytes, a run 4
+        # The fewest bytes for rows[:i], then the fewest runs: an own row costs its bytes, a run 3
         cost = [(0, 0)] + [None] * n
         how = [None] * (n + 1)
         for i in range(n):
@@ -176,8 +177,8 @@ def compose(glyphs, stride):
                 cost[i + 1], how[i + 1] = (c + stride, runs), None
             k, src, b = best[i]
             for m in range(1, k + 1):
-                if cost[i + m] is None or (c + 4, runs + 1) < cost[i + m]:
-                    cost[i + m], how[i + m] = (c + 4, runs + 1), (i, src, b)
+                if cost[i + m] is None or (c + 3, runs + 1) < cost[i + m]:
+                    cost[i + m], how[i + m] = (c + 3, runs + 1), (i, src, b)
         plain = [top, n] + [v for r in rows for v in r]
         if n == 0 or cost[n][1] == 0 or cost[n][0] + 1 >= n * stride:
             out.append(plain)
@@ -189,7 +190,8 @@ def compose(glyphs, stride):
                 i -= 1
             else:
                 at, src, b = how[i]
-                runs.insert(0, [at, i - at, src, b])
+                v = at | (i - at - 1) << 5 | b << 10
+                runs.insert(0, [v & 0xFF, v >> 8, src])
                 i = at
         out.append([top, n | 0x80, len(runs)] + [v for r in runs for v in r] + [v for r in own for v in r])
     return out
@@ -248,8 +250,11 @@ def reencode(path):
         if not g[1] & 0x80:
             glyphs.append((top, [g[2 + r * stride:2 + (r + 1) * stride] for r in range(n)]))
             continue
-        runs = [g[3 + 4 * r:7 + 4 * r] for r in range(g[2])]
-        own = g[3 + 4 * len(runs):]
+        runs = []
+        for r in range(g[2]):
+            v = g[3 + 3 * r] | g[4 + 3 * r] << 8
+            runs.append((v & 31, (v >> 5 & 31) + 1, g[5 + 3 * r], v >> 10 & 31))
+        own = g[3 + 3 * len(runs):]
         rows = []
         while len(rows) < n:
             run = next((r for r in runs if r[0] == len(rows)), None)
