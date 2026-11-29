@@ -978,6 +978,14 @@ class PrototypeTest(unittest.TestCase):
                             self.run_sim(binary, lang, geometry, offer + "expect:shownrow2=1 3 expect:depth=0 "
                                          "expect:zs_pending=0")
         self.assertGreater(hidden, 0)
+        # A row drawn only under a banner isn't drawn: Use anyway reached by Downs while a message covers the choices
+        # takes no OK until a frame without the banner shows it
+        for geometry in ("128x64", "160x128-panels"):
+            with self.subTest(geometry=geometry, banner=True):
+                self.run_script("foreign quick 2 long:ok rows expect:shownrow2=0 msg:9991234,Hi queued:down,down "
+                                "wait:200 ok expect:screen=codeplug-foreign expect:writes=0 wait:9000 "
+                                "expect:screen=codeplug-foreign expect:focusrow=2 expect:shownrow2=1 ok "
+                                "expect:screen=quick expect:writes=0", geometry)
         # Ordinary lists keep their behavior: Down queued past the rows on screen and OK open the row reached
         for geometry in ("160x128-panels", GEOMETRY, "128x64"):
             with self.subTest(geometry=geometry, ordinary=True):
