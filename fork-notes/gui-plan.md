@@ -765,8 +765,9 @@ resources spent on diminishing returns):
      the post's overlapping guards (P-05) and nits (P-07); panels' hint row whole across the screen where it fits,
      else cut at its end on every layout, with the simulator's `expect:midcuts` (P-06, `b870fe42`; 8 failures without
      it, 3 with only the end cut undone). Of `covered()`'s five sites, the reader page's measure, the first frame's
-     OK and the first-frame guard each fail the suite alone; the preview's seen flag and the reading OK's test are
-     covered by the others. Logged for the native-speaker list: Italian's repair hint on 220 x 310 is now cut at its
+     OK, the first-frame guard and the seen flag of the frame with the choices (a replacement offer drawn only under
+     the bar, added after the verifier's confirmation, R-1) each fail the suite alone; the reading OK's test is
+     harmless alone (the page was already seen). Logged for the native-speaker list: Italian's repair hint on 220 x 310 is now cut at its
      end ("Scegli un canale utente..."), not in its middle. uiSim 0 warnings; host suite (host-cc, -j16) exit 0;
      `uiPrototypeTest.py` 85 tests; `uiSim --layout` 0 problems (English, 17,056 screens), 271 ellipses; gallery
      unchanged; `cc.sh` against `rf-base-step8` 162 differ, 0 of 2,939 differ from `5f89c26f`. GD-88 804,428 B, ui

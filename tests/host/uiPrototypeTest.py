@@ -1029,6 +1029,13 @@ class PrototypeTest(unittest.TestCase):
                         "zoneoffer:9991234,long ctx ")
                 self.assertEqual(self.frame_bytes(SIM, "en", geometry, busy + "knob:5 " + "down " * 12 + "wait:3500"),
                                  self.frame_bytes(SIM, "en", geometry, busy + "knob:5 wait:3500 ok"))
+        # The choices of a replacement offer drawn only under the bar (the full classes, where the text fits above them)
+        # aren't seen: 1 imports nothing until the bar goes and they are drawn
+        for geometry in ("320x240", "240x320", "220x176", "320x240iR10-panels"):
+            with self.subTest(geometry=geometry, replaced=True):
+                self.run_script("knob:3 wait:5000 zoneoffer:9991234 ctx rows knob:5 zoneswap:9995678 wait:1500 1 "
+                                "expect:zs_imports=0 expect:zs_pending=2 wait:3500 rows 1 expect:zs_imports=1",
+                                geometry)
         # Add to zone (it writes the codeplug at once) opened under the bar takes no OK until the bar goes
         for geometry, read in (("160x128", ""), ("128x64", ""), ("160x128-panels", "ok rows "),
                                ("160x128iL2T1-panels", "ok rows ")):
