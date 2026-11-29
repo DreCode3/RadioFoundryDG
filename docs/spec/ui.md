@@ -125,14 +125,18 @@ scrolling, numbered shortcuts (`SF_NUMBERED`: 1-9, then 0 for the 10th row; late
 A screen that decides takes a key only once it was drawn with no banner over it since it came on top (by a push, or
 by the screen above it leaving): a confirmation (`SF_CONFIRM`, and `SF_CONFIRM_ASK` where it asks), in every theme,
 and a pick list whose OK writes at once (`SF_DRAWN_FIRST`: Add to zone). A key queued while the screen opened picks
-nothing the user hasn't seen; the screen is drawn and the next key acts. BACK still leaves.
+nothing the user hasn't seen; the screen is drawn and the next key acts. BACK still leaves. Such a screen's OK and
+digits also pick only a row its last frame with no banner over it drew (`ui_list_shown` from the frame's top): a Down
+queued past the rows on screen, or a digit for a row below them (3 for Reject under Import and Preview), focuses that
+row and shows it, and the next key picks it. Ordinary lists act on the row reached at once.
 
 A confirmation's text is read whole before its choices take a key, in every theme. Where it fits above them
 (`ui_list_body_fits`) it is drawn with them. Where it doesn't, a theme with `UI_THEME_OPT_BODY_FIRST` shows it on pages
 of its own first (9.12); the original look keeps its first frame, the choices under the cut text, and OK or a digit
 there shows the text on the same pages (`ui_draw_confirm_page`), then the choices: Factory reset on 128 x 64, whose
-"This can't be undone" is cut there, and a long zone offer on the narrow displays. OK turns a page only once it was
-drawn uncovered. The reading and the choices belong to what the confirmation decides on (its text and,
+"This can't be undone" is cut there, and a long zone offer on the narrow displays. Up and Down scroll a page no further
+than the first line not yet drawn uncovered, so keys queued faster than the frames never skip a line; OK turns a page
+only once it was drawn uncovered. The reading and the choices belong to what the confirmation decides on (its text and,
 for a zone offer, its serial): a newer offer, also one that arrives under its own banner, is read again and its choices
 drawn uncovered before Import or Reject acts on it.
 

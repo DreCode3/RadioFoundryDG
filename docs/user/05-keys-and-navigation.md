@@ -115,7 +115,7 @@ until the banner has gone.
 In the Original look the question first shows its choices under the start of its text. Where the text
 doesn't fit there (Factory reset on a 128 x 64 screen, a long zone offer on a small screen), **OK** or a number key
 shows the whole text on a page first, the same way, and the next **OK** on its last page shows the choices again,
-ready to choose.
+ready to choose. On any question, a choice not yet on the screen is shown and highlighted before a key picks it.
 
 In long lists (Contacts, Channels, a zone's channels) the number keys filter the list by name, the way a phone
 keypad spells words. **2** is ABC, **3** is DEF, and so on to **9** (WXYZ). Each key narrows the list to names with a

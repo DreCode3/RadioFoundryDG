@@ -319,6 +319,8 @@ int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char 
 	uint16_t *first, const char *hint, uint8_t *page);
 // The list's body fits above its rows as ui_draw_list draws it, without being shortened
 bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l);
+// The rows the last ui_draw_list drew (from *top on): a key picks only one of those on a screen that decides (ui_app.c)
+extern uint8_t ui_list_shown;
 
 // The boot screen: the mark, the name, the owner's two boot text lines (empty: left out), board and version
 void ui_draw_splash(const char *board_name, const char *version, const char *line1, const char *line2);

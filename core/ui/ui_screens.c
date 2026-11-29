@@ -4161,6 +4161,7 @@ static void __attribute__((noinline)) focus_drawn(const char *label)
 #if CONFIG_UI_THEME_PANELS
 unsigned ui_list_bar;
 #endif
+uint8_t ui_list_shown;
 
 void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l)
 {
@@ -4205,6 +4206,7 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 	}
 	if (l->top != NULL)
 		*l->top = top;
+	ui_list_shown = (uint8_t)(l->count - top < visible ? l->count - top : visible);
 	if (l->count == 0 && l->empty != NULL)
 		wrap_text(g.font, l->empty, y + 1, y_end, true, ui_col.dim);
 	list_scroll(l, &g, top, l->count, false);

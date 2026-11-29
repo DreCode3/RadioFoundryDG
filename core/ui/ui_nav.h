@@ -74,7 +74,7 @@ typedef enum {
 #define SF_BACK_ACTS	0x100u
 // A confirmation: its body names the thing and the consequence (P7). In every theme its rows take a key only once the
 // screen was drawn with no banner over it since it came on top (Back still leaves): a key queued while it opened picks
-// nothing unseen. A body that doesn't fit whole above the rows is read whole on a page
+// nothing unseen, and a key picks only a row drawn. A body that doesn't fit whole above the rows is read whole on a page
 // of its own before they take a key: first with a theme that has UI_THEME_OPT_BODY_FIRST, else after the first frame's
 // rows under the cut text (decided as it is drawn, so a theme or layout change under it is followed), OK then the
 // rows. SF_CONFIRM_ASK: the same where the screen is opened to ask (its frame's arg 1: the crash report's question

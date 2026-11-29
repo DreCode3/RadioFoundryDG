@@ -1951,6 +1951,40 @@ static void run_confirm_flow(const confirm_flow_t *c, const char *geom, bool pan
 	}
 }
 
+// A choice the choices' first frame left off the screen, reached by Downs queued faster than the frames (the UI busy):
+// the OK behind them shows it focused and acts on nothing, and the next OK uses it (Use anyway: the next save writes
+// without the question). Where that frame drew it the queued OK uses it at once. Returns whether it was off the screen
+static int queued_choice_hidden;
+static void run_queued_choice(const sim_geom_t *g, sim_map_t map, const char *mapname)
+{
+	static const char *const open = "foreign quick 2 long:ok rows ";
+	char err[300], script[300];
+	bool hidden = false;
+	for (int pass = 0; pass < 2; pass++) {
+		sim_reset(g, map);
+		if (look_setup != NULL && !sim_run(look_setup, err, sizeof err)) {
+			printf("FAIL queued choice [%s] picking the look: %s\n", mapname, err);
+			fails++;
+			return;
+		}
+		if (pass == 0) {
+			snprintf(script, sizeof script, "%sexpect:shownrow2=0", open);
+			hidden = sim_run(script, err, sizeof err);
+			continue;
+		}
+		snprintf(script, sizeof script, "%s%s", open, hidden ?
+			 "queued:down,down,ok expect:screen=codeplug-foreign expect:writes=0 expect:focusrow=2 "
+			 "expect:dlfocus=Use_anyway ok expect:toast=Old_codeplug_kept long:ok expect:writes=1" :
+			 "expect:shownrow2=1 queued:down,down,ok expect:toast=Old_codeplug_kept long:ok expect:writes=1");
+		flows_run++;
+		if (!sim_run(script, err, sizeof err)) {
+			printf("FAIL queued Downs to Use anyway%s [%s]: %s\n", hidden ? " (off the screen)" : "", mapname, err);
+			fails++;
+		}
+	}
+	queued_choice_hidden += hidden;
+}
+
 static void run_flow(const flow_t *f, const sim_geom_t *g, sim_map_t map, const char *mapname)
 {
 	char err[300];
@@ -2838,9 +2872,14 @@ int main(void)
 						run_flow(&sets[k].f[i], g, SIM_MAP_K, name);
 			for (size_t i = 0; i < sizeof confirm_flows / sizeof confirm_flows[0]; i++)
 				run_confirm_flow(&confirm_flows[i], geoms[r], in_panels, g, SIM_MAP_K, name);
+			run_queued_choice(g, SIM_MAP_K, name);
 		}
 	}
 	look_setup = NULL;
+	if (queued_choice_hidden == 0) {
+		printf("FAIL queued Downs to Use anyway: no class left it off the screen, nothing checked\n");
+		fails++;
+	}
 	printf("# %d flows run\n", flows_run);
 	printf(fails ? "# FAILED uiFlowTestPanels: %d\n" : "# PASSED uiFlowTestPanels\n", fails);
 	return fails != 0;
@@ -2858,6 +2897,7 @@ int main(void)
 			run_flow(&flows[i], g, runs[r].map, runs[r].name);
 		for (size_t i = 0; i < sizeof confirm_flows / sizeof confirm_flows[0]; i++)
 			run_confirm_flow(&confirm_flows[i], runs[r].geom, false, g, runs[r].map, runs[r].name);
+		run_queued_choice(g, runs[r].map, runs[r].name);
 	}
 #if CONFIG_SATELLITE_TLE
 	const sim_geom_t *satellite_geom = sim_geom_find("240x320");

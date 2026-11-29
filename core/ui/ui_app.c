@@ -182,10 +182,21 @@ static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def
 // only once it was drawn with no banner over it since it came on top, by a push or by the screen above it leaving: a
 // key queued before that frame picks nothing the user hasn't seen. Back still leaves
 static bool top_drawn;
+// And a key picks only a row its last frame with no banner over it drew (rows_top, rows_n): a Down queued past the
+// rows on screen, or a digit for a row below them, focuses that row and shows it first, then the next key picks it
+static uint16_t rows_top;
+static uint8_t rows_n;
 
 static bool drawn_first(const ui_scr_def_t *d)
 {
 	return (d->flags & (SF_CONFIRM | SF_DRAWN_FIRST)) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
+}
+
+// Whether a key may pick row i of the screen on top: any row of an ordinary list; on a screen that decides, a row its
+// last uncovered frame drew
+static bool row_shown(const ui_scr_def_t *d, uint16_t i)
+{
+	return !drawn_first(d) || (i >= rows_top && i - rows_top < rows_n);
 }
 
 void ui_push(uint8_t scr, uint16_t arg)
@@ -200,6 +211,7 @@ void ui_push(uint8_t scr, uint16_t arg)
 	stack[sp].focus = 0;
 	stack[sp].top = 0;
 	top_drawn = false;
+	rows_n = 0;
 	ui_st.toast = NULL;
 	if (ui_scr[scr]->flags & SF_FILTER) {
 		ui_filter_reset();
@@ -249,6 +261,7 @@ void ui_pop(void)
 	if (sp > 0)
 		sp--;
 	top_drawn = false;
+	rows_n = 0;
 	if (ui_scr[stack[sp].scr]->flags & SF_FILTER)
 		ui_filter_rebuild();
 #if CONFIG_ZONE_EDIT
@@ -1912,6 +1925,10 @@ static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d
 				if (it.num == '0' + dg) {
 					f->focus = i;
 					update_focus_target();
+					if (!row_shown(d, i)) {
+						dirty = true;	// a row not drawn yet: shown, focused, before a key picks it
+						return true;
+					}
 					if (it.flags & UI_ITEM_DIM)
 						d->select(i, false);	// explains why it isn't available
 					else
@@ -1932,7 +1949,9 @@ static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d
 					TR(LIST_TOAST_NOTHING_TO_OPEN, "Nothing to open"));
 			return true;
 		}
-		if (press || ev->gesture == GESTURE_LONG)
+		if (!row_shown(d, f->focus))
+			dirty = true;	// a Down queued past the rows drawn: the focused row is shown before OK picks it
+		else if (press || ev->gesture == GESTURE_LONG)
 			d->select(f->focus, ev->gesture == GESTURE_LONG);
 		return true;
 	case ACT_CONTEXT:
@@ -2023,9 +2042,11 @@ static void list_draw(const ui_scr_def_t *d)
 // doesn't, a theme with UI_THEME_OPT_BODY_FIRST shows it on pages of its own first; the other (the original look) keeps
 // its first frame, the rows under the cut text, and a key that would pick (OK, a digit) shows the text on the same
 // pages instead (CF_PREVIEW), then the rows. OK turns one page at a time, and the rows come only after the last page was
-// drawn uncovered: a key queued before a page was painted, or pressed while a banner lies over it, turns nothing. The
-// rows then take a key only once they were drawn uncovered too, also where the body fits above them from the start, so
-// a key queued before the first frame or behind the last page picks nothing unseen (Back still leaves).
+// drawn uncovered: a key queued before a page was painted, or pressed while a banner lies over it, turns nothing. Up /
+// Down scroll the pages, never past the first line not yet drawn uncovered (confirm_read), so keys queued faster than
+// the frames still show every line. The rows then take a key only once they were drawn uncovered too, also where the
+// body fits above them from the start, so a key queued before the first frame or behind the last page picks nothing
+// unseen (Back still leaves); a key picks only a row drawn (row_shown).
 // The page and its rows belong to what the confirmation decides on: its body and, where the text alone doesn't say it
 // (a newer zone offer can read the same), its serial (ui_menus_confirm_serial). A draw reads the body once and draws
 // its page or its rows from that read; a key looks at the serial alone where there is one (a body only where it moved).
@@ -2042,6 +2063,7 @@ static void list_draw(const ui_scr_def_t *d)
 enum { CF_NONE, CF_ROWS, CF_READING, CF_READ, CF_PREVIEW };	// ui_frame_t.confirm: the rows (the body fits), its pages,
 								// the rows after them, the rows before them (the cut text)
 static uint16_t confirm_first, confirm_max;	// the page's first line, its largest first line (from the last draw)
+static uint16_t confirm_read;			// the lines from the first drawn uncovered, all of them
 static uint8_t confirm_rows;			// the lines a page shows (from the last draw)
 static bool confirm_seen;			// the page at confirm_first (or the rows) drawn with no banner over it
 static bool confirm_known;			// confirm_sum and confirm_serial are a body's (not gone, not entered yet)
@@ -2066,7 +2088,7 @@ static uint32_t confirm_hash(const char *t)
 // From the first page, nothing of it read
 static void confirm_unread(void)
 {
-	confirm_first = confirm_max = 0;
+	confirm_first = confirm_max = confirm_read = 0;
 	confirm_rows = 0;
 	confirm_seen = false;
 }
@@ -2195,9 +2217,12 @@ static void confirm_draw(const ui_scr_def_t *d)
 		&confirm_first, confirm_hint(d), &rows);
 	confirm_rows = rows;
 	confirm_seen = ui_st.banner.kind == UI_BANNER_NONE;
+	if (confirm_seen && confirm_first <= confirm_read && confirm_first + rows > confirm_read)
+		confirm_read = (uint16_t)(confirm_first + rows);	// the lines up to the page's last, all drawn
 }
 
-// On the page: Up / Down (the knob) scroll it; OK turns to the next page, then from the last one shows the rows; Back is the confirmation's (it leaves). The other keys do nothing yet: a
+// On the page: Up / Down (the knob) scroll it, no further down than the first line not drawn yet; OK turns to the next
+// page, then from the last one shows the rows; Back is the confirmation's (it leaves). The other keys do nothing yet: a
 // digit would pick a row unseen. On the rows not yet drawn uncovered only Back. On the rows under the cut text (the
 // original look), a key that would pick shows the text's first page; Up / Down move the focus. True: the key is used
 static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
@@ -2230,6 +2255,8 @@ static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
 		int n = ev->action == ACT_ENC_STEP ? (ev->value < 0 ? -ev->value : ev->value) : 1;
 		int f = confirm_first + dir * n;
 		f = f < 0 ? 0 : f > confirm_max ? confirm_max : f;
+		if (f > confirm_read)
+			f = confirm_read;	// no line skipped: the first one not drawn yet comes to the top
 		if (f != confirm_first) {
 			confirm_first = (uint16_t)f;
 			confirm_seen = false;
@@ -3211,14 +3238,18 @@ static void draw_screen(void)
 	}
 #endif
 	const ui_scr_def_t *d = ui_scr[stack[sp].scr];
+	ui_list_shown = 0;
 	if (confirm_on(d))
 		confirm_draw(d);
 	else if (d->draw != NULL)
 		d->draw();
 	else
 		list_draw(d);
-	if (ui_st.banner.kind == UI_BANNER_NONE)
+	if (ui_st.banner.kind == UI_BANNER_NONE) {
 		top_drawn = true;
+		rows_top = stack[sp].top;	// the rows a key may pick (row_shown): this frame's, drawn uncovered
+		rows_n = ui_list_shown;
+	}
 }
 
 static const char *focus_label(void)

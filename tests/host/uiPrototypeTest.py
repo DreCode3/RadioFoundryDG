@@ -734,7 +734,7 @@ class PrototypeTest(unittest.TestCase):
             with self.subTest(geometry=geometry, action=True):
                 self.run_script("zoneoffer:9991234 ctx zoneswap:9995678 queued:1 expect:depth=1 expect:zs_imports=0 "
                                 "rows 1 expect:zs_imports=1", geometry)
-                self.run_script("zoneoffer:9991234 ctx zoneswap:9995678 queued:3 expect:depth=1 rows 3 "
+                self.run_script("zoneoffer:9991234 ctx zoneswap:9995678 queued:3 expect:depth=1 rows down down 3 "
                                 "expect:depth=0 expect:toast=Offer_rejected", geometry)
 
     def test_fresh_choices_take_no_key_before_their_first_frame(self):
@@ -750,7 +750,7 @@ class PrototypeTest(unittest.TestCase):
                                  "expect:crash_sends=0 rows ok expect:crash_sends=1")
                     self.run_sim(binary, lang, geometry, "crash:ask queuedopen:back expect:screen=home "
                                  "expect:crash_sends=0")
-                    self.run_sim(binary, lang, geometry, "zoneoffer:9991234,c queued:ctx,3 expect:depth=1 rows 3 "
+                    self.run_sim(binary, lang, geometry, "zoneoffer:9991234,c queued:ctx,3 expect:depth=1 rows down down 3 "
                                  "expect:depth=0")
                     self.run_sim(binary, lang, geometry, "zoneoffer:9991234,c queued:ctx,ok,ok expect:depth=1 "
                                  "expect:zs_imports=0")
@@ -889,6 +889,94 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script(offer + "msg:9991234,Hi queued:1 ok expect:depth=2 expect:zs_imports=0 "
                                 "wait:9000 ok expect:zs_imports=1", geometry)
 
+    def frame_bytes(self, binary, lang, geometry, script):
+        """The PNG the simulator writes after script, as bytes (the same frame gives the same bytes)."""
+        if not binary.exists():
+            self.skipTest(binary.name + " not built")
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "frame.png"
+            run = subprocess.run([binary, "--geom", geometry, "--scale", "1", "--out", image, "--script", script],
+                                 capture_output=True, text=True, errors="replace", timeout=15,
+                                 env=dict(os.environ, UI_LANG=lang))
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            return image.read_bytes()
+
+    def test_key_bursts_pick_only_what_was_drawn(self):
+        # A screen that decides acts only on what was drawn uncovered (decided Nov 28): keys queued faster than the
+        # frames (the UI busy, the knob spun) never skip a line of a confirmation's text or pick a row not on screen.
+        # On the pages Down scrolls no further than the first line not drawn yet, so a burst of Downs shows the page
+        # OK would have (the same frame), and an OK and a 1 queued behind it turn and import nothing. A Down queued
+        # past the rows on screen, or a digit for a row below them, focuses that row and shows it, and the next key
+        # picks it. Five languages, the compact classes and the full layouts, both looks (the narrow original classes
+        # read the text after their first frame); checks by row place, so they hold in every language
+        sims = (("en", SIM), ("es", SIM), ("it", SIM.with_name("uiSimIt")), ("fr", SIM.with_name("uiSimFr")),
+                ("zh", SIM_ZH))
+        original = "ok 8 1 row:Theme ok row:Original ok long:back "
+        burst = "queued:" + ",".join(["down"] * 12)
+        # Large text and a call's strip leave three pages of the longest offer on the 160 px classes (two in Chinese):
+        # a burst from the first page used to land on the last, the middle page (the sender's ID) never drawn
+        busy = "ok 8 1 row:Large_text ok long:back rx:9991234,91,g zoneoffer:9991234,long ctx "
+        for lang, binary in sims:
+            for geometry in ("160x128-panels", "160x128iL2T1-panels"):
+                with self.subTest(lang=lang, geometry=geometry, burst=True):
+                    page2 = self.frame_bytes(binary, lang, geometry, busy + "ok")
+                    self.assertEqual(self.frame_bytes(binary, lang, geometry, busy + burst), page2)
+                    self.assertEqual(self.frame_bytes(binary, lang, geometry, busy + burst + ",ok"), page2)
+                    self.run_sim(binary, lang, geometry, busy + burst + ",ok,1 expect:confirmpage=1 "
+                                 "expect:zs_imports=0 rows 1 expect:zs_imports=1")
+                    # A page drawn under a banner isn't read: Downs pressed while a message covers the text stop at
+                    # the first line not read, as OK after the banner shows
+                    covered = busy + "msg:9991234,Hi " + "down " * 12 + "wait:9000"
+                    self.assertEqual(self.frame_bytes(binary, lang, geometry, covered),
+                                     self.frame_bytes(binary, lang, geometry, busy + "msg:9991234,Hi wait:9000 ok"))
+            # The original look on 128 x 64 (two pages there): its first frame, then the text's pages the same way
+            for geometry in ("128x64",):
+                with self.subTest(lang=lang, geometry=geometry, burst=True, look="original"):
+                    open_ = busy + "expect:confirmpage=2 ok "
+                    page2 = self.frame_bytes(binary, lang, geometry, open_ + "ok")
+                    self.assertEqual(self.frame_bytes(binary, lang, geometry, open_ + burst), page2)
+                    self.run_sim(binary, lang, geometry, open_ + burst + ",ok,1 expect:zs_imports=0 rows 1 "
+                                 "expect:zs_imports=1")
+        hidden = 0
+        geometries = ("160x128iL2T1-panels", "160x128-panels", "220x176iR10-panels", GEOMETRY, "240x320i10x5",
+                      "128x64", "160x120i5", "160x128", "220x176", "240x320", "320x240")
+        for lang, binary in sims:
+            for geometry in geometries:
+                looks = ("",) if "panels" not in geometry and not geometry.endswith("i10x5") else ("", original)
+                for look in looks:
+                    with self.subTest(lang=lang, geometry=geometry, look=look or "native", rows=True):
+                        # Use anyway (the third choice) reached by two queued Downs: where the choices' first frame
+                        # didn't draw it, the OK behind them shows it focused and writes nothing; the next OK uses
+                        # it (no question at the next save). Where it was drawn the OK picks it at once
+                        foreign = look + "foreign quick 2 long:ok rows "
+                        then = "expect:screen=quick expect:writes=0 long:ok expect:writes=1"
+                        try:
+                            self.run_sim(binary, lang, geometry, foreign + "expect:shownrow2=0")
+                            self.run_sim(binary, lang, geometry, foreign + "queued:down,down,ok "
+                                         "expect:screen=codeplug-foreign expect:writes=0 expect:focusrow=2 "
+                                         "expect:shownrow2=1 expect:focusdrawn=1 ok " + then)
+                            hidden += 1
+                        except AssertionError:
+                            self.run_sim(binary, lang, geometry, foreign + "expect:shownrow2=1 queued:down,down,ok " +
+                                         then)
+                        # Reject (3) on an offer whose Reject row wasn't drawn: shown and focused first, then 3 again
+                        # rejects it
+                        offer = look + "zoneoffer:9991234 ctx rows "
+                        try:
+                            self.run_sim(binary, lang, geometry, offer + "expect:shownrow2=0")
+                            self.run_sim(binary, lang, geometry, offer + "3 expect:depth=1 expect:zs_pending=1 "
+                                         "expect:focusrow=2 expect:shownrow2=1 expect:focusdrawn=1 3 expect:depth=0 "
+                                         "expect:zs_pending=0")
+                            hidden += 1
+                        except AssertionError:
+                            self.run_sim(binary, lang, geometry, offer + "expect:shownrow2=1 3 expect:depth=0 "
+                                         "expect:zs_pending=0")
+        self.assertGreater(hidden, 0)
+        # Ordinary lists keep their behavior: Down queued past the rows on screen and OK open the row reached
+        for geometry in ("160x128-panels", GEOMETRY, "128x64"):
+            with self.subTest(geometry=geometry, ordinary=True):
+                self.run_script("ok 8 queued:up,up,ok expect:screen=group", geometry)
+
     def test_original_look_reads_a_cut_warning_before_its_choices(self):
         # In the original look a confirmation whose text doesn't fit above its choices keeps its first frame, the
         # choices under the cut text, but they take no key yet: OK or a digit shows the text whole on the pages panels'
@@ -957,7 +1045,7 @@ class PrototypeTest(unittest.TestCase):
         # Reject drops the offer read, by its serial: none waits after it, and one replaced since stays
         for geometry in ("160x128-panels", GEOMETRY, "320x240", "160x128"):
             with self.subTest(geometry=geometry, reject=True):
-                self.run_script(z + "rows expect:zs_pending=1 3 expect:toast=Offer_rejected expect:zs_pending=0",
+                self.run_script(z + "rows down down expect:zs_pending=1 3 expect:toast=Offer_rejected expect:zs_pending=0",
                                 geometry)
                 self.run_script(z + "rows zoneswap:9995678 queued:3 expect:zs_pending=2", geometry)
 

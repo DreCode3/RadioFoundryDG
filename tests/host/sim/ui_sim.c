@@ -3318,6 +3318,17 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "focus") == 0) { snprintf(got, sizeof got, "%s", ui_app_focus_label()); prefix = true; }
 	// The debug link's ui.focus_label: the label as the last frame drew it (ui_focus_drawn), whole
 	else if (strcmp(key, "dlfocus") == 0) snprintf(got, sizeof got, "%s", s.focus_label);
+	// The focused row by its place (from 0), and whether the last frame drew it with the focus (its label as drawn
+	// is the focused row's): checks that hold in every language
+	else if (strcmp(key, "focusrow") == 0) snprintf(got, sizeof got, "%u", s.focus);
+	else if (strcmp(key, "focusdrawn") == 0)
+		snprintf(got, sizeof got, "%d", s.focus_label[0] && strcmp(s.focus_label, ui_app_focus_label()) == 0);
+	// shownrow<N>: the last frame drew row N (from 0) of its list (ui_list_shown rows from the frame's top; none on a
+	// page of text)
+	else if (strncmp(key, "shownrow", 8) == 0 && key[8] >= '0' && key[8] <= '9') {
+		unsigned r = (unsigned)atoi(key + 8), t = ui_frame()->top;
+		snprintf(got, sizeof got, "%d", r >= t && r < t + ui_list_shown);
+	}
 	else if (strcmp(key, "zone") == 0) snprintf(got, sizeof got, "%u", view.zone_index);
 	else if (strcmp(key, "pos") == 0) snprintf(got, sizeof got, "%u", view.zone_pos + 1u);
 	else if (strcmp(key, "vfo") == 0) snprintf(got, sizeof got, "%u", view.vfo);
