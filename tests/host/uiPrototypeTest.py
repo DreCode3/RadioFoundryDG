@@ -567,6 +567,23 @@ class PrototypeTest(unittest.TestCase):
                             script += " expect:shows=" + heads[lang]
                     self.run_sim(binary, lang, geometry, script)
 
+    def test_full_portrait_refusal_keeps_its_last_words(self):
+        # On the full portrait layout (220 x 310) a reason too wide for one line even in 8x16 wraps onto the line under
+        # it, so its last words show: a P25 system's French refusal ("Système en RX seule : pas de TX") and the longest
+        # reasons on a repeater channel, which keeps the reference Home in panels' frame. Nothing is cut; 210 x 176
+        # keeps its one line (decided Nov 28)
+        cases = (("fr", SIM.with_name("uiSimFr"), "p25t:2,7,8,1,11", "de_TX"),
+                 ("en", SIM, "sfrrpt pttrefuse:27 pttdown", "send_text"),
+                 ("es", SIM, "sfrrpt pttrefuse:19 pttdown", "transmitir"),
+                 ("it", SIM.with_name("uiSimIt"), "sfrrpt pttrefuse:19 pttdown", "trasmettere"),
+                 ("it", SIM.with_name("uiSimIt"), "sfrrpt pttrefuse:9 pttdown", None))
+        for lang, binary, script, end in cases:
+            with self.subTest(lang=lang, script=script):
+                check = " expect:layout=0 expect:cuts=0" + (" expect:shows=" + end if end else "")
+                self.run_sim(binary, lang, "240x320i10x5", script + check)
+        self.run_sim(SIM.with_name("uiSimFr"), "fr", "220x176iR10-panels", "p25t:2,7,8,1,11 expect:layout=0 "
+                     "expect:cuts=1 expect:hides=de_TX")
+
     @unittest.skipUnless(SIM_ZH.exists(), "uiSimZh not built (make -C tests/host uiSimZh)")
     def test_original_gps_text_is_not_cut(self):
         # The compact panels layout cuts a GPS row's translation too wide for its 8x16 rows at its end; the original look

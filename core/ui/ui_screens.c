@@ -2518,15 +2518,24 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 #if CONFIG_UI_THEME_PANELS
 		if (home_end_cut && two) {
 			// In the panels theme's frame neither line runs off the screen: each in 8x16 where the layout's
-			// font is too wide for it (a repeater channel's reason fits that in every catalog), then cut at its end
+			// font is too wide for it (a repeater channel's reason fits that in every catalog). On the full
+			// layouts (the tall displays: 210 x 176 keeps its lines) a reason too wide even then wraps onto a line
+			// under it where the activity region has room for one, else over the head's line (the pill says NO
+			// TX): "Système en RX seule : pas" / "de TX". What two lines don't hold is cut at its end
 			const char *head = TR(ACTIVITY_STATE_CANT_TRANSMIT, "Can't transmit");
 			const char *why = ui_deny_text(v, v->tx_deny, buf, sizeof buf);
 			const font_t *hf = gfx_text_width(big, head) > w ? &font_aa_8x16 : big;
 			const font_t *rf = gfx_text_width(sm, why) > w ? &font_aa_8x16 : sm;
-			ui_fit_end(hf, head, w, fit, sizeof fit);
-			gfx_text(hf, 0, y, fit, ui_col.warn);
-			ui_fit_end(rf, why, w, fit, sizeof fit);
-			gfx_text(rf, 0, y2, fit, ui_col.fg);
+			bool wrap = gfx_height() >= UI_TALL_PX && gfx_text_width(rf, why) > w;
+			int ry = wrap && y2 + 2 * rf->h > L->activity_y + L->activity_h ? y : y2;
+			char lines[2][64];
+			int n = wrap_lines(rf, why, w, wrap ? 2 : 1, lines, true);
+			if (ry == y2) {
+				ui_fit_end(hf, head, w, fit, sizeof fit);
+				gfx_text(hf, 0, y, fit, ui_col.warn);
+			}
+			for (int i = 0; i < n; i++)
+				gfx_text(rf, 0, ry + i * rf->h, lines[i], ry == y2 ? ui_col.fg : ui_col.warn);
 			break;
 		}
 		if (home_end_cut) {

@@ -859,9 +859,11 @@ uiSimNoSettings: uiSim.c Makefile $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_UI_SETTINGS=0 -o $@ uiSim.c $(UIAPP) -lz
 
 # The simulator with French built in (CONFIG_LANG_FR): run-ui checks the panels theme's words whose English is the same
-# as another key's (the Menu Scan tile's Off, HUB_VALUE_OFF, is "Arret" there, the rows' "Desactive")
+# as another key's (the Menu Scan tile's Off, HUB_VALUE_OFF, is "Arret" there, the rows' "Desactive"); with P25
+# trunking, uiPrototypeTest checks a P25 system's refusal, among the longest French reasons
 uiSimFr: uiSim.c Makefile $(UIDEPS)
-	$(CC) $(UIFLAGS) -DCONFIG_LANG_FR=1 -DCONFIG_UI_THEME_PANELS=1 -o $@ uiSim.c $(UIAPP) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_LANG_FR=1 -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -o $@ uiSim.c \
+		$(UIAPP) -lz
 
 # The simulator with Italian built in (CONFIG_LANG_IT): run-ui checks that panels Home's call type too wide for its
 # line takes the smaller font on 220 x 310 ("Chiamata privata"), not an ellipsis

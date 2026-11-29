@@ -1131,7 +1131,9 @@ repeater and unbuilt-kind channels keep the reference theme's Home body and call
 and the unlock sentence while the keys are locked), with a long zone name cut at its end; the compact layout gives them
 the hint row's room. A refused PTT there ("Can't transmit" and the reason: a repeater channel's "Repeater channel: PTT
 off") stays inside the screen on the full layouts: each line in 8x16 where the layout's font is too wide for it
-(the repeater channel's reason fits that in every catalog), then cut at its end. On the compact layout, whose activity
+(the repeater channel's reason fits that in every catalog); a reason too wide even then wraps onto the line under it
+where the activity region has room ("Système en RX seule : pas" / "de TX" on 220 x 310), else over the head's line,
+and what two lines don't hold is cut at its end. On the compact layout, whose activity
 region is one line, a reason too wide for it wraps onto two on the 160 px classes: its first line takes the details
 row, which gives way while the refusal shows ("Repeater channel:" / "PTT off"), and what two lines don't hold is cut
 at its end, never in its middle as the original look's line is; 210 x 176 keeps the one line, cut at its end. The full layout's DMR call screen there keeps
