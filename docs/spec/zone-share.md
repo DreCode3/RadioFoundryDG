@@ -161,8 +161,9 @@ how many are not in this radio's bands, with three choices:
 - **Reject** drops it.
 
 Import and Reject act on the offer the screen last read, by its serial: where a newer offer is waiting by then, the
-key does nothing and the screen shows the newer one. The choices take a key only once the screen was drawn with no
-banner over it (ui.md 2), so the offer acted on is one whose text was shown. Add to zone takes only the offer whose
+key does nothing and the screen shows the newer one. The choices take a key only once the screen was drawn with
+nothing over it, and only while nothing covers it as the key acts (a banner, the volume bar or a notice on two lines;
+ui.md 2), so the offer acted on is one whose text was shown. Add to zone takes only the offer whose
 Import opened it, and goes back to the offer screen for a newer one. Where Add to zone was opened again for the same
 waiting offer from another screen (Messages > Zone offers) and left with Back, OK in the first list also goes back to
 the offer screen and imports nothing (`offer_chosen_at` holds the depth of the list opened last); Import there opens
