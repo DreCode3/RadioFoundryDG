@@ -77,6 +77,7 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 | # | Branch | Title | Needs |
 |---|---|---|---|
 | 1 | `ci/maximal-lto-3p` | `Build: the 720 KB radios' maximal builds link the third-party code with LTO` | — |
+| 1b | `refactor/hal-board-queries` | `HAL: three board queries out of line` | — |
 | 2 | `tools/i18n-stride-16` | `i18n: an offset every 16 strings in the language tables` | — |
 | 3 | `refactor/ui-settings-row-20b` | `UI: a Settings row descriptor takes 20 bytes` | — |
 | 4 | `refactor/ui-theme-descriptor` | `UI: the reference look behind a theme descriptor` | — |
@@ -92,7 +93,7 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 | 9d | `feat/gd88-panels-theme` | `GD-88: the panels theme by default` | 1, 4b, 8, `feature/gd88_bringup` |
 | 10 | `tools/ui-live-sim` (optional) | `Tools: the UI simulator in a browser` | 7 |
 
-PR 4b needs none of 1 to 4, and PR 7b goes between 7 and 8. They are numbered 4b and 7b so that the later numbers
+PR 1b needs nothing and can go first: `278bdd95` moves `board_band_count`, `board_in_band` and `board_has_gps` from `static inline` in `hal/board.h` to one definition each in `core/app/board_query.c` (944 B less on the C-SKY radios' maximal builds, about 930 B on their defaults; the Arm maximal builds, which use LTO, 16 to 32 B more); tests: the host suite and `boardBandTest`. PR 4b needs none of 1 to 4, and PR 7b goes between 7 and 8. They are numbered 4b and 7b so that the later numbers
 stay the ones the external review (`reports/codex-review/`) uses.
 
 The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` class shows the theme its radio starts in.
@@ -438,6 +439,8 @@ class goes in PR 8, which adds those classes.
 | `77ef7e8d` | The DM-1701's clean overflow (544 B) in its `FONT_AA` note: with `cfa6fef1` | 7b |
 | `68aec729`, `b932e550` | `LTO=3p`, link-time optimization of the third-party code alone (the same build as `LTO=1 LTO_3P=1 LTO_EXCLUDE=$(APP_SRC)`; `Makefile`, build-config.md's LTO rows), then the flags stamp naming the `-fno-lto` sources, so a change of LTO mode rebuilds, and a rebuild for new flags removing the old call graphs (`.ci`) with the objects (Codex round 7, R7-02, R7-04). Build rules: no host test; the PR shows MD-380 full LTO then `LTO=3p` in one build directory (300 objects compiled, UI 224 B free as from clean) and GD-88 plain then `LTO=3p` (12 tasks, no duplicate rows) | 1 |
 | `47600c62`, `17125544`, `88506560` (its `boards/gd88/config.mk` hunk) | The GD-88's maximal build: `MAXIMAL_VARS := LTO=3p` (776 B) and `MAXIMAL_SKIP += BACKLIGHT_TEST` (1,848 B of headroom; with the pages it still fits, about 800 B free; 2,652 B free without them at `88506560`); `88506560` gives the comment's figures as measured, after `68aec729`. If the bring-up branch is in `main` earlier and PR 7 or 8 overflows that build, they move to that PR | 9d |
+| `278bdd95` | `board_band_count`, `board_in_band` and `board_has_gps` out of line (`core/app/board_query.c`; the host Makefile's sources, `boards/gd88b/board.mk`, `boards/gd88/tests/host.mk`), 944 B on the DM-32's maximal build | 1b |
+| `e9e4a5ad`, its `boards/dm32/config.mk` comment fix | The DM-32's maximal build leaves out `BACKLIGHT_TEST` (with `278bdd95`: 916 B free; 944 B over with the pages). Goes in the first PR whose DM-32 maximal build overflows without it (8 at the latest; a run per PR decides) | 8 |
 | `0efaf4a5`, `f5b7848f` | A choice acts only if nothing covers its screen as the key acts (`row_shown` also requires `!covered()`, both looks), and the volume bar covers until a frame without it is drawn (the volume painter marks `ui_overlay_drawn`; `capture:<ms>` in `ui_sim.c`): an upstream fix (Discussion, Upstream issues), after `efbb13b7`, `7fd6188e` and `1bf56108`. `test_choice_acts_only_when_uncovered` fails without either (at `08ca6517`, 16 subtests without `0efaf4a5`'s key-time check and 6 without `f5b7848f`'s painted-bar mark; the count grows as cases are added); stack-checked on the GD-88, MD-380 and MD-9600 | 7b |
 | `25763d65` | A digit under a cover doesn't move the focus either (`list_key` returns before it sets the focus; a digit for a row not yet drawn, pressed uncovered, still focuses and shows it first; Codex round 8, R8-01): with `0efaf4a5`. `test_choice_acts_only_when_uncovered`'s digit cases under a banner and the volume bar (8 subtests fail without it, at `25763d65`) | 7b |
 | `65d28f17` | The simulator's `shot:` saves the frame on the screen during `capture:`, and `sim_reset` ends a capture and the frame due (R8-03, R8-04); `uiFlowTest`'s `check_capture`, each case failing without its fix: with `f5b7848f` | 7b |

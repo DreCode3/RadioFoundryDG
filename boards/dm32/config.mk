@@ -36,8 +36,7 @@ CONFIG_NET_USRP ?= n
 # VOX reads the microphone level through hal_power_t.mic_level, which this board doesn't have yet
 CONFIG_VOX ?= n
 # The platform's three TCP connections; a fourth costs about 1.4 KB of main RAM. ci's maximal configuration has
-# every switch but USB and USB_NETWORK (platform/hrc7000/config.mk), and NAND_STORAGE and BACKLIGHT_TEST (below), and
-# keeps about 520 B free
+# every switch but USB and USB_NETWORK (platform/hrc7000/config.mk), and NAND_STORAGE and BACKLIGHT_TEST (below)
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is SPI NOR, GD25Q128 class (docs/spec/hardware-dm32.md 10)
 # Left out of tools/ci.sh's maximal configuration for headroom: the backlight test pages (BACKLIGHT_TEST), a bench
 # diagnostic, off by default. The maximal build doesn't fit with them (944 B over, Nov 2026); leaving them out saves
