@@ -3095,6 +3095,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	// panels theme
 	ui_svc_setting_set(UI_SET_LABEL_FIRST, 0);
 	ui_svc_setting_set(UI_SET_VFO_STEP, 0);
+	ui_svc_setting_set(UI_SET_BCAST_STEP, 200);	// the rows with two values a flow switches
+	ui_svc_setting_set(UI_SET_USB_FIXED_LINK, 0);
+	ui_svc_setting_set(UI_SET_SFR_RX, 0);
 	sim_step = 0;
 	ui_svc_setting_set(UI_SET_AUTO_OFF_MIN, 0);
 	ui_svc_setting_set(UI_SET_LOW_BATTERY, 15);

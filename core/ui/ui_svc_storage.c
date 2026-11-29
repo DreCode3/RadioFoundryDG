@@ -998,7 +998,7 @@ bool ui_svc_codeplug_answer(uint8_t answer)
 }
 
 #if CONFIG_DMR
-// The radio's own DMR ID, written into the codeplug (Settings > Programming > DMR ID and name): the radio core takes it
+// The radio's own DMR ID, written into the codeplug (Menu > Programming > DMR ID and name): the radio core takes it
 // when codeplug_serial() changes, and a CPS read shows it
 static void dmr_id_job(void *ctx)
 {

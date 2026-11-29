@@ -842,12 +842,13 @@ uiFlowTest: uiFlowTest.c $(UIDEPS)
 # The same flows built as a radio with only a monochrome screen builds them (CONFIG_UI_COLOR=n): no color rows;
 # without a translation (CONFIG_LANG_ES=n): the Language screen dims Spanish; and with the backlight tests
 # (CONFIG_BACKLIGHT_TEST=y, off in uiFlowTest): their screen, and the Advanced rows below it one further down; and
-# without privacy (CONFIG_DMR_PRIVACY=n): Settings > Privacy dimmed; and without air band receive
-# (CONFIG_AM_RX=n): no 8.33 kHz VFO step.
+# without privacy (CONFIG_DMR_PRIVACY=n): Settings > Privacy dimmed; without air band receive
+# (CONFIG_AM_RX=n): no 8.33 kHz VFO step; and without SFR dual-path receive (CONFIG_SFR_DUALPATH_RX=n): SFR receive's
+# two values switch on OK.
 # uiFlowTest has P25 and NXDN (CONFIG_P25, CONFIG_NXDN) and this one not: their home screen flows run in the first
 uiFlowTestNoColor: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_UI_COLOR=0 -DCONFIG_LANG_ES=0 -DCONFIG_BACKLIGHT_TEST=1 -DCONFIG_DMR_PRIVACY=0 \
-		-DCONFIG_AM_RX=0 -o $@ \
+		-DCONFIG_AM_RX=0 -DCONFIG_SFR_DUALPATH_RX=0 -o $@ \
 		uiFlowTest.c $(UIAPP) -lz
 
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
@@ -867,8 +868,7 @@ UI_LANG_FLAG := $(if $(UI_LANG),-DCONFIG_LANG_$(shell echo '$(UI_LANG)' | tr a-z
 uiSimNoSettings: uiSim.c Makefile $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_UI_SETTINGS=0 -o $@ uiSim.c $(UIAPP) -lz
 
-# The simulator with French built in (CONFIG_LANG_FR): run-ui checks the panels theme's words whose English is the same
-# as another key's (the Menu Scan tile's Off, HUB_VALUE_OFF, is "Arret" there, the rows' "Desactive"); with P25
+# The simulator with French built in (CONFIG_LANG_FR): run-ui checks the channel editor's Zones hint in French; with P25
 # trunking, uiPrototypeTest checks a P25 system's refusal, among the longest French reasons
 uiSimFr: uiSim.c Makefile $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_LANG_FR=1 -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -o $@ uiSim.c \
@@ -939,16 +939,17 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiFlowTestSatellite
 	./uiFlowTestPanels
 	./uiSim --layout
-	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok expect:screen=hub expect:shows=Arr expect:hides=sactiv back ok 8 1 expect:shows=sactiv" --out /dev/null
-	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok 8 9 ok ok up up up up ok expect:screen=chzones expect:hides=Back expect:hides=retirer__Retour expect:shows=OK_ajouter/retirer" --out /dev/null
+	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok 9 ok ok up up up up ok expect:screen=chzones expect:hides=Back expect:hides=retirer__Retour expect:shows=OK_ajouter/retirer" --out /dev/null
 	# The gallery's scripts name rows in English (row:Label): a translated gallery and its ellipsis audit reach every screen
 	UI_LANG=fr ./uiSimFr --sheets out/sheets-fr 160x128-panels > /dev/null
 	UI_LANG=fr ./uiSimFr --ellipsis 160x128-panels > /dev/null
 	UI_LANG=it ./uiSimIt --geom 240x320i10x5 --script "ok 8 1 row:Language ok row:Italiano ok long:back 9 9 9 1 2 3 4 ok wait:5000 pttdown expect:shows=Chiamata_privata expect:layout=0" --out /dev/null
-	./uiSimNoSettings --script "ok 8 expect:screen=settings expect:shows=Set_them_with_qdmr expect:focus=Channels ok expect:screen=channels" --out /dev/null
-	./uiSimNoSettings --script "ok 8 row:Zones ok expect:screen=zones" --out /dev/null
-	./uiSimNoSettings --script "ok 8 row:VFO ok expect:screen=home expect:vfo=1" --out /dev/null
-	./uiSimNoSettings --script "ok 8 row:Diagnostics ok expect:screen=diag back expect:screen=settings" --out /dev/null
+	./uiSimNoSettings --script "ok 8 expect:screen=settings expect:shows=Set_them_with_qdmr expect:count=0 back expect:screen=hub" --out /dev/null
+	./uiSimNoSettings --script "ok 9 expect:screen=programming expect:shows=Programming expect:focus=Channels ok expect:screen=channels" --out /dev/null
+	./uiSimNoSettings --script "ok 9 row:Zones ok expect:screen=zones" --out /dev/null
+	./uiSimNoSettings --script "ok 9 row:VFO ok expect:screen=home expect:vfo=1" --out /dev/null
+	./uiSimNoSettings --script "ok 9 row:Diagnostics ok expect:screen=diag back expect:screen=programming" --out /dev/null
+	./uiSimNoSettings --script "7 7 6 4 ok expect:screen=programming expect:focus=Channels" --out /dev/null
 	./uiSimNoSettings --script "ok 7 5 expect:screen=connections expect:toast=Set_them_with_qdmr" --out /dev/null
 	# One position read a second on Home: panels with the GPS clock off and on, its compact layout, and the original look
 	# (native and switched to). Only panels, whose fix mark goes with the GPS switch at once, reads the GPS power on every
@@ -957,12 +958,13 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiSim --geom 320x240iR10-panels --script "gps:fix ok 8 1 row:GPS_clock ok long:back wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
 	./uiSim --geom 160x128-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
 	./uiSim --geom 320x240 --script "gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null
-	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme ok row:Original ok long:back gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme ok long:back gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null
 	# Picking a value checks which settings rows show only as far as the list's redraw needs, and once more up to the row
-	# picked from where the theme changed (its appearance rows above it): no other scan of the group
-	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=319" --out /dev/null
-	./uiSim --geom 160x128-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=310" --out /dev/null
-	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme ok down setchecks:0 ok expect:focus=Theme expect:setchecks=702" --out /dev/null
+	# picked from where the theme changed (its appearance rows above it): no other scan of the group. The Theme row
+	# switches the two looks in place on OK, with the same one pass up to it
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=217" --out /dev/null
+	./uiSim --geom 160x128-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=208" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme setchecks:0 ok expect:focus=Theme expect:setchecks=745" --out /dev/null
 	python3 uiPrototypeTest.py
 	python3 uiLiveTest.py
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run

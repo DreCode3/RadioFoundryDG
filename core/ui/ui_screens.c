@@ -1549,7 +1549,7 @@ static const char *hwopt_action(void)
 	if (o != NULL && hwopt_state(o) == HWOPT_ST_RESTART) {
 		return TR(HW_FIX_POWER_CYCLE, "Turn the radio off and on");
 	}
-	return TR(HW_FIX_SETTINGS_PATH, "Settings>Programming>Hardware");
+	return TR(HW_FIX_MENU_PATH, "Menu>Programming>Hardware");
 }
 
 #if CONFIG_P25_TRUNK || CONFIG_DMR_TRUNK

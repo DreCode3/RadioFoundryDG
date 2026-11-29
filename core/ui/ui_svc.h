@@ -409,7 +409,7 @@ typedef enum {
 	UI_SET_VIBRATE,		// vibrate for alerts (Settings > Tones & alerts, CONFIG_VIBRATE; settings_t.ui_flags)
 	UI_SET_ACCENT,		// the highlight color, UI_ACCENT_* (Settings > Display; settings_t.accent bits 0-2)
 	UI_SET_STRIP,		// the status strip filled with it (Settings > Display; settings_t.accent bit 3)
-	// The crash report (Settings > Programming > Crash log, CONFIG_CRASH_REPORT; settings_crash_mode /
+	// The crash report (Menu > Programming > Crash log, CONFIG_CRASH_REPORT; settings_crash_mode /
 	// settings_crash_contact): after a crash UI_CRASH_SEND_*, the target's codeplug contact number (1-based, 0 none)
 	UI_SET_CRASH_MODE, UI_SET_CRASH_CONTACT,
 	UI_SET_VOLUME,		// speaker volume 0 (mute) .. RADIO_VOLUME_MAX of a radio without a knob (UI_FEAT_VOLUME; settings_t.volume)
@@ -431,9 +431,9 @@ typedef enum {
 	UI_SET_BCAST_STEP,
 	UI_SET_ZONE_OFFERS,	// accept zone shares from other radios: 1 on (the default), 0 off (settings_t.zs_offers)
 	UI_SET_DMR_ID,		// the radio's own DMR ID in the codeplug, 1..CODEPLUG_DMR_ID_MAX (a set is a codeplug write job)
-	UI_SET_REF_TRIM,	// reference oscillator trim, ppb -10000..+10000 (Settings > Programming; settings_t.ref_trim_ppb)
+	UI_SET_REF_TRIM,	// reference oscillator trim, ppb -10000..+10000 (Menu > Programming; settings_t.ref_trim_ppb)
 	UI_SET_LANGUAGE,	// the UI's language, i18n.h lang_value: "en" English, 0 never picked (Settings > Display; settings_t.lang)
-	UI_SET_RX_EXT,		// receive past the band table (Settings > Programming; settings_t.cp_flags, CONFIG_RX_EXT)
+	UI_SET_RX_EXT,		// receive past the band table (Menu > Programming; settings_t.cp_flags, CONFIG_RX_EXT)
 	// Knob when locked: 1 the volume knob works while the keys are locked (the default), 0 it does nothing
 	// (UI_FEAT_VOLUME_KNOB; settings_t.sound_flags bit SETTINGS_KNOB_LOCK, stored inverted)
 	UI_SET_KNOB_WHEN_LOCKED,
@@ -542,7 +542,7 @@ typedef struct {
 } ui_event_t;
 // The owner's two boot screen lines from the codeplug (storage-cps); empty strings when there are none
 void ui_svc_boot_text(char line1[17], char line2[17]);
-// The codeplug's name fields (Settings > Programming > DMR ID and name): the radio name (8 characters; APRS takes its
+// The codeplug's name fields (Menu > Programming > DMR ID and name): the radio name (8 characters; APRS takes its
 // first word as the callsign) and the two boot screen lines (16 each). Set is a storage job: false while another one is
 // pending
 enum { UI_NAME_RADIO, UI_NAME_BOOT1, UI_NAME_BOOT2, UI_NAME_COUNT };

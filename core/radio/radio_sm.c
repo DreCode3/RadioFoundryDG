@@ -7618,7 +7618,7 @@ static void bench_tick(radio_sm_t *sm, uint32_t now_ms)
 
 // --- Settings: what the radio was set to, back at power-on (core/settings), and saved when it changes ---
 
-// The radio's own DMR ID, the codeplug's (set on the radio in Settings > Programming > DMR ID and name, which writes
+// The radio's own DMR ID, the codeplug's (set on the radio in Menu > Programming > DMR ID and name, which writes
 // the codeplug). Taken before a channel is selected: a trunked channel's system needs an ID to start, and one selected
 // without would stay unavailable
 static void load_own_id(radio_sm_t *sm)

@@ -1494,10 +1494,15 @@ msgctxt "TITLE_ZONES"
 msgid "Zones"
 msgstr "区域"
 
-#: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "WORD_SCAN"
-msgid "Scan"
-msgstr "扫描"
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_ROAMING"
+msgid "Roaming"
+msgstr "漫游"
+
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_SCAN_ROAM"
+msgid "Scan & Roam"
+msgstr "扫描与漫游"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "TITLE_LOCATION"
@@ -1515,9 +1520,9 @@ msgid "Settings"
 msgstr "设置"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_ROAMING"
-msgid "Roaming"
-msgstr "漫游"
+msgctxt "SET_ROW_PROGRAMMING"
+msgid "Programming"
+msgstr "写频"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "SET_ROW_DATA_SERVICES"
@@ -1715,19 +1720,9 @@ msgid "Up Down page  Back"
 msgstr "上下翻页  返回"
 
 #: core/ui/ui_menus.c
-msgctxt "HUB_ROW_LAST_CALLER"
-msgid "Last caller"
-msgstr "最近来电"
-
-#: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " 新建"
-
-#: core/ui/ui_menus.c
-msgctxt "HUB_VALUE_OFF"
-msgid "Off"
-msgstr "关"
 
 #: core/ui/ui_menus.c
 msgctxt "TITLE_MENU"
@@ -1735,9 +1730,9 @@ msgid "Menu"
 msgstr "菜单"
 
 #: core/ui/ui_menus.c
-msgctxt "HINT_1_8_OPEN_BACK"
-msgid "1-8 open  Back"
-msgstr "1-8 打开  返回"
+msgctxt "HINT_1_9_OPEN_BACK"
+msgid "1-9 open  Back"
+msgstr "1-9 打开  返回"
 
 #: core/ui/ui_menus.c
 msgctxt "ACT_ROW_USE"
@@ -2483,6 +2478,11 @@ msgstr "主叫别名 TS2"
 msgctxt "CHAN_LABEL_TX_TIMEOUT"
 msgid "TX time-out"
 msgstr "发射超时"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "WORD_SCAN"
+msgid "Scan"
+msgstr "扫描"
 
 #: core/ui/ui_menus.c
 msgctxt "LABEL_BATTERY_SAVER"
@@ -4069,16 +4069,6 @@ msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "提示行"
 
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_AUTO_POWER_OFF"
-msgid "Auto power off"
-msgstr "自动关机"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_LOW_BATTERY_WARNING"
-msgid "Low battery warning"
-msgstr "低电量提示"
-
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4404,6 +4394,16 @@ msgctxt "SET_LABEL_UP_DOWN_ON_HOME"
 msgid "Up/Down on Home"
 msgstr "主页上下键"
 
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_AUTO_POWER_OFF"
+msgid "Auto power off"
+msgstr "自动关机"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LOW_BATTERY_WARNING"
+msgid "Low battery warning"
+msgstr "低电量提示"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_DIAGNOSTICS"
 msgid "Diagnostics"
@@ -4465,14 +4465,19 @@ msgid "Buttons"
 msgstr "按键"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_PROGRAMMING"
-msgid "Programming"
-msgstr "写频"
+msgctxt "SET_ROW_POWER"
+msgid "Power"
+msgstr "电源"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_RADIO_INFO"
 msgid "Radio info"
 msgstr "电台信息"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_FIND"
+msgid "Find"
+msgstr "查找"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_HINT_OPEN_FIND_BACK"
@@ -4619,15 +4624,15 @@ msgctxt "SET_TOAST_SAVED_AS_YOU_CHANGE"
 msgid "Settings are saved as you change them"
 msgstr "设置更改即保存"
 
-#: core/ui/ui_menus.c
-msgctxt "HINT_OK_SAVE_BACK_CANCEL"
-msgid "OK save  Back cancel"
-msgstr "OK 保存  返回取消"
-
 #: core/ui/ui_menus.c core/ui/ui_position.c
 msgctxt "HINT_OK_CHANGE_BACK"
 msgid "OK change  Back"
 msgstr "OK 改  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_OK_SAVE_BACK_CANCEL"
+msgid "OK save  Back cancel"
+msgstr "OK 保存  返回取消"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_OK_SAVE_BACK"
@@ -4995,9 +5000,9 @@ msgid "Turn the radio off and on"
 msgstr "请关机再开机"
 
 #: core/ui/ui_screens.c
-msgctxt "HW_FIX_SETTINGS_PATH"
-msgid "Settings>Programming>Hardware"
-msgstr "设置>写频>Hardware"
+msgctxt "HW_FIX_MENU_PATH"
+msgid "Menu>Programming>Hardware"
+msgstr "菜单>写频>Hardware"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_RX_ONLY"

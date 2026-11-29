@@ -103,21 +103,21 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "messages_empty", "ok 2" },
 	{ "recent", "call:9991234,91,g call:9995678,3100,g call:9992222,0,p ok 3" },
 	{ "zones", "ok 4" },
-	{ "channels", "ok 8 9 ok" },
-	{ "channel", "ok 8 9 ok ok" },
-	{ "channel_power", "ok 8 9 ok ok down down down down down ok enc+ enc+" },
-	{ "channel_changed", "ok 8 9 ok ok down down down down down ok enc+ enc+ ok down down down ok" },
-	{ "channel_rx_entry", "ok 8 9 ok ok down down down ok 4 4 6 0" },
-	{ "channel_name", "ok 8 9 ok ok ok 4 4 4 wait:1200 6 6" },
-	{ "channel_contact", "ok 8 9 ok ok down down down down down down down down down ok" },
-	{ "channel_discard", "ok 8 9 ok ok down down down down down ok enc+ ok back" },
+	{ "channels", "ok 9 ok" },
+	{ "channel", "ok 9 ok ok" },
+	{ "channel_power", "ok 9 ok ok down down down down down ok enc+ enc+" },
+	{ "channel_changed", "ok 9 ok ok down down down down down ok enc+ enc+ ok down down down ok" },
+	{ "channel_rx_entry", "ok 9 ok ok down down down ok 4 4 6 0" },
+	{ "channel_name", "ok 9 ok ok ok 4 4 4 wait:1200 6 6" },
+	{ "channel_contact", "ok 9 ok ok down down down down down down down down down ok" },
+	{ "channel_discard", "ok 9 ok ok down down down down down ok enc+ ok back" },
 	{ "codeplug_foreign", "foreign quick 2 long:ok" },	// a save over another firmware's codeplug asks first
-	{ "channel_new", "ok 8 9 ok up up up ok" },
-	{ "channel_tone_entry", "ok 8 9 ok up up ok down down down down down down down down ok 8 8 5" },
-	{ "channel_zones", "ok 8 9 ok ok up up up up ok" },
+	{ "channel_new", "ok 9 ok up up up ok" },
+	{ "channel_tone_entry", "ok 9 ok up up ok down down down down down down down down ok 8 8 5" },
+	{ "channel_zones", "ok 9 ok ok up up up up ok" },
 	{ "zones_new", "ok 4 down down down" },
 #if CONFIG_ZONE_SHARE
-	{ "channel_share", "ok 8 9 ok ok up up" },	// the channel editor's Share channel to...
+	{ "channel_share", "ok 9 ok ok up up" },	// the channel editor's Share channel to...
 #endif
 	{ "zone_channels", "ok 4 ctx" },
 #if CONFIG_ZONE_EDIT
@@ -163,7 +163,7 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "gps_signal", "ok 6 1 3" },
 	{ "gps_grid", "ok 6 1 4" },
 	{ "hotspot_info", "ok 7 1" },
-	{ "diagnostics", "ok 8 9 row:Diagnostics ok" },
+	{ "diagnostics", "ok 9 row:Diagnostics ok" },
 	{ "roaming", "ok 5 2 1 wait:4000" },
 	{ "settings", "ok 8" },
 	{ "settings_tones", "ok 8 2" },
@@ -172,19 +172,19 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "settings_editor", "ok 8 1 row:Brightness ok down" },
 	{ "settings_pick", "ok 8 4 row:TX_timeout ok" },	// a row with several values: its pick list
 	{ "settings_call", "ok 8 4" },
-	{ "settings_programming", "ok 8 9" },
-	{ "settings_radio_info", "ok 8 up ok" },
-	{ "settings_freq_trim", "trim ok 8 9 row:Frequency_trim" },	// on a radio with a reference trim (radio-features.md 6.1)
-	{ "freq_trim", "trim ok 8 9 row:Frequency_trim ok ctx 4 5 ok" },
-	{ "freq_trim_typing", "trim ok 8 9 row:Frequency_trim ok 1 2" },
+	{ "settings_programming", "ok 9" },
+	{ "settings_radio_info", "ok 8 up up ok" },
+	{ "settings_freq_trim", "trim ok 9 row:Frequency_trim" },	// on a radio with a reference trim (radio-features.md 6.1)
+	{ "freq_trim", "trim ok 9 row:Frequency_trim ok ctx 4 5 ok" },
+	{ "freq_trim_typing", "trim ok 9 row:Frequency_trim ok 1 2" },
 	{ "settings_signaling", "ok 8 2 row:Signaling_tones ok" },	// Settings > Tones & alerts > Signaling tones (radio-features.md 4.3)
 	{ "signaling_steps", "ok 8 2 row:Signaling_tones ok row:Start_steps ok" },
 	{ "signaling_step_edit", "ok 8 2 row:Signaling_tones ok row:Start_steps ok ok 1 5 7 0" },
-	{ "factory_reset", "ok 8 9 row:Factory_reset ok" },
-	{ "about", "ok 8 up ok row:About ok" },
-	{ "crash_log", "crash:on ok 8 9 row:Crash_log ok" },
+	{ "factory_reset", "ok 9 row:Factory_reset ok" },
+	{ "about", "ok 8 up up ok row:About ok" },
+	{ "crash_log", "crash:on ok 9 row:Crash_log ok" },
 	{ "crash_prompt", "crash:ask wait:2500" },
-	{ "crash_send_to", "crash:on ok 8 9 row:Crash_log ok 2" },
+	{ "crash_send_to", "crash:on ok 9 row:Crash_log ok 2" },
 	{ "talk_target_picker", "call:9991234,91,g tt" },
 	{ "talk_target_picker_vfo", "ok 4 up ok quick 4 tt" },
 	{ "scan_actions", "ok 5 1 ctx" },
@@ -227,8 +227,8 @@ static const struct { const char *name, *script; } gallery[] = {
 #endif
 #endif
 #if CONFIG_DMR
-	{ "dmr_id", "ok 8 9 row:DMR_ID_and_name ok" },		// Settings > Programming > DMR ID and name
-	{ "dmr_id_entry", "ok 8 9 row:DMR_ID_and_name ok 3 1 0 9" },
+	{ "dmr_id", "ok 9 row:DMR_ID_and_name ok" },		// Settings > Programming > DMR ID and name
+	{ "dmr_id_entry", "ok 9 row:DMR_ID_and_name ok 3 1 0 9" },
 #endif
 	{ "volume_muted", "softvol volkey down down down down down down down down" },
 	{ "hotspot", "hotspot:on" },
@@ -253,15 +253,15 @@ static const struct { const char *name, *script; } audit_extra[] = {
 	{ "settings_privacy_16", "ok 8 6 ok down down ok" },	// the 16-bit key type: its long name beside the row's label
 	{ "settings_lock", "ok 8 7" DOWN12 },
 	{ "settings_buttons", "ok 8 8" DOWN12 },
-	{ "settings_programming", "ok 8 9" DOWN12 },
-	{ "settings_radio_info", "ok 8 up ok" DOWN12 },
+	{ "settings_programming", "ok 9" DOWN12 },
+	{ "settings_radio_info", "ok 8 up up ok" DOWN12 },
 	{ "settings_location", "ok 6 4" DOWN12 },
 	{ "settings_sfr", "ok 7 3" DOWN12 },
 	{ "settings_pc_network", "ok 7 5" DOWN12 },
 	{ "settings_pick_keys", "ok 8 8 row:SK1 ok" DOWN12 },
-	{ "about_scrolled", "ok 8 up ok row:About ok" DOWN12 DOWN12 },
-	{ "codeplug", "ok 8 up ok row:Codeplug ok" },
-	{ "my_radio", "ok 8 9 row:DMR_ID_and_name ok" },
+	{ "about_scrolled", "ok 8 up up ok row:About ok" DOWN12 DOWN12 },
+	{ "codeplug", "ok 8 up up ok row:Codeplug ok" },
+	{ "my_radio", "ok 9 row:DMR_ID_and_name ok" },
 	{ "caller_actions", "call:9991234,91,g wait:11000 ctx" DOWN12 },
 	{ "contact_actions", "ok 1 5 6 ctx" DOWN12 },
 	{ "recent", "call:9991234,91,g call:9995678,3100,g call:9992222,0,p ok 3" DOWN12 },
@@ -338,10 +338,10 @@ static const struct { const char *name, *script; } worst_screens[] = {
 	{ "w_usb", "ok 7 2" },
 	{ "w_sfr", "ok 7 3 ok" },
 	{ "w_satellite", "ok 6 3" },
-	{ "w_my_radio", "ok 8 9 row:DMR_ID_and_name ok" },
-	{ "w_codeplug", "ok 8 up ok row:Codeplug ok" },
+	{ "w_my_radio", "ok 9 row:DMR_ID_and_name ok" },
+	{ "w_codeplug", "ok 8 up up ok row:Codeplug ok" },
 	{ "w_settings_number", "ok 8 4 row:Reply_window ok up" },
-	{ "w_freq_trim", "trim ok 8 9 row:Frequency_trim ok ctx 1 0 0 ok" },
+	{ "w_freq_trim", "trim ok 9 row:Frequency_trim ok ctx 1 0 0 ok" },
 	{ "w_settings_privacy", "ok 8 6 row:Key_type ok down down ok row:Key ok up" },
 	{ "w_settings_range", "ok 8 1 row:Brightness ok 9 9 ok" },	// a typed value between the steps: the range toast
 	{ "w_hotspot", "hotspot:on" },

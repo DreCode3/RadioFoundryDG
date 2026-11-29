@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// The list screens and the screen table (information-architecture.md 4, 6, 8): Menu (the hub) and its Scan, Location
-// and Connections lists, actions on a station, Contacts, Messages, the call log, Zones, Channels, Settings grouped by
+// The list screens and the screen table (information-architecture.md 4, 6, 8): Menu (the hub) and its Scan & Roam,
+// Location and Connections lists, actions on a station, Contacts, Messages, the call log, Zones, Channels, Settings grouped by
 // intent with their pick lists, the talk target picker, information pages and the one confirmation (factory reset, P7).
 #include <stddef.h>
 #include <string.h>
@@ -79,59 +79,49 @@ void item_num_set(ui_item_t *it, uint16_t n)
 	item_num(it, n);
 }
 
+// The rows of Settings (G_SETTINGS of them: 1-9, then Radio info; Find follows them), then the pages reached from
+// elsewhere: Programming (Menu 9), a group's sub-page, or a page of Menu > Location or Connections (ui_open_setting
+// finds the way to each)
+enum { G_DISPLAY, G_TONES, G_AUDIO, G_CALL, G_RECEIVE, G_PRIVACY, G_LOCK, G_BUTTONS, G_POWER, G_RADIO_INFO,
+       G_SETTINGS, G_PROGRAMMING = G_SETTINGS, G_ALERT,
+#if CONFIG_SIG_TONES
+       G_SIG,
+#endif
+       G_LOCATION, G_SFR, G_PC_NETWORK };
+_Static_assert(G_PROGRAMMING == UI_GROUP_PROGRAMMING, "Find opens Programming with its group (ui_nav.h)");
+
 // ======================= Menu (the hub) =======================
 // Numbered 1 to 9 in the keypad's order (information-architecture.md 4), drawn as a list by the reference theme and as a
-// 3x3 grid by panels: each entry keeps its digit on every radio and build. 9 is left for a favorite the user picks later, so the list ends at 8
+// 3x3 grid by panels: each entry keeps its digit on every radio and build
 
-enum { HUB_LAST_CALLER, HUB_CONTACTS, HUB_MESSAGES, HUB_CALL_LOG, HUB_ZONES, HUB_SCAN, HUB_LOCATION, HUB_CONNECTIONS,
-       HUB_SETTINGS };
+enum { HUB_CONTACTS = 1, HUB_MESSAGES, HUB_CALL_LOG, HUB_ZONES, HUB_SCAN, HUB_LOCATION, HUB_CONNECTIONS, HUB_SETTINGS,
+       HUB_PROGRAMMING, HUB_COUNT = HUB_PROGRAMMING };
 
-static bool hub_has_last(void)
-{
-	return !ui_has_action(ACT_CONTEXT);	// few-key boards: "Last caller" stands in for CONTEXT (7.5)
-}
-
-static uint16_t hub_count(void) { return hub_has_last() ? 9 : 8; }
-
-static uint8_t hub_entry(uint16_t i)
-{
-	return (uint8_t)(hub_has_last() ? i : i + 1u);
-}
-
-static const char *scan_menu_value(void);
-
-// Dual watch runs (its scan is a scan the user didn't start)
-static bool scan_dual(void)
-{
-#if CONFIG_DUAL_WATCH
-	return ui_st.dual.on;
-#else
-	return false;
-#endif
-}
+static uint16_t hub_count(void) { return HUB_COUNT; }
 
 static void hub_item(uint16_t i, ui_item_t *it)
 {
-	static const tr_id_t names[] = { TRN(HUB_ROW_LAST_CALLER, "Last caller"), TRN(TITLE_CONTACTS, "Contacts"),
+	static const tr_id_t names[HUB_COUNT] = { TRN(TITLE_CONTACTS, "Contacts"),
 		TRN(TITLE_MESSAGES, "Messages"), TRN(TITLE_CALL_LOG, "Call log"), TRN(TITLE_ZONES, "Zones"),
-		TRN(WORD_SCAN, "Scan"), TRN(TITLE_LOCATION, "Location"),
+		TRN(TITLE_SCAN_ROAM, "Scan & Roam"), TRN(TITLE_LOCATION, "Location"),
 		TRN(TITLE_CONNECTIONS, TEXT_ALT_OPEN "Connections" TEXT_ALT_NEXT "Links" TEXT_ALT_CLOSE),	// Links: a narrow tile
-		TRN(TITLE_SETTINGS, "Settings") };
-	uint8_t e = hub_entry(i);
-	str_copy(it->label, sizeof it->label, tr(names[e]));
-	item_num(it, e);
+		TRN(TITLE_SETTINGS, "Settings"), TRN(SET_ROW_PROGRAMMING, "Programming") };
+	if (i >= HUB_COUNT)
+		return;
+	str_copy(it->label, sizeof it->label, tr(names[i]));
+	item_num(it, (uint16_t)(i + 1u));
 #if CONFIG_UI_THEME_PANELS
-	static const uint8_t icons[] = {
-		UI_MENU_ICON_CALLER, UI_MENU_ICON_CONTACTS, UI_MENU_ICON_MESSAGES, UI_MENU_ICON_RECENT,
-		UI_MENU_ICON_ZONES, UI_MENU_ICON_SCAN, UI_MENU_ICON_LOCATION, UI_MENU_ICON_CONNECTIONS,
-		UI_MENU_ICON_SETTINGS,
+	static const uint8_t icons[HUB_COUNT] = {
+		UI_MENU_ICON_CONTACTS, UI_MENU_ICON_MESSAGES, UI_MENU_ICON_RECENT, UI_MENU_ICON_ZONES, UI_MENU_ICON_SCAN,
+		UI_MENU_ICON_LOCATION, UI_MENU_ICON_CONNECTIONS, UI_MENU_ICON_SETTINGS, UI_MENU_ICON_ADVANCED,
 	};
-	it->icon = icons[e];
+	it->icon = icons[i];
 #endif
 	sbuf_t b;
 	sb_init(&b, it->value, sizeof it->value);
-	// Each value gives way to the label where both don't fit: a shorter form, or none (an empty last alternate)
-	if (e == HUB_MESSAGES && ui_st.unread) {
+	// Each value gives way to the label where both don't fit: a shorter form, or none (an empty last alternate). Scan &
+	// Roam shows none: the status strip shows a scan
+	if (i + 1u == HUB_MESSAGES && ui_st.unread) {
 		sb_str(&b, TEXT_ALT_OPEN);
 		sb_u32(&b, ui_st.unread, 1);
 		sb_str(&b, TR(HUB_VALUE_NEW, " new"));
@@ -139,49 +129,26 @@ static void hub_item(uint16_t i, ui_item_t *it)
 		sb_u32(&b, ui_st.unread, 1);
 		sb_str(&b, TEXT_ALT_CLOSE);
 		it->flags |= UI_ITEM_WARN;
-	} else if (e == HUB_ZONES) {
+	} else if (i + 1u == HUB_ZONES) {
 		// The zone (or VFO), left out where it doesn't fit beside the label (an empty last alternate)
 		sb_str(&b, TEXT_ALT_OPEN);
 		sb_str(&b, ui_view()->vfo ? "VFO" : ui_view()->zone_name);
-		sb_str(&b, TEXT_ALT_NEXT TEXT_ALT_CLOSE);
-	} else if (e == HUB_SCAN) {
-		sb_str(&b, TEXT_ALT_OPEN);
-#if CONFIG_UI_THEME_PANELS
-		// Off in a word short enough for a tile (French: Arrêt, where the rows' Off is Désactivé)
-		sb_str(&b, ui_st.scanning || scan_dual() ? scan_menu_value() : TR(HUB_VALUE_OFF, "Off"));
-#else
-		sb_str(&b, scan_menu_value());	// rows only: the rows' word
-#endif
-		if (ui_st.scanning && !scan_dual()) {
-			sb_str(&b, TEXT_ALT_NEXT);
-			sb_str(&b, TR(VALUE_ON, "On"));
-		}
 		sb_str(&b, TEXT_ALT_NEXT TEXT_ALT_CLOSE);
 	}
 }
 
 static void hub_select(uint16_t i, bool hold)
 {
-	static const uint8_t scr[] = { SCR_RECENT, SCR_CONTACTS, SCR_MESSAGES, SCR_RECENT, SCR_ZONES, SCR_SCAN_MENU,
-				       SCR_LOCATION, SCR_CONNECTIONS, SCR_SETTINGS };
+	static const uint8_t scr[HUB_COUNT] = { SCR_CONTACTS, SCR_MESSAGES, SCR_RECENT, SCR_ZONES, SCR_SCAN_MENU,
+		SCR_LOCATION, SCR_CONNECTIONS, SCR_SETTINGS, SCR_GROUP };
 	(void)hold;
-	uint8_t e = hub_entry(i);
-	if (e == HUB_LAST_CALLER) {
-		if (ui_recent_count() == 0) {
-			ui_toast(TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"));
-			return;
-		}
-		ui_target_t t;
-		ui_recent_target(ui_recent_get(0), &t);
-		ui_open_actions(&t);
-		return;
-	}
-	ui_push(scr[e], 0);
+	if (i < HUB_COUNT)
+		ui_push(scr[i], i + 1u == HUB_PROGRAMMING ? G_PROGRAMMING : 0);	// Programming: a group of its own
 }
 
 static const ui_scr_def_t hub_screen = {
 	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .prefix = TRN(TITLE_MENU, "Menu"),
-	.hint = TRN(HINT_1_8_OPEN_BACK, "1-8 open  Back"),
+	.hint = TRN(HINT_1_9_OPEN_BACK, "1-9 open  Back"),
 	.count = hub_count, .item = hub_item, .select = hub_select,
 };
 
@@ -1253,13 +1220,6 @@ static void recent_item(uint16_t i, ui_item_t *it)
 		it->flags |= UI_ITEM_WARN;
 }
 
-static void recent_select(uint16_t i, bool hold)
-{
-	ui_target_t t;
-	if (recent_target(i, &t))
-		ui_talk(&t, hold);
-}
-
 static void recent_context(uint16_t i)
 {
 	const ui_recent_t *r = ui_recent_get((uint8_t)i);
@@ -1268,6 +1228,17 @@ static void recent_context(uint16_t i)
 		ui_recent_target(r, &t);
 		ui_open_actions(&t);
 	}
+}
+
+static void recent_select(uint16_t i, bool hold)
+{
+	if (hold && !ui_has_action(ACT_CONTEXT)) {
+		recent_context(i);	// few-key boards: long OK opens a call's actions, as CONTEXT would (7.5)
+		return;
+	}
+	ui_target_t t;
+	if (recent_target(i, &t))
+		ui_talk(&t, hold);
 }
 
 static const ui_scr_def_t recent_screen = {
@@ -2561,7 +2532,7 @@ static const ui_scr_def_t message_text_screen = {
 #endif
 
 #if CONFIG_CHANNEL_LIST
-// ======================= Channels: every codeplug channel by number (Settings > Programming) =======================
+// ======================= Channels: every codeplug channel by number (Menu > Programming) =======================
 // The raw row is the channel number - 1 (with CONFIG_CHANNEL_EDIT, raw 0 is "New from current" and the raw
 // row is the channel number); empty slots have no label, so the filter leaves them out
 #define CHLIST_NEW	(CONFIG_CHANNEL_EDIT ? 1u : 0u)
@@ -2736,7 +2707,7 @@ static void chlist_context(uint16_t i)
 }
 
 static const ui_scr_def_t chlist_screen = {
-	// Settings > Programming > Channels: programming, not field use (P4's three levels)
+	// Menu > Programming > Channels: programming, not field use (P4's three levels)
 	.name = "channels", .flags = SF_LIST | SF_FILTER, .prefix = TRN(TITLE_CHANNELS, "Channels"),
 	.hint = TRN(CHAN_HINT_LIST, TEXT_ALT_OPEN "OK details  # go  0-9 find"
 		TEXT_ALT_NEXT "OK details  # go" TEXT_ALT_CLOSE),
@@ -5038,7 +5009,7 @@ static const ui_scr_def_t info_screen = {
 	.select = info_select, .title = info_title, .body = info_body,
 };
 
-// ======================= My radio: DMR ID and names (Settings > Programming) =======================
+// ======================= My radio: DMR ID and names (Menu > Programming) =======================
 // The radio's own DMR ID (CONFIG_DMR) and the codeplug's name fields: the radio name and the two boot screen lines,
 // all saved in the codeplug (a CPS read shows them). On the ID row digits type a new one, OK writes it. Typed as the
 // channel editor's Own ID (ui.md 2.1): a digit past CODEPLUG_DMR_ID_MAX is refused, BACK takes the last digit back and
@@ -5422,7 +5393,7 @@ static const ui_scr_def_t ds_screen = {
 #endif
 
 #if CONFIG_REF_TRIM
-// ======================= Frequency trim (Settings > Programming) =======================
+// ======================= Frequency trim (Menu > Programming) =======================
 // The reference trim (radio/ref_trim.h; radio-features.md 6.1), drawn as a volume-style page: the value in large type
 // over a slider from -10 to +10 ppm, then what it moves a carrier by at 440 and 144 MHz. Up / Down step 0.1 ppm (0.5
 // held) and are saved at once (a board that retunes for it does so once the trim holds still), so a counter or a
@@ -5785,7 +5756,7 @@ static const ui_scr_def_t about_screen = {
 	.name = "about", .flags = SF_FIELD | SF_NO_STRIP, .key = about_key, .draw = about_draw, .enter = about_enter,
 };
 
-// ======================= Backlight tests (Settings > Programming > Backlight tests) =======================
+// ======================= Backlight tests (Menu > Programming > Backlight tests) =======================
 
 #if CONFIG_BACKLIGHT_TEST
 // A bench tool (docs/testing/backlight-curve.md), so its text is untranslated. OK steps through the pages the board
@@ -6269,7 +6240,7 @@ static const ui_scr_def_t roam_screen = {
 	.count = roam_count, .item = roam_item, .select = roam_select, .body = roam_body,
 };
 
-// ======================= Crash log (Settings > Programming, docs/spec/crash-log.md) =======================
+// ======================= Crash log (Menu > Programming, docs/spec/crash-log.md) =======================
 // arg 0: from the menu (the record, the report's settings); arg 1: the prompt after the restart ("After a crash:
 // Ask"). Only with the crash log; the report's rows only with the crash report
 
@@ -6552,8 +6523,8 @@ void ui_crash_tick(uint32_t now_ms)
 
 // ======================= Menu > Scan, Location, Connections =======================
 // Numbered lists whose entries keep their digit on every radio and build, so a key path (OK 8 9 ...: Settings >
-// Programming) is the same everywhere; an entry a build doesn't have is left out and the others keep their numbers.
-// What the old Tools list held is here (and Diagnostics in Settings > Programming)
+// Power) is the same everywhere; an entry a build doesn't have is left out and the others keep their numbers.
+// What the old Tools list held is here (and Diagnostics in Menu > Programming)
 
 typedef struct {
 	tr_id_t name;
@@ -6620,15 +6591,6 @@ static uint16_t menu_counted(const menu_entry_t *m, uint16_t n)
 	return c;
 }
 
-// The rows of Settings (G_SETTINGS of them: 1-9, then Radio info), then the pages reached from elsewhere: a group's
-// sub-page, or a page of Menu > Location or Connections (ui_open_setting finds the way to each)
-enum { G_DISPLAY, G_TONES, G_AUDIO, G_CALL, G_RECEIVE, G_PRIVACY, G_LOCK, G_BUTTONS, G_PROGRAMMING, G_RADIO_INFO,
-       G_SETTINGS, G_ALERT = G_SETTINGS,
-#if CONFIG_SIG_TONES
-       G_SIG,
-#endif
-       G_LOCATION, G_SFR, G_PC_NETWORK };
-
 // --- Scan: scanning on and off, and roaming
 
 enum { SCAN_ON, SCAN_ROAMING, SCAN_COUNT };
@@ -6636,11 +6598,11 @@ static const menu_entry_t scan_menu[SCAN_COUNT] = {
 	{ TRN(WORD_SCAN, "Scan"), NULL }, { TRN(TITLE_ROAMING, "Roaming"), NULL },
 };
 
-// What scans now: Menu's Scan entry and the Scan row show it
+// What scans now: the Scan row shows it (dual watch's scan is one the user didn't start)
 static const char *scan_menu_value(void)
 {
 #if CONFIG_DUAL_WATCH
-	if (scan_dual())
+	if (ui_st.dual.on)
 		return TR(WORD_DUAL_WATCH, "Dual watch");
 #endif
 	return ui_st.scanning ? TR(HUB_VALUE_SCANNING, "Scanning") : TR(VALUE_OFF, "Off");
@@ -6688,7 +6650,8 @@ static void scan_menu_select(uint16_t row, bool hold)
 }
 
 static const ui_scr_def_t scan_menu_screen = {
-	.name = "scan-menu", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_HINT_FN, .prefix = TRN(WORD_SCAN, "Scan"),
+	.name = "scan-menu", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_HINT_FN,
+	.prefix = TRN(TITLE_SCAN_ROAM, "Scan & Roam"),
 	.hint_fn = menu_hint, .count = scan_menu_count, .item = scan_menu_item, .select = scan_menu_select,
 };
 
@@ -6829,8 +6792,8 @@ static const ui_scr_def_t connections_screen = {
 	.hint_fn = menu_hint, .count = conn_count, .item = conn_item, .select = conn_select,
 };
 
-// ======================= Settings > Programming's pages =======================
-// Opened from Programming's rows, and without the Settings menu (CONFIG_UI_SETTINGS=n) from Menu's Settings entry,
+// ======================= Menu > Programming's pages =======================
+// Opened from Programming's rows, and without the Settings menu (CONFIG_UI_SETTINGS=n) from Menu's Programming entry,
 // which then lists them: the channels, the zones, the VFO and the diagnostics aren't settings
 
 enum { PA_CHANNELS, PA_ZONES, PA_VFO, PA_DIAG, PA_COUNT };
@@ -7217,9 +7180,6 @@ static const set_item_t s_display[] = {
 		UI_SET_LABEL_FIRST),
 #endif
 	DISPLAY_LANGUAGE
-	TOGGLE(TRN(LABEL_BATTERY_SAVER, "Battery saver"), "power", UI_SET_BATTERY_SAVER),
-	LIST(TRN(SET_LABEL_AUTO_POWER_OFF, "Auto power off"), NULL, UI_SET_AUTO_OFF_MIN, v_autooff, n_autooff),
-	NUMBER(TRN(SET_LABEL_LOW_BATTERY_WARNING, "Low battery warning"), NULL, UI_SET_LOW_BATTERY, 5, 30, 5, SU_PCT),
 };
 #undef DISPLAY_LANGUAGE
 // Settings > Tones & alerts: the levels and the general switches, then its two pages
@@ -7423,7 +7383,14 @@ static const set_item_t s_keys[] = {
 	KEY_ROWS(8),
 #endif
 };
-// Settings > Programming: what changes the codeplug or the radio itself, Factory reset last
+// Settings > Power: the battery's use (the battery's own tone is in Tones & alerts > Alert tones)
+static const set_item_t s_power[] = {
+	TOGGLE(TRN(LABEL_BATTERY_SAVER, "Battery saver"), "power", UI_SET_BATTERY_SAVER),
+	LIST(TRN(SET_LABEL_AUTO_POWER_OFF, "Auto power off"), "switch off timer", UI_SET_AUTO_OFF_MIN, v_autooff,
+		n_autooff),
+	NUMBER(TRN(SET_LABEL_LOW_BATTERY_WARNING, "Low battery warning"), NULL, UI_SET_LOW_BATTERY, 5, 30, 5, SU_PCT),
+};
+// Menu > Programming: what changes the codeplug or the radio itself, Factory reset last
 static const set_item_t s_programming[] = {
 	ACTION(TRN(TITLE_CHANNELS, "Channels"), "channel edit new memory", SA_CHANNELS),
 #if CONFIG_ZONE_EDIT
@@ -7484,8 +7451,9 @@ static const set_group_t groups[] = {
 #endif
 	[G_LOCK] = GROUP(TRN(SET_ROW_SECURITY_LOCK, "Security & keypad lock"), s_lock, LOCK),
 	[G_BUTTONS] = GROUP(TRN(SET_ROW_BUTTONS, "Buttons"), s_keys, KEYS),
-	[G_PROGRAMMING] = GROUP(TRN(SET_ROW_PROGRAMMING, "Programming"), s_programming, ADVANCED),
+	[G_POWER] = GROUP(TRN(SET_ROW_POWER, "Power"), s_power, POWER),
 	[G_RADIO_INFO] = GROUP(TRN(SET_ROW_RADIO_INFO, "Radio info"), s_radio_info, RADIO),
+	[G_PROGRAMMING] = GROUP(TRN(SET_ROW_PROGRAMMING, "Programming"), s_programming, ADVANCED),
 	[G_ALERT] = GROUP(TRN(SET_ROW_ALERT_TONES, "Alert tones"), s_alert, TONES),
 #if CONFIG_SIG_TONES
 	[G_SIG] = GROUP(TRN(SET_ROW_SIGNALING_TONES, "Signaling tones"), s_sigtones, TONES),
@@ -7503,7 +7471,7 @@ uint8_t ui_set_group_info(void) { return G_RADIO_INFO; }
 #if RFOUNDRY_HWOPTS
 #define HWOPT_ROWS_MAX		15
 
-// The hardware options Settings > Programming > Hardware lists (hal_hwopt.h): those the board didn't detect
+// The hardware options Menu > Programming > Hardware lists (hal_hwopt.h): those the board didn't detect
 static uint16_t hwopt_visible(void)
 {
 	uint16_t n = 0;
@@ -7657,13 +7625,16 @@ static void push_focus(uint8_t scr, uint16_t arg, uint16_t focus)
 void ui_open_setting(uint8_t g, uint8_t i)
 {
 	switch (g) {
+	case G_PROGRAMMING:
+		push_focus(SCR_HUB, 0, HUB_PROGRAMMING - 1u);
+		break;
 	case G_LOCATION:
-		push_focus(SCR_HUB, 0, (uint16_t)(HUB_LOCATION - (hub_has_last() ? 0u : 1u)));
+		push_focus(SCR_HUB, 0, HUB_LOCATION - 1u);
 		push_focus(SCR_LOCATION, 0, loc_row_of(LOC_SETTINGS));
 		break;
 	case G_SFR:
 	case G_PC_NETWORK:
-		push_focus(SCR_HUB, 0, (uint16_t)(HUB_CONNECTIONS - (hub_has_last() ? 0u : 1u)));
+		push_focus(SCR_HUB, 0, HUB_CONNECTIONS - 1u);
 		push_focus(SCR_CONNECTIONS, 0, conn_row_of(g == G_SFR ? CONN_SFR : CONN_PC_NETWORK));
 		break;
 	default:
@@ -7679,11 +7650,26 @@ void ui_open_setting(uint8_t g, uint8_t i)
 	push_focus(SCR_GROUP, g, i);
 }
 
-// Settings: the groups 1-9, then Radio info (no digit: Up / Down reach it); 0 is Find
-static uint16_t settings_count(void) { return G_SETTINGS; }
+// Settings: the groups 1-9, then Radio info (no digit: Up / Down reach it), then Find, which 0 opens too
+#define SETTINGS_FIND	G_SETTINGS	// Find's row
+static uint16_t settings_count(void) { return SETTINGS_FIND + 1u; }
+
+static void settings_find(void)
+{
+	ui_push(SCR_FIND, 0);	// Find over everything, settings among it, by name
+	ui_find_set("");
+}
 
 static void settings_item(uint16_t i, ui_item_t *it)
 {
+	if (i == SETTINGS_FIND) {
+		str_copy(it->label, sizeof it->label, TR(SET_ROW_FIND, "Find"));
+		item_num(it, 10);	// its key, 0
+#if CONFIG_UI_THEME_PANELS
+		it->icon = UI_MENU_ICON_FIND;
+#endif
+		return;
+	}
 	str_copy(it->label, sizeof it->label, tr(groups[i].name));
 	if (i < G_RADIO_INFO)
 		item_num(it, (uint16_t)(i + 1u));
@@ -7699,6 +7685,10 @@ static void settings_item(uint16_t i, ui_item_t *it)
 static void settings_select(uint16_t i, bool hold)
 {
 	(void)hold;
+	if (i == SETTINGS_FIND) {
+		settings_find();
+		return;
+	}
 #if !(CONFIG_DMR && CONFIG_DMR_PRIVACY)
 	if (groups[i].items == NULL) {	// the Privacy placeholder: dimmed, and OK says why instead of opening it
 		ui_toast(TR(WHY_PRIVACY_NOT_IN_BUILD, "Privacy: not in this build"));
@@ -7712,8 +7702,7 @@ static bool settings_key(const input_event_t *ev)
 {
 	if (ev->action != ACT_DIGIT_0 || ev->gesture != GESTURE_PRESS)
 		return false;
-	ui_push(SCR_FIND, 0);	// Find over everything, settings among it, by name
-	ui_find_set("");
+	settings_find();
 	return true;
 }
 
@@ -8124,6 +8113,43 @@ static void set_range(const set_item_t *s, int32_t *lo, int32_t *hi)
 }
 
 static void info_row_value(uint8_t a, sbuf_t *b);
+static bool pick_offered(const set_item_t *s, uint8_t k);
+
+// A list row with exactly two values offered here (the build and the board decide which: pick_offered): OK switches it
+// to the other one in place, as on/off does. Its index in the row's tables, s->n for a row with more or fewer
+static uint8_t set_other_value(const set_item_t *s)
+{
+	uint8_t two[2], n = 0;
+	for (uint8_t k = 0; k < s->n; k++) {
+		if (pick_offered(s, k)) {
+			if (n == 2)
+				return s->n;
+			two[n++] = k;
+		}
+	}
+	if (n != 2)
+		return s->n;
+	return set_get(s) == s->values[two[0]] ? two[1] : two[0];
+}
+
+#if UI_THEME_SELECT
+// Another theme has other appearance rows above row s (set_hidden: only the theme changes which rows show), so the
+// position it had may now be another setting's: back on it, found by what it is in one pass
+static void set_refocus(const set_item_t *s, const ui_theme_t *before)
+{
+	uint8_t g = (uint8_t)ui_frame()->arg;
+	uint16_t r = 0;
+	for (uint8_t n = 0; ui_theme_cur() != before && g < GROUPS && n < groups[g].count; n++) {
+		const set_item_t *row = &groups[g].items[n];
+		if (row == s) {
+			ui_frame()->focus = r;
+			break;
+		}
+		if (!set_hidden(row))
+			r++;
+	}
+}
+#endif
 
 static void group_item(uint16_t i, ui_item_t *it)
 {
@@ -8188,10 +8214,22 @@ static void group_select(uint16_t i, bool hold)
 	case ST_TOGGLE:
 		set_store(s, !v);
 		break;
-	case ST_LIST:
+	case ST_LIST: {
+		uint8_t k = set_other_value(s);
+		if (k < s->n) {
+#if UI_THEME_SELECT
+			const ui_theme_t *theme = ui_theme_cur();
+			if (set_store(s, s->values[k]))
+				set_refocus(s, theme);
+#else
+			set_store(s, s->values[k]);
+#endif
+			break;
+		}
 		// Its values to pick from, the one in use checked (the row's index in its table, so the pick list finds it)
 		ui_push(SCR_SET_PICK, (uint16_t)(ui_frame()->arg << 8 | (uint16_t)(s - groups[ui_frame()->arg].items)));
 		return;
+	}
 	case ST_NUMBER:
 		if (set_editing) {
 			set_editing = false;
@@ -8388,6 +8426,8 @@ static const char *group_hint(bool *ok_acts)
 	UI_HINT_OK_ACTS(ok_acts, true);	// change, save: more than the list's usual open and choose
 	switch (s->type) {
 	case ST_LIST:
+		if (set_other_value(s) < s->n)
+			return TR(HINT_OK_CHANGE_BACK, "OK change  Back");	// two values: OK switches them
 		UI_HINT_OK_ACTS(ok_acts, false);
 		return TR(HINT_OK_CHOOSE_BACK, "OK choose  Back");
 	case ST_NUMBER:
@@ -8492,19 +8532,7 @@ static void pick_select(uint16_t i, bool hold)
 	if (s != NULL && k < s->n && set_store(s, s->values[k])) {
 		ui_pop();
 #if UI_THEME_SELECT
-		// Another theme has other appearance rows above the row picked from (set_hidden: only the theme changes which
-		// rows show), so the position it had may now be another setting's: back on it, found by what it is in one pass
-		uint8_t g = (uint8_t)ui_frame()->arg;
-		uint16_t r = 0;
-		for (uint8_t n = 0; ui_theme_cur() != theme && g < GROUPS && n < groups[g].count; n++) {
-			const set_item_t *row = &groups[g].items[n];
-			if (row == s) {
-				ui_frame()->focus = r;
-				break;
-			}
-			if (!set_hidden(row))
-				r++;
-		}
+		set_refocus(s, theme);	// the row picked from, where another theme moved it
 #endif
 	}
 }
@@ -8651,8 +8679,8 @@ const char *ui_set_item_name(uint8_t g, uint8_t i, bool english, const char **sy
 }
 void ui_open_setting(uint8_t g, uint8_t i) { (void)g; (void)i; }
 
-// Without the Settings menu, Menu's Settings entry says where the settings are set and lists Programming's pages,
-// which open as they do from Programming (prog_open)
+// Without the Settings menu, Menu's Settings entry says where the settings are set, and Programming (Menu 9, SCR_GROUP)
+// lists the pages that aren't settings, which open as they do from its rows (prog_open)
 static bool prog_shown(uint8_t pa)
 {
 	return (pa != PA_CHANNELS || CONFIG_CHANNEL_LIST) && (pa != PA_ZONES || CONFIG_ZONE_EDIT) &&
@@ -8668,7 +8696,7 @@ static uint8_t prog_row(uint16_t row)
 	return PA_COUNT;
 }
 
-static uint16_t settings_count(void)
+static uint16_t prog_count(void)
 {
 	uint16_t n = 0;
 	for (uint8_t pa = 0; pa < PA_COUNT; pa++)
@@ -8676,7 +8704,7 @@ static uint16_t settings_count(void)
 	return n;
 }
 
-static void settings_item(uint16_t i, ui_item_t *it)
+static void prog_item(uint16_t i, ui_item_t *it)
 {
 	static const tr_id_t names[PA_COUNT] = { TRN(TITLE_CHANNELS, "Channels"), TRN(TITLE_ZONES, "Zones"),
 		TRX(WORD_VFO, "VFO"), TRN(TITLE_DIAGNOSTICS, "Diagnostics") };
@@ -8685,20 +8713,25 @@ static void settings_item(uint16_t i, ui_item_t *it)
 		str_copy(it->label, sizeof it->label, tr(names[pa]));
 }
 
-static void settings_select(uint16_t i, bool hold)
+static void prog_select(uint16_t i, bool hold)
 {
 	(void)hold;
 	prog_open(prog_row(i));
 }
 
-static const char *settings_body(void) { return TR(SET_EMPTY_USE_QDMR, "Set them with qdmr"); }
+static const ui_scr_def_t group_screen = {
+	.name = "programming", .flags = SF_LIST, .prefix = TRN(SET_ROW_PROGRAMMING, "Programming"),
+	.hint = TRN(HINT_OK_OPEN_BACK, "OK open  Back"),
+	.count = prog_count, .item = prog_item, .select = prog_select,
+};
+
+static uint16_t settings_count(void) { return 0; }
 
 static const ui_scr_def_t settings_screen = {
 	.name = "settings", .flags = SF_LIST, .prefix = TRN(TITLE_SETTINGS, "Settings"),
-	.hint = TRN(HINT_OK_OPEN_BACK, "OK open  Back"),
-	.count = settings_count, .item = settings_item, .select = settings_select, .body = settings_body,
+	.hint = TRN(HINT_BACK, "Back"), .empty = TRN(SET_EMPTY_USE_QDMR, "Set them with qdmr"),
+	.count = settings_count,
 };
-#define group_screen	settings_screen
 #define confirm_screen	settings_screen
 #endif
 

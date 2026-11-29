@@ -43,12 +43,13 @@ static int fails;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); \
 	printf("\n"); fails++; } } while (0)
 
-// The icons only one feature draws: Settings > groups (ui_menus.c) and the roaming mark (panels.c)
+// The icons only one feature draws: Settings > groups and Find (ui_menus.c) and the roaming mark (panels.c)
 static bool settings_only(int id)
 {
 	switch (id) {
 	case UI_MENU_ICON_AUDIO: case UI_MENU_ICON_DISPLAY: case UI_MENU_ICON_CALL: case UI_MENU_ICON_KEYS:
-	case UI_MENU_ICON_RADIO: case UI_MENU_ICON_TONES: case UI_MENU_ICON_ADVANCED: case UI_MENU_ICON_RECEIVE:
+	case UI_MENU_ICON_RADIO: case UI_MENU_ICON_TONES: case UI_MENU_ICON_POWER: case UI_MENU_ICON_FIND:
+	case UI_MENU_ICON_RECEIVE:
 		return true;
 	default:
 		return false;

@@ -1492,10 +1492,15 @@ msgctxt "TITLE_ZONES"
 msgid "Zones"
 msgstr "Zones"
 
-#: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "WORD_SCAN"
-msgid "Scan"
-msgstr "Balayage"
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_ROAMING"
+msgid "Roaming"
+msgstr "Roaming"
+
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_SCAN_ROAM"
+msgid "Scan & Roam"
+msgstr "Balayage et roaming"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "TITLE_LOCATION"
@@ -1513,9 +1518,9 @@ msgid "Settings"
 msgstr "Paramètres"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_ROAMING"
-msgid "Roaming"
-msgstr "Roaming"
+msgctxt "SET_ROW_PROGRAMMING"
+msgid "Programming"
+msgstr "Programmation"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "SET_ROW_DATA_SERVICES"
@@ -1713,19 +1718,9 @@ msgid "Up Down page  Back"
 msgstr "Haut/Bas page  Retour"
 
 #: core/ui/ui_menus.c
-msgctxt "HUB_ROW_LAST_CALLER"
-msgid "Last caller"
-msgstr "Dernier appelant"
-
-#: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " nouveaux"
-
-#: core/ui/ui_menus.c
-msgctxt "HUB_VALUE_OFF"
-msgid "Off"
-msgstr "Arrêt"
 
 #: core/ui/ui_menus.c
 msgctxt "TITLE_MENU"
@@ -1733,9 +1728,9 @@ msgid "Menu"
 msgstr "Menu"
 
 #: core/ui/ui_menus.c
-msgctxt "HINT_1_8_OPEN_BACK"
-msgid "1-8 open  Back"
-msgstr "1-8 ouvrir  Retour"
+msgctxt "HINT_1_9_OPEN_BACK"
+msgid "1-9 open  Back"
+msgstr "1-9 ouvrir  Retour"
 
 #: core/ui/ui_menus.c
 msgctxt "ACT_ROW_USE"
@@ -2481,6 +2476,11 @@ msgstr "Alias interloc. TS2"
 msgctxt "CHAN_LABEL_TX_TIMEOUT"
 msgid "TX time-out"
 msgstr "Délai max TX (TOT)"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "WORD_SCAN"
+msgid "Scan"
+msgstr "Balayage"
 
 #: core/ui/ui_menus.c
 msgctxt "LABEL_BATTERY_SAVER"
@@ -4067,16 +4067,6 @@ msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "Ligne d'aide"
 
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_AUTO_POWER_OFF"
-msgid "Auto power off"
-msgstr "Extinction auto"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_LOW_BATTERY_WARNING"
-msgid "Low battery warning"
-msgstr "Alerte batt. faible"
-
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4402,6 +4392,16 @@ msgctxt "SET_LABEL_UP_DOWN_ON_HOME"
 msgid "Up/Down on Home"
 msgstr "Haut/Bas en Accueil"
 
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_AUTO_POWER_OFF"
+msgid "Auto power off"
+msgstr "Extinction auto"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LOW_BATTERY_WARNING"
+msgid "Low battery warning"
+msgstr "Alerte batt. faible"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_DIAGNOSTICS"
 msgid "Diagnostics"
@@ -4463,14 +4463,19 @@ msgid "Buttons"
 msgstr "Boutons"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_PROGRAMMING"
-msgid "Programming"
-msgstr "Programmation"
+msgctxt "SET_ROW_POWER"
+msgid "Power"
+msgstr "Alimentation"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_RADIO_INFO"
 msgid "Radio info"
 msgstr "Informations radio"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_FIND"
+msgid "Find"
+msgstr "Rechercher"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_HINT_OPEN_FIND_BACK"
@@ -4617,15 +4622,15 @@ msgctxt "SET_TOAST_SAVED_AS_YOU_CHANGE"
 msgid "Settings are saved as you change them"
 msgstr "Les paramètres s'enregistrent à chaque modification"
 
-#: core/ui/ui_menus.c
-msgctxt "HINT_OK_SAVE_BACK_CANCEL"
-msgid "OK save  Back cancel"
-msgstr "OK valider  Retour annuler"
-
 #: core/ui/ui_menus.c core/ui/ui_position.c
 msgctxt "HINT_OK_CHANGE_BACK"
 msgid "OK change  Back"
 msgstr "OK modifier  Retour"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_OK_SAVE_BACK_CANCEL"
+msgid "OK save  Back cancel"
+msgstr "OK valider  Retour annuler"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_OK_SAVE_BACK"
@@ -4993,9 +4998,9 @@ msgid "Turn the radio off and on"
 msgstr "Éteindre et rallumer"
 
 #: core/ui/ui_screens.c
-msgctxt "HW_FIX_SETTINGS_PATH"
-msgid "Settings>Programming>Hardware"
-msgstr "Paramètres>Programmation>Matériel"
+msgctxt "HW_FIX_MENU_PATH"
+msgid "Menu>Programming>Hardware"
+msgstr "Menu>Programmation>Matériel"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_RX_ONLY"

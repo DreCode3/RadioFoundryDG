@@ -132,7 +132,8 @@ static const flow_t flows[] = {
 	// in panels); 9 is left empty for now, and each entry keeps its digit. It is titled Menu, and its entries show their values (unread messages, the zone, a scan)
 	{ "Menu is titled Menu and shows the zone", "", "ok", "screen=hub shows=Menu shows=Local_repeaters", 1, false },
 	{ "Menu shows unread messages", "msg:9991234,Hello wait:9000", "ok", "shows=1_new", 1, false },
-	{ "Menu shows a scan", "ok 5 1", "ok", "shows=Scanning", 1, false },
+	// Scan & Roam shows no scan: the status strip shows it
+	{ "Menu shows no scan", "ok 5 1", "ok", "shows=Scan_&_Roam hides=Scanning", 1, false },
 	{ "Menu 3 opens the call log", "", "ok 3", "screen=recent shows=Call_log", 2, false },
 	{ "Menu 5 opens Scan", "", "ok 5", "screen=scan-menu shows=Scan shows=Roaming", 2, false },
 	{ "Menu 6 opens Location", "", "ok 6", "screen=location shows=GPS_status shows=APRS shows=Location_settings", 2,
@@ -140,7 +141,10 @@ static const flow_t flows[] = {
 	{ "Menu 7 opens Connections", "", "ok 7", "screen=connections shows=Hotspot shows=USB_network shows=SFR", 2,
 	  false },
 	{ "Menu 8 opens Settings", "", "ok 8", "screen=settings focus=Display", 2, false },
-	{ "Menu 9 is empty", "", "ok 9", "screen=hub toast=No_item", 2, false },
+	{ "Menu 9 opens Programming", "", "ok 9", "screen=group shows=Programming focus=Channels", 2, false },
+	// Last caller is gone from Menu: the call log's first row is the last call, OK talks to it, and on a radio
+	// without a CONTEXT key long OK opens its actions (information-architecture.md 7.5)
+	{ "Menu has no Last caller", "", "ok", "screen=hub hides=Last_caller focus=Contacts", 1, false },
 	{ "Location: its settings are its last entry", "", "ok 6 4", "screen=group shows=Location_settings shows=GPS", 3,
 	  false },
 	{ "Connections: SFR's status and settings", "", "ok 7 3", "screen=group shows=SFR_status", 3, false },
@@ -150,22 +154,32 @@ static const flow_t flows[] = {
 	  "screen=messages focus=Zone_offers shows=Club_net", 4, false },
 	// Settings: groups 1-9, Radio info after them (no digit), 0 is Find
 	{ "Settings: 0 is Find", "ok 8", "0", "screen=find query=", 1, false },
-	{ "Settings: Radio info by Up", "ok 8", "up", "screen=settings focus=Radio_info", 1, false },
-	{ "Settings: Radio info has no digit", "ok 8", "up", "focus=Radio_info nodigit=Radio_info", 1, false },
+	{ "Settings: Find is its last row", "ok 8", "up", "screen=settings focus=Find", 1, false },
+	{ "Settings: Find's row opens Find", "ok 8 up", "ok", "screen=find query=", 1, false },
+	{ "Settings: 9 is Power", "ok 8", "9", "screen=group shows=Power focus=Battery_saver shows=Auto_power_off "
+	  "shows=Low_battery_warning", 1, false },
+	{ "Settings: Display has no battery rows", "ok 8 1", "", "hides=Battery_saver hides=Auto_power_off "
+	  "hides=Low_battery_warning", 0, false },
+	{ "Settings: Programming is not a group of Settings", "ok 8", "", "hides=Programming", 0, false },
+	{ "Settings: Radio info by Up", "ok 8", "up up", "screen=settings focus=Radio_info", 2, false },
+	{ "Settings: Radio info has no digit", "ok 8", "up up", "focus=Radio_info nodigit=Radio_info", 2, false },
 	// Its values, read only: OK does nothing on a value without a page, so the hint offers only Back there
-	{ "Settings: Radio info is read only", "ok 8 up", "ok", "screen=group shows=Radio_info shows=Battery "
+	{ "Settings: Radio info is read only", "ok 8 up up", "ok", "screen=group shows=Radio_info shows=Battery "
 	  "shows=84% shows=Radio_name shows=Q0TEST shows=About shows=GPS hides=OK_open hides=OK_change", 1, false },
 	// The battery's percentage, an empty one's 0% included (a reading, not a missing value)
-	{ "Settings: Radio info shows an empty battery's 0%", "battery:0 ok 8 up", "ok", "shows=Battery shows=0%", 1,
+	{ "Settings: Radio info shows an empty battery's 0%", "battery:0 ok 8 up up", "ok", "shows=Battery shows=0%", 1,
 	  false },
-	{ "Settings: Radio info shows the battery's percentage", "battery:1 ok 8 up", "ok", "shows=1%", 1, false },
-	{ "Settings: Radio info's About opens a page", "ok 8 up ok", "row:About", "focus=About shows=OK_open", 3, false },
-	{ "Settings: Radio info's About", "ok 8 up ok", "row:About ok", "screen=about", 4, false },
-	{ "Settings: Factory reset is Programming's last row", "ok 8 9", "up", "focus=Factory_reset", 1, false },
-	{ "Settings: Programming has Channels", "ok 8 9", "ok", "screen=channels", 1, false },
+	{ "Settings: Radio info shows the battery's percentage", "battery:1 ok 8 up up", "ok", "shows=1%", 1, false },
+	{ "Settings: Radio info's About opens a page", "ok 8 up up ok", "row:About", "focus=About shows=OK_open", 3, false },
+	{ "Settings: Radio info's About", "ok 8 up up ok", "row:About ok", "screen=about", 4, false },
+	{ "Programming: Factory reset is its last row", "ok 9", "up", "focus=Factory_reset", 1, false },
+	{ "Programming: it has Channels", "ok 9", "ok", "screen=channels", 1, false },
 	// The hint says what OK does on the focused row: opens a page, a pick list, or changes the value
-	{ "Settings: OK opens Programming's pages", "ok 8 9", "", "focus=Channels shows=OK_open hides=OK_change", 0,
+	{ "Programming: OK opens its pages", "ok 9", "", "focus=Channels shows=OK_open hides=OK_change", 0,
 	  false },
+	{ "Programming: Back goes to Menu", "ok 9", "back", "screen=hub focus=Programming", 1, false },
+	{ "Find: Programming by name", "", "7 7 6 4 ok", "screen=group shows=Programming focus=Channels", 5, false },
+	{ "Find: a Programming row opens under Menu", "3 4 2 4 ok", "back", "screen=hub focus=Programming", 1, false },
 	{ "Settings: OK chooses on a pick row", "ok 8 4 row:TX_timeout", "", "shows=OK_choose", 0, false },
 	{ "Settings: OK changes an on/off row", "ok 8 4 row:Show_talker_alias", "", "shows=OK_change", 0, false },
 	{ "Settings: Alert tones is a page of Tones & alerts", "ok 8 2 row:Alert_tones", "ok",
@@ -219,6 +233,26 @@ static const flow_t flows[] = {
 	  2, false },
 	{ "Pick list: Back leaves it", "ok 8 4 row:TX_timeout ok", "down back", "screen=group radio_tot=180", 2, false },
 	{ "On/off row: OK flips it", "ok 8 4 row:Show_talker_alias", "ok", "screen=group shows=Off", 1, false },
+	// A row with exactly two values switches to the other one on OK, in place, as on/off does, and its hint says so.
+	// Language always opens its list. A row whose build has more values opens its pick list (SFR receive with dual-path
+	// receive)
+	{ "Two values: OK change", "bcast ok 8 5 row:FM_broadcast_step", "", "shows=OK_change hides=OK_choose", 0, false },
+	{ "Two values: FM broadcast step switches on OK", "bcast ok 8 5 row:FM_broadcast_step", "ok",
+	  "screen=group focus=FM_broadcast_step shows=100_kHz setwrites=1", 1, false },
+	{ "Two values: FM broadcast step switches back", "bcast ok 8 5 row:FM_broadcast_step ok", "ok",
+	  "screen=group focus=FM_broadcast_step shows=200_kHz setwrites=2", 1, false },
+#if CONFIG_DMR_CONTROL_STATION
+	{ "Two values: USB address switches on OK", "ok 7 5 row:USB_address", "ok",
+	  "screen=group focus=USB_address shows=192.168.10.x setwrites=1", 1, false },
+#endif
+#if CONFIG_SFR_DUALPATH_RX
+	{ "Three values: SFR receive opens its list", "ok 7 3 row:SFR_receive", "ok",
+	  "screen=pick shows=Dual-path_RX checked=Repeater", 1, false },
+#elif CONFIG_SFR
+	{ "Two values: SFR receive switches on OK", "ok 7 3 row:SFR_receive", "ok",
+	  "screen=group focus=SFR_receive shows=First_copy hides=Dual-path setwrites=1", 1, false },
+#endif
+	{ "Language: OK opens its list", "ok 8 1 row:Language", "ok", "screen=language", 1, false },
 	// The value editor: the value between markers in the accent, the row framed in it (a monochrome display: the
 	// markers only); OK saves it, Back cancels
 	{ "Number row: the value editor", "ok 8 4", "ok up", "screen=group editor=11_s framed=11_s shows=OK_save", 2,
@@ -290,103 +324,103 @@ static const flow_t flows[] = {
 #if CONFIG_CHANNEL_EDIT && CONFIG_DMR_AES
 	// The AES key row (dmr-voice.md 5.1): shown on a DMR channel once the codeplug holds AES keys; OK steps through
 	// them (system / key ID) and None, Save keeps the choice
-	{ "AES key row: hidden without keys", "", "ok 8 9 ok ok", "screen=channel hides=AES_key", 5, false },
-	{ "AES key row: none set", "aeskeys", "ok 8 9 ok ok down down down down down down down",
-	  "screen=channel focus=AES_key shows=None", 12, false },
-	{ "AES key row: steps the keys", "aeskeys ok 8 9 ok ok down down down down down down down", "ok",
+	{ "AES key row: hidden without keys", "", "ok 9 ok ok", "screen=channel hides=AES_key", 4, false },
+	{ "AES key row: none set", "aeskeys", "ok 9 ok ok down down down down down down down",
+	  "screen=channel focus=AES_key shows=None", 11, false },
+	{ "AES key row: steps the keys", "aeskeys ok 9 ok ok down down down down down down down", "ok",
 	  "focus=AES_key shows=3/0", 1, false },
-	{ "AES key row: the next key", "aeskeys ok 8 9 ok ok down down down down down down down", "ok ok",
+	{ "AES key row: the next key", "aeskeys ok 9 ok ok down down down down down down down", "ok ok",
 	  "focus=AES_key shows=3/7", 2, false },
-	{ "AES key row: back to none", "aeskeys ok 8 9 ok ok down down down down down down down", "ok ok ok",
+	{ "AES key row: back to none", "aeskeys ok 9 ok ok down down down down down down down", "ok ok ok",
 	  "focus=AES_key shows=None", 3, false },
-	{ "AES key row: saved with the channel", "aeskeys ok 8 9 ok ok down down down down down down down ok", "long:ok",
+	{ "AES key row: saved with the channel", "aeskeys ok 9 ok ok down down down down down down down ok", "long:ok",
 	  "writes=1 toast=Saved_channel_3 focus=AES_key shows=3/0", 1, true },
 #endif
 #if CONFIG_CHANNEL_EDIT
 	// A channel saved from P25 (New from current): P25 and its NAC, no FM or DMR-only rows, talkaround automatic
-	{ "P25 new from current: its rows", "dlmode:p25", "ok 8 9 ok up up up ok down down down",
-	  "screen=channel shows=P25 focus=NAC shows=293", 11, false },
-	{ "P25 new from current: talkaround", "dlmode:p25 ok 8 9 ok up up up ok",
+	{ "P25 new from current: its rows", "dlmode:p25", "ok 9 ok up up up ok down down down",
+	  "screen=channel shows=P25 focus=NAC shows=293", 10, false },
+	{ "P25 new from current: talkaround", "dlmode:p25 ok 9 ok up up up ok",
 	  "down down down down down down down down down down",
 	  "focus=Talkaround shows=Auto hides=Bandwidth hides=Color_code hides=Timeslot", 10, false },
 	// The NAC typed in hex: digits, and Up steps the last one past 9
-	{ "P25 NAC: typed, A by Up", "dlmode:p25 ok 8 9 ok up up up ok down down down", "ok 1 9 up 5",
+	{ "P25 NAC: typed, A by Up", "dlmode:p25 ok 9 ok up up up ok down down down", "ok 1 9 up 5",
 	  "focus=NAC shows=1A5", 5, false },
-	{ "P25 NAC: set", "dlmode:p25 ok 8 9 ok up up up ok down down down", "ok 1 9 up 5 ok", "focus=NAC shows=1A5", 6,
+	{ "P25 NAC: set", "dlmode:p25 ok 9 ok up up up ok down down down", "ok 1 9 up 5 ok", "focus=NAC shows=1A5", 6,
 	  false },
-	{ "P25 NAC: saved with the channel", "dlmode:p25 ok 8 9 ok up up up ok down down down ok 1 9 up 5 ok", "long:ok",
+	{ "P25 NAC: saved with the channel", "dlmode:p25 ok 9 ok up up up ok down down down ok 1 9 up 5 ok", "long:ok",
 	  "writes=1 toast=Saved_as_channel_41", 1, true },
-	{ "P25 new from current, saved", "dlmode:p25", "ok 8 9 ok up up up ok long:ok", "writes=1 toast=Saved_as_channel_41",
-	  9, true },
+	{ "P25 new from current, saved", "dlmode:p25", "ok 9 ok up up up ok long:ok", "writes=1 toast=Saved_as_channel_41",
+	  8, true },
 	// Mode on a P25 channel makes it a plain FM one
-	{ "P25 channel's mode to FM", "dlmode:p25 ok 8 9 ok up up up ok down down", "ok", "shows=FM hides=NAC", 1,
+	{ "P25 channel's mode to FM", "dlmode:p25 ok 9 ok up up up ok down down", "ok", "shows=FM hides=NAC", 1,
 	  false },
 	// A slip on Mode is taken back by stepping on: FM, DMR, then P25 again with its NAC
-	{ "P25 channel's mode: back to P25", "dlmode:p25 ok 8 9 ok up up up ok down down", "ok ok ok",
+	{ "P25 channel's mode: back to P25", "dlmode:p25 ok 9 ok up up up ok down down", "ok ok ok",
 	  "focus=Mode shows=P25 shows=NAC shows=293", 3, false },
 	// A stored P25 channel: the same steps leave nothing to save
-	{ "stored P25 channel: Mode steps back to P25", "chkind:3,p25 ok 8 9 ok ok down down", "ok ok ok long:ok",
+	{ "stored P25 channel: Mode steps back to P25", "chkind:3,p25 ok 9 ok ok down down", "ok ok ok long:ok",
 	  "focus=Mode shows=P25 shows=NAC toast=No_changes_to_save", 4, false },
-	{ "stored P25 channel made DMR: a change", "chkind:3,p25 ok 8 9 ok ok down down ok ok", "back",
+	{ "stored P25 channel made DMR: a change", "chkind:3,p25 ok 9 ok ok down down ok ok", "back",
 	  "screen=discard shows=Discard_the_changes", 1, false },
 	// Saving it as FM takes its P25 settings away: asked first, keep editing the default
-	{ "stored P25 channel as FM: Save asks", "chkind:3,p25 ok 8 9 ok ok down down ok", "long:ok",
+	{ "stored P25 channel as FM: Save asks", "chkind:3,p25 ok 9 ok ok down down ok", "long:ok",
 	  "screen=discard shows=Save_as_FM? shows=P25_settings_will_be shows=removed shows=Yes,_save focus=No,_keep_editing writes=0", 1, false },
-	{ "stored P25 channel as FM: keep editing", "chkind:3,p25 ok 8 9 ok ok down down ok long:ok", "ok",
+	{ "stored P25 channel as FM: keep editing", "chkind:3,p25 ok 9 ok ok down down ok long:ok", "ok",
 	  "screen=channel focus=Mode shows=FM", 1, false },
-	{ "stored P25 channel as FM: Back keeps editing", "chkind:3,p25 ok 8 9 ok ok down down ok long:ok", "back",
+	{ "stored P25 channel as FM: Back keeps editing", "chkind:3,p25 ok 9 ok ok down down ok long:ok", "back",
 	  "screen=channel focus=Mode shows=FM", 1, false },
-	{ "stored P25 channel as FM: yes saves", "chkind:3,p25 ok 8 9 ok ok down down ok long:ok", "down ok",
+	{ "stored P25 channel as FM: yes saves", "chkind:3,p25 ok 9 ok ok down down ok long:ok", "down ok",
 	  "screen=channel writes=1 toast=Saved_channel_3 shows=FM hides=NAC", 2, true },
 	// Save as new channel takes nothing from the stored one: not asked
-	{ "stored P25 channel as FM: a new channel isn't asked", "chkind:3,p25 ok 8 9 ok ok down down ok", "up up up ok",
+	{ "stored P25 channel as FM: a new channel isn't asked", "chkind:3,p25 ok 9 ok ok down down ok", "up up up ok",
 	  "screen=channel writes=1 toast=Saved_as_channel_41", 4, true },
 #if CONFIG_NXDN
 	// The same from NXDN: its RAN and rate, no color code or timeslot; an ID past NXDN's range is refused
-	{ "NXDN new from current: RAN", "dlmode:nxdn", "ok 8 9 ok up up up ok down down down",
-	  "screen=channel shows=NXDN focus=RAN hides=Color_code hides=Timeslot", 11, false },
-	{ "NXDN RAN: typed", "dlmode:nxdn ok 8 9 ok up up up ok down down down", "ok 1 7 ok", "focus=RAN shows=17", 4, false },
-	{ "NXDN rate: 4800", "dlmode:nxdn ok 8 9 ok up up up ok down down down down", "ok", "focus=Rate shows=4800_bit/s", 1,
+	{ "NXDN new from current: RAN", "dlmode:nxdn", "ok 9 ok up up up ok down down down",
+	  "screen=channel shows=NXDN focus=RAN hides=Color_code hides=Timeslot", 10, false },
+	{ "NXDN RAN: typed", "dlmode:nxdn ok 9 ok up up up ok down down down", "ok 1 7 ok", "focus=RAN shows=17", 4, false },
+	{ "NXDN rate: 4800", "dlmode:nxdn ok 9 ok up up up ok down down down down", "ok", "focus=Rate shows=4800_bit/s", 1,
 	  false },
-	{ "NXDN ID: past 65519 refused", "dlmode:nxdn ok 8 9 ok up up up ok down down down down down down down down down down",
+	{ "NXDN ID: past 65519 refused", "dlmode:nxdn ok 9 ok up up up ok down down down down down down down down down down",
 	  "ok 7 0 0 0 0 ok", "toast=NXDN_IDs_go_up_to_65519", 7, false },
-	{ "NXDN RAN: saved with the channel", "dlmode:nxdn ok 8 9 ok up up up ok down down down ok 1 7 ok", "long:ok",
+	{ "NXDN RAN: saved with the channel", "dlmode:nxdn ok 9 ok up up up ok down down down ok 1 7 ok", "long:ok",
 	  "writes=1 toast=Saved_as_channel_41", 1, true },
-	{ "NXDN channel's mode: back to NXDN", "dlmode:nxdn ok 8 9 ok up up up ok down down", "ok ok ok",
+	{ "NXDN channel's mode: back to NXDN", "dlmode:nxdn ok 9 ok up up up ok down down", "ok ok ok",
 	  "focus=Mode shows=NXDN shows=RAN", 3, false },
-	{ "stored NXDN channel as FM: Save asks", "chkind:3,nxdn ok 8 9 ok ok down down ok", "long:ok",
+	{ "stored NXDN channel as FM: Save asks", "chkind:3,nxdn ok 9 ok ok down down ok", "long:ok",
 	  "screen=discard shows=Save_as_FM? shows=NXDN_settings_will_be shows=removed writes=0", 1, false },
 	// Where the radio runs P25 and NXDN, Mode steps through every mode: DMR, P25 with the default NAC, NXDN with
 	// RAN 1 at 9600, FM, and DMR again with nothing to save
-	{ "E Mode: DMR to P25", "p25 nxdn ok 8 9 ok ok down down", "ok", "focus=Mode shows=P25 shows=NAC shows=293", 1,
+	{ "E Mode: DMR to P25", "p25 nxdn ok 9 ok ok down down", "ok", "focus=Mode shows=P25 shows=NAC shows=293", 1,
 	  false },
-	{ "E Mode: P25 to NXDN", "p25 nxdn ok 8 9 ok ok down down", "ok ok", "focus=Mode shows=NXDN shows=RAN shows=9600",
+	{ "E Mode: P25 to NXDN", "p25 nxdn ok 9 ok ok down down", "ok ok", "focus=Mode shows=NXDN shows=RAN shows=9600",
 	  2, false },
-	{ "E Mode: NXDN to FM", "p25 nxdn ok 8 9 ok ok down down", "ok ok ok", "focus=Mode shows=FM hides=RAN hides=NAC", 3,
+	{ "E Mode: NXDN to FM", "p25 nxdn ok 9 ok ok down down", "ok ok ok", "focus=Mode shows=FM hides=RAN hides=NAC", 3,
 	  false },
-	{ "E Mode: round to DMR, nothing to save", "p25 nxdn ok 8 9 ok ok down down", "ok ok ok ok long:ok",
+	{ "E Mode: round to DMR, nothing to save", "p25 nxdn ok 9 ok ok down down", "ok ok ok ok long:ok",
 	  "focus=Mode shows=DMR toast=No_changes_to_save writes=0", 5, false },
-	{ "E Mode: no NXDN where the radio doesn't run it", "p25 ok 8 9 ok ok down down", "ok ok", "focus=Mode shows=FM", 2,
+	{ "E Mode: no NXDN where the radio doesn't run it", "p25 ok 9 ok ok down down", "ok ok", "focus=Mode shows=FM", 2,
 	  false },
 	// A channel made P25 or NXDN on the radio is saved as one, its NAC or RAN with it
-	{ "E Mode: DMR channel saved as P25", "p25 nxdn ok 8 9 ok ok down down ok", "long:ok",
+	{ "E Mode: DMR channel saved as P25", "p25 nxdn ok 9 ok ok down down ok", "long:ok",
 	  "screen=channel writes=1 toast=Saved_channel_3 shows=P25 shows=293", 1, true },
-	{ "E Mode: DMR channel saved as NXDN", "p25 nxdn ok 8 9 ok ok down down ok ok", "long:ok",
+	{ "E Mode: DMR channel saved as NXDN", "p25 nxdn ok 9 ok ok down down ok ok", "long:ok",
 	  "screen=channel writes=1 toast=Saved_channel_3 shows=NXDN shows=RAN", 1, true },
 	// Opened again it is a stored channel of the kind, the block read back
-	{ "E Mode: the saved P25 channel opens as P25", "p25 nxdn ok 8 9 ok ok down down ok long:ok back back back",
-	  "ok 8 9 ok ok", "screen=channel shows=P25 shows=NAC shows=293 hides=Color_code", 5, false },
-	{ "E Mode: the saved NXDN channel opens as NXDN", "p25 nxdn ok 8 9 ok ok down down ok ok long:ok back back back",
-	  "ok 8 9 ok ok", "screen=channel shows=NXDN shows=RAN hides=Color_code", 5, false },
+	{ "E Mode: the saved P25 channel opens as P25", "p25 nxdn ok 9 ok ok down down ok long:ok back back back",
+	  "ok 9 ok ok", "screen=channel shows=P25 shows=NAC shows=293 hides=Color_code", 4, false },
+	{ "E Mode: the saved NXDN channel opens as NXDN", "p25 nxdn ok 9 ok ok down down ok ok long:ok back back back",
+	  "ok 9 ok ok", "screen=channel shows=NXDN shows=RAN hides=Color_code", 4, false },
 	// An own ID typed in P25 past NXDN's range is kept when the Mode row makes the channel NXDN: Save refuses it
 	{ "E Mode: NXDN with an ID past 65519 not saved",
-	  "p25 nxdn ok 8 9 ok ok down down ok down down down down down down down ok 7 0 0 0 0 ok up up up up up up up ok",
+	  "p25 nxdn ok 9 ok ok down down ok down down down down down down down ok 7 0 0 0 0 ok up up up up up up up ok",
 	  "long:ok", "screen=channel focus=Mode shows=NXDN toast=NXDN_IDs_go_up_to_65519 writes=0", 1, false },
 	// A channel made P25 whose RX goes to the air band: AM there, no P25
-	{ "E Mode: a P25 channel's air band RX makes it AM", "am p25 nxdn ok 8 9 ok ok down down ok down down",
+	{ "E Mode: a P25 channel's air band RX makes it AM", "am p25 nxdn ok 9 ok ok down down ok down down",
 	  "ok 1 2 1 5 0 0 ok", "shows=121.500 shows=AM hides=NAC hides=P25", 8, false },
 	// A stored P25 channel made NXDN loses its P25 tag: asked first
-	{ "stored P25 channel as NXDN: Save asks", "p25 nxdn chkind:3,p25 ok 8 9 ok ok down down ok", "long:ok",
+	{ "stored P25 channel as NXDN: Save asks", "p25 nxdn chkind:3,p25 ok 9 ok ok down down ok", "long:ok",
 	  "screen=discard shows=Unsaved_changes shows=P25_settings_will_be writes=0", 1, false },
 #endif
 #endif
@@ -419,8 +453,8 @@ static const flow_t flows[] = {
 #if CONFIG_LANG_ES
 	{ "6 preset sends in selected language", "ok 8 1 row:Language ok down ok long:back", "5 6 3 ctx 3 down ok",
 	  "sent=1 text=En_camino", 7, false },
-	{ "21 text entry in the selected language", "ok 8 1 row:Language ok down ok long:back", "ok 8 9 ok ok ok",
-	  "screen=text shows=Nombre", 6, false },
+	{ "21 text entry in the selected language", "ok 8 1 row:Language ok down ok long:back", "ok 9 ok ok ok",
+	  "screen=text shows=Nombre", 5, false },
 #endif
 	{ "7 read message, banner up", "msg:9991234,Meet_at_the_north_lot", "ctx", "screen=message", 1, false },
 	{ "7 read message later", "msg:9991234,Meet_at_the_north_lot wait:9000", "ok 2 ok", "screen=message", 3, false },
@@ -539,36 +573,36 @@ static const flow_t flows[] = {
 	  "dual=1 shows=NXDN_call hides=FM_signal hides=DMR_call", 0, false },
 #endif
 	// Settings > Programming > Hardware: OK steps a choice without storing ("*"), holding OK stores it
-	{ "S hardware options open", "hwopt", "ok 8 9 row:Hardware ok", "screen=hwopt shows=Not_set", 10 + PROG_BELOW_DIAG_N,
+	{ "S hardware options open", "hwopt", "ok 9 row:Hardware ok", "screen=hwopt shows=Not_set", 9 + PROG_BELOW_DIAG_N,
 	  false },
-	{ "S hardware option stepped, not stored", "hwopt ok 8 9 row:Hardware ok", "ok ok", "shows=V2*", 2, false },
-	{ "S hardware option stored on hold", "hwopt ok 8 9 row:Hardware ok", "ok long:ok", "toast=Stored:_restart hides=V1*", 2, false },
-	{ "S stepping another row drops the first", "hwopt ok 8 9 row:Hardware ok ok", "down ok", "shows=Not_set shows=On*", 2, false },
+	{ "S hardware option stepped, not stored", "hwopt ok 9 row:Hardware ok", "ok ok", "shows=V2*", 2, false },
+	{ "S hardware option stored on hold", "hwopt ok 9 row:Hardware ok", "ok long:ok", "toast=Stored:_restart hides=V1*", 2, false },
+	{ "S stepping another row drops the first", "hwopt ok 9 row:Hardware ok ok", "down ok", "shows=Not_set shows=On*", 2, false },
 	// An option the radio still needs (board_hwopt_pending): the home screen says what and where, until it is stored
 	{ "S unset hardware option on the home screen", "hwopt", "wait:1000", "screen=home shows=Set:_Board_revision", 0, false },
-	{ "S stored hardware option leaves the home screen", "hwopt ok 8 9 row:Hardware ok ok long:ok", "long:back",
+	{ "S stored hardware option leaves the home screen", "hwopt ok 9 row:Hardware ok ok long:ok", "long:back",
 	  "screen=home hides=Set:_Board_revision", 1, false },
-	{ "S freq trim opens its page", "trim", "ok 8 9 row:Frequency_trim ok", "screen=freq-trim shows=440_MHz shows=144_MHz", 13, false },
-	{ "S freq trim: Down steps 0.1 ppm at once", "trim ok 8 9 row:Frequency_trim ok", "down down",
+	{ "S freq trim opens its page", "trim", "ok 9 row:Frequency_trim ok", "screen=freq-trim shows=440_MHz shows=144_MHz", 12, false },
+	{ "S freq trim: Down steps 0.1 ppm at once", "trim ok 9 row:Frequency_trim ok", "down down",
 	  "set77=-200 shows=-0.2 shows=-88_Hz", 2, false },
-	{ "S freq trim: # 4 5 OK types -4.5 ppm", "trim ok 8 9 row:Frequency_trim ok", "ctx 4 5 ok",
+	{ "S freq trim: # 4 5 OK types -4.5 ppm", "trim ok 9 row:Frequency_trim ok", "ctx 4 5 ok",
 	  "set77=-4500 shows=-1980_Hz screen=freq-trim", 4, false },
-	{ "S freq trim: # flips the sign", "trim ok 8 9 row:Frequency_trim ok up up", "ctx", "set77=-200", 1, false },
-	{ "S freq trim: BACK takes a digit back", "trim ok 8 9 row:Frequency_trim ok 1 2", "back ok", "set77=100", 2, false },
-	{ "S freq trim: past 10.0 ppm is refused", "trim ok 8 9 row:Frequency_trim ok 1 0", "1", "toast=Up_to_10.0", 1, false },
-	{ "S freq trim: OK leaves", "trim ok 8 9 row:Frequency_trim ok", "ok", "screen=group shows=Frequency_trim", 1, false },
-	{ "S no freq trim without the hook", "", "ok 8 up ok row:About", "hides=Freq_trim", 7, false },
+	{ "S freq trim: # flips the sign", "trim ok 9 row:Frequency_trim ok up up", "ctx", "set77=-200", 1, false },
+	{ "S freq trim: BACK takes a digit back", "trim ok 9 row:Frequency_trim ok 1 2", "back ok", "set77=100", 2, false },
+	{ "S freq trim: past 10.0 ppm is refused", "trim ok 9 row:Frequency_trim ok 1 0", "1", "toast=Up_to_10.0", 1, false },
+	{ "S freq trim: OK leaves", "trim ok 9 row:Frequency_trim ok", "ok", "screen=group shows=Frequency_trim", 1, false },
+	{ "S no freq trim without the hook", "", "ok 8 up up ok row:About", "hides=Freq_trim", 8, false },
 #if CONFIG_BACKLIGHT_TEST
 	// Settings > Programming > Backlight tests, under Diagnostics. The sim's display has the raw hooks (4096 counts,
 	// three rates, 7324 Hz standard), so the compare value page comes first
-	{ "S backlight tests", "", "ok 8 9 row:Backlight_tests ok", "screen=bltest shows=CV", 9, false },
+	{ "S backlight tests", "", "ok 9 row:Backlight_tests ok", "screen=bltest shows=CV", 8, false },
 	{ "S backlight tests by Find (duty)", "", "3 8 8 9 row:Backlight_tests ok", "screen=group focus=Backlight_tests", 6, false },
-	{ "S backlight tests: digits set the value", "ok 8 9 row:Backlight_tests ok", "2 1 3 7", "shows=CV_2137", 4, false },
-	{ "S backlight tests: # applies fewer digits", "ok 8 9 row:Backlight_tests ok", "5 0 ctx", "shows=CV_50", 3, false },
-	{ "S backlight tests: Up steps 50", "ok 8 9 row:Backlight_tests ok 2 1 3 7", "up", "shows=CV_2187", 1, false },
-	{ "S backlight tests: OK to brightness", "ok 8 9 row:Backlight_tests ok", "ok", "shows=Brightness", 1, false },
-	{ "S backlight tests: OK to the rate", "ok 8 9 row:Backlight_tests ok", "ok ok", "shows=PWM_rate", 2, false },
-	{ "S backlight tests: BACK leaves", "ok 8 9 row:Backlight_tests ok", "back", "screen=group", 1, false },
+	{ "S backlight tests: digits set the value", "ok 9 row:Backlight_tests ok", "2 1 3 7", "shows=CV_2137", 4, false },
+	{ "S backlight tests: # applies fewer digits", "ok 9 row:Backlight_tests ok", "5 0 ctx", "shows=CV_50", 3, false },
+	{ "S backlight tests: Up steps 50", "ok 9 row:Backlight_tests ok 2 1 3 7", "up", "shows=CV_2187", 1, false },
+	{ "S backlight tests: OK to brightness", "ok 9 row:Backlight_tests ok", "ok", "shows=Brightness", 1, false },
+	{ "S backlight tests: OK to the rate", "ok 9 row:Backlight_tests ok", "ok ok", "shows=PWM_rate", 2, false },
+	{ "S backlight tests: BACK leaves", "ok 9 row:Backlight_tests ok", "back", "screen=group", 1, false },
 #endif
 	// Settings > Display > Language, the last row (i18n.h; set78 = UI_SET_LANGUAGE, 'e' << 8 | 's' = 25971 Spanish,
 	// 'e' << 8 | 'n' = 25966 English picked; 0 never picked)
@@ -726,8 +760,8 @@ static const flow_t flows[] = {
 	  "dual=1 azone=1 bzone=0", 1, false },
 #if CONFIG_CHANNEL_LIST
 	// task-flows.md 12 says 3: the VFO row is first but Channels opens on the current zone (flow 2), so one Up
-	{ "C channels: every channel", "", "ok 8 9 ok", "screen=channels focus=3_", 4, false },
-	{ "C a channel's settings", "", "ok 8 9 ok ok", "screen=channel", 5, false },
+	{ "C channels: every channel", "", "ok 9 ok", "screen=channels focus=3_", 3, false },
+	{ "C a channel's settings", "", "ok 9 ok ok", "screen=channel", 4, false },
 	// The channel's last rows are Tune to this ch, Share channel to... (with zone sharing) and Save as new channel: Ups from
 	// the first row (lists wrap)
 #if CONFIG_ZONE_SHARE
@@ -737,134 +771,134 @@ static const flow_t flows[] = {
 #define CE_SHARE_UP	""
 #define CE_SHARE_PRESS	0
 #endif
-	{ "C go to it from its settings", "ok 8 9 ok down down ok", "up up" CE_SHARE_UP " ok", "screen=home pos=5",
+	{ "C go to it from its settings", "ok 9 ok down down ok", "up up" CE_SHARE_UP " ok", "screen=home pos=5",
 	  3 + CE_SHARE_PRESS, false },
 #if CONFIG_ZONE_SHARE
 	// Share channel to... sends the channel by its number, then the editor stays (zone-share.md 7)
-	{ "C share channel to... from its settings", "ok 8 9 ok down down ok", "up up ok", "shows=Share_to zs_sends=0", 3,
+	{ "C share channel to... from its settings", "ok 9 ok down down ok", "up up ok", "shows=Share_to zs_sends=0", 3,
 	  false },
-	{ "C the channel goes, back in its settings", "ok 8 9 ok down down ok up up ok", "ok",
+	{ "C the channel goes, back in its settings", "ok 9 ok down down ok up up ok", "ok",
 	  "screen=channel zs_sends=1 zs_one=1 zs_zone=65535 zs_pos=5", 1, false },
 #endif
 #endif
 #if CONFIG_CHANNEL_EDIT
 	// task-flows.md 21 and 22 (ui.md 2.1). On channel 3 (DMR) the timeslot is the ninth row, the TX contact the tenth
-	{ "21 timeslot of the channel in use, saved", "", "ok 8 9 ok ok down down down down down down down down ok long:ok", "writes=1 toast=Saved_channel_3",
-	  15, true },
-	{ "21 TX contact opens the picker", "ok 8 9 ok ok down down down down down down down down down", "ok", "screen=chpick shows=TX_contact", 1, false },
-	{ "21 a change asks before discarding", "ok 8 9 ok ok down down down down down down down down ok", "back", "screen=discard shows=Unsaved_changes", 1, false },
-	{ "21 keep editing", "ok 8 9 ok ok down down down down down down down down ok back", "ok", "screen=channel", 1, false },
-	{ "21 discard goes back to Channels", "ok 8 9 ok ok down down down down down down down down ok back", "down ok", "screen=channels", 2, false },
-	{ "21 the name opens text entry", "ok 8 9 ok ok", "ok", "screen=text", 1, false },
-	{ "21 text entry counts the characters", "ok 8 9 ok ok", "ok", "screen=text shows=10/16 hides=010", 1, false },
+	{ "21 timeslot of the channel in use, saved", "", "ok 9 ok ok down down down down down down down down ok long:ok", "writes=1 toast=Saved_channel_3",
+	  14, true },
+	{ "21 TX contact opens the picker", "ok 9 ok ok down down down down down down down down down", "ok", "screen=chpick shows=TX_contact", 1, false },
+	{ "21 a change asks before discarding", "ok 9 ok ok down down down down down down down down ok", "back", "screen=discard shows=Unsaved_changes", 1, false },
+	{ "21 keep editing", "ok 9 ok ok down down down down down down down down ok back", "ok", "screen=channel", 1, false },
+	{ "21 discard goes back to Channels", "ok 9 ok ok down down down down down down down down ok back", "down ok", "screen=channels", 2, false },
+	{ "21 the name opens text entry", "ok 9 ok ok", "ok", "screen=text", 1, false },
+	{ "21 text entry counts the characters", "ok 9 ok ok", "ok", "screen=text shows=10/16 hides=010", 1, false },
 	// Long enough to wrap on the widest panel (320 pixels)
 	{ "21 a long message wraps", "5 6 3 ctx 3 down down down down ok ctx",
 	  "1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7",
 	  "screen=message-text shows=47/143 hides=12345678901234567890123456789012345678901234567", 47, false },
 	// Back deletes in text entry, and leaves once the field is empty (principles 4's one exception)
-	{ "21 Back deletes in text entry", "ok 8 9 ok ok ok 4 6", "back", "screen=text shows=COUNTY_DMRG", 1, false },
-	{ "21 Back on an empty name leaves", "ok 8 9 ok ok ok", "back back back back back back back back back back back",
+	{ "21 Back deletes in text entry", "ok 9 ok ok ok 4 6", "back", "screen=text shows=COUNTY_DMRG", 1, false },
+	{ "21 Back on an empty name leaves", "ok 9 ok ok ok", "back back back back back back back back back back back",
 	  "screen=channel", 11, false },
 	// Text entry (ui.md 2.1): * deletes, multi-tap letters move on with another key, # cycles ABC -> 123 -> abc
-	{ "21 * deletes the name", "ok 8 9 ok ok ok", "quick quick quick quick quick quick quick quick quick quick long:7", "showsraw=7_ screen=text", 11, false },
-	{ "21 a name by multi-tap", "ok 8 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "9 2 2 2 7 7 7 2", "showsraw=WCRA_", 8, false },
-	{ "21 # to digits", "ok 8 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "ctx 3 1 3", "showsraw=313_", 4, false },
-	{ "21 # twice to lower case", "ok 8 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "ctx ctx 4 4 4", "showsraw=i_", 5, false },
-	{ "21 more presses: digit, then lower case", "ok 8 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "2 2 2 2 2", "showsraw=a_", 5, false },
-	{ "21 1 cycles punctuation", "ok 8 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "1 1 1 1", "showsraw=,_", 4, false },
-	{ "21 a slow * deletes, no key lock", "ok 8 9 ok ok ok 4 6", "long:quick", "shows=COUNTY_DMRG locked=0", 1, false },
-	{ "21 a held digit types itself", "ok 8 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "long:7", "showsraw=7_", 1, false },
-	{ "22 new from current settings, saved", "", "ok 8 9 ok up up up ok long:ok",
-	  "writes=1 toast=Saved_as_channel_41", 9, true },
+	{ "21 * deletes the name", "ok 9 ok ok ok", "quick quick quick quick quick quick quick quick quick quick long:7", "showsraw=7_ screen=text", 11, false },
+	{ "21 a name by multi-tap", "ok 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "9 2 2 2 7 7 7 2", "showsraw=WCRA_", 8, false },
+	{ "21 # to digits", "ok 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "ctx 3 1 3", "showsraw=313_", 4, false },
+	{ "21 # twice to lower case", "ok 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "ctx ctx 4 4 4", "showsraw=i_", 5, false },
+	{ "21 more presses: digit, then lower case", "ok 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "2 2 2 2 2", "showsraw=a_", 5, false },
+	{ "21 1 cycles punctuation", "ok 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "1 1 1 1", "showsraw=,_", 4, false },
+	{ "21 a slow * deletes, no key lock", "ok 9 ok ok ok 4 6", "long:quick", "shows=COUNTY_DMRG locked=0", 1, false },
+	{ "21 a held digit types itself", "ok 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "long:7", "showsraw=7_", 1, false },
+	{ "22 new from current settings, saved", "", "ok 9 ok up up up ok long:ok",
+	  "writes=1 toast=Saved_as_channel_41", 8, true },
 	// The channel editor's rules (ui.md 2.1). Channel 1 is an FM repeater (146.940, TX 600 kHz below), channel 3 DMR
 	// simplex; on channel 3 the own ID is row 12 and the TX time-out row 17
-	{ "E new RX keeps the repeater offset", "ok 8 9 ok up up ok down down down", "ok 1 4 7 0 0 ok",
+	{ "E new RX keeps the repeater offset", "ok 9 ok up up ok down down down", "ok 1 4 7 0 0 ok",
 	  "shows=147.000 shows=146.4 shows=600_kHz", 7, false },
-	{ "E new RX in another band: simplex", "ok 8 9 ok up up ok down down down", "ok 4 4 6 0 0 0 ok",
+	{ "E new RX in another band: simplex", "ok 9 ok up up ok down down down", "ok 4 4 6 0 0 0 ok",
 	  "shows=446.000 hides=445.4 hides=-600", 8, false },
-	{ "E new RX: an offset off the bands makes it simplex", "ok 8 9 ok up up ok down down down", "ok 1 3 6 0 0 ok",
+	{ "E new RX: an offset off the bands makes it simplex", "ok 9 ok up up ok down down down", "ok 1 3 6 0 0 ok",
 	  "shows=136.000 hides=135.4 hides=-600", 7, false },
-	{ "E RX in a receive-only band: RX only, saved", "ok 8 9 ok up up ok down down down", "ok 1 2 1 5 0 0 ok long:ok",
+	{ "E RX in a receive-only band: RX only, saved", "ok 9 ok up up ok down down down", "ok 1 2 1 5 0 0 ok long:ok",
 	  "writes=1", 9, true },
-	{ "E RX in a receive-only band: RX only and FM before the save", "ok 8 9 ok up up ok down down down", "ok 1 2 1 5 0 0 ok down down down",
+	{ "E RX in a receive-only band: RX only and FM before the save", "ok 9 ok up up ok down down down", "ok 1 2 1 5 0 0 ok down down down",
 	  "shows=FM shows=RX_only shows=Yes", 11, false },
 	// DMR goes wherever FM goes but a listen band (ui.md 2.1). Without AM receive the air band is a receive-only band
 	// like any other: a DMR channel there stays DMR, RX only. With AM it is a listen band: AM, never DMR
-	{ "E a DMR channel's RX in a receive-only band: DMR, RX only, saved", "ok 8 9 ok ok down down down",
+	{ "E a DMR channel's RX in a receive-only band: DMR, RX only, saved", "ok 9 ok ok down down down",
 	  "ok 1 2 1 5 0 0 ok long:ok", "shows=121.500 hides=FM toast=Saved_channel_3 writes=1", 9, true },
 #if CONFIG_AM_RX
-	{ "E on a radio with AM: a DMR channel's air band RX makes it AM", "am ok 8 9 ok ok down down down", "ok 1 2 1 5 0 0 ok",
+	{ "E on a radio with AM: a DMR channel's air band RX makes it AM", "am ok 9 ok ok down down down", "ok 1 2 1 5 0 0 ok",
 	  "shows=121.500 shows=AM hides=Color_code", 8, false },
-	{ "E on a radio with AM: an air band RX makes the Mode AM", "am ok 8 9 ok up up ok down down down", "ok 1 2 1 5 0 0 ok",
+	{ "E on a radio with AM: an air band RX makes the Mode AM", "am ok 9 ok up up ok down down down", "ok 1 2 1 5 0 0 ok",
 	  "shows=121.500 shows=AM hides=FM", 8, false },
-	{ "E on a radio with AM: OK on the Mode row keeps it AM", "am ok 8 9 ok up up ok down down down ok 1 2 1 5 0 0 ok up",
+	{ "E on a radio with AM: OK on the Mode row keeps it AM", "am ok 9 ok up up ok down down down ok 1 2 1 5 0 0 ok up",
 	  "ok", "toast=Air_band:_receive_only shows=AM hides=FM hides=Color_code hides=RX_CTCSS", 1, false },
 #endif
-	{ "E RX refuses a digit no band starts with", "ok 8 9 ok up up ok down down down", "ok 2", "toast=Bands:", 2, false },
-	{ "E RX needs the MHz digits", "ok 8 9 ok up up ok down down down", "ok 1 4 ok", "toast=Type_at_least screen=channel",
+	{ "E RX refuses a digit no band starts with", "ok 9 ok up up ok down down down", "ok 2", "toast=Bands:", 2, false },
+	{ "E RX needs the MHz digits", "ok 9 ok up up ok down down down", "ok 1 4 ok", "toast=Type_at_least screen=channel",
 	  4, false },
-	{ "E own ID refuses a digit past 16777215", "ok 8 9 ok ok down down down down down down down down down down down",
+	{ "E own ID refuses a digit past 16777215", "ok 9 ok ok down down down down down down down down down down down",
 	  "ok 1 6 7 7 7 2 1 6", "toast=IDs_go_up shows=1677721", 9, false },
-	{ "E own ID: Back takes back a digit", "ok 8 9 ok ok down down down down down down down down down down down",
+	{ "E own ID: Back takes back a digit", "ok 9 ok ok down down down down down down down down down down down",
 	  "ok 5 5 5 1 back ok", "shows=555 hides=5551", 7, false },
-	{ "E own ID: at most 8 digits", "ok 8 9 ok ok down down down down down down down down down down down",
+	{ "E own ID: at most 8 digits", "ok 9 ok ok down down down down down down down down down down down",
 	  "ok 0 0 0 0 0 0 0 0 0 0", "shows=00000000 hides=000000000", 11, false },
-	{ "E time-out in steps of 15", "ok 8 9 ok ok down down down down down down down down down down down down down down down down", "ok 7 ok", "toast=Not_changed", 3, false },
-	{ "E time-out spinner", "ok 8 9 ok ok down down down down down down down down down down down down down down down down",
+	{ "E time-out in steps of 15", "ok 9 ok ok down down down down down down down down down down down down down down down down", "ok 7 ok", "toast=Not_changed", 3, false },
+	{ "E time-out spinner", "ok 9 ok ok down down down down down down down down down down down down down down down down",
 	  "ok up up ok", "shows=30_s", 4, false },
 #if CONFIG_SUBTONE
 	// Channel 1's RX tone is row 9 (none), its TX tone row 10 (100.0): the spinner walks the standard tone list
-	{ "E RX tone spinner from none", "ok 8 9 ok up up ok down down down down down down down down", "ok up ok",
+	{ "E RX tone spinner from none", "ok 9 ok up up ok down down down down down down down down", "ok up ok",
 	  "shows=67.0", 3, false },
-	{ "E TX tone spinner, Up", "ok 8 9 ok up up ok down down down down down down down down down", "ok up ok",
+	{ "E TX tone spinner, Up", "ok 9 ok up up ok down down down down down down down down down", "ok up ok",
 	  "shows=103.5 hides=100.0", 3, false },
-	{ "E TX tone spinner, Down", "ok 8 9 ok up up ok down down down down down down down down down", "ok down ok",
+	{ "E TX tone spinner, Down", "ok 9 ok up up ok down down down down down down down down down", "ok down ok",
 	  "shows=97.4", 3, false },
 	// Digits type the tone: CTCSS with the last digit the tenths, whole Hz under 60; a leading 0 types a DCS code
-	{ "E RX tone typed, tenths", "ok 8 9 ok up up ok down down down down down down down down", "ok 8 8 5 ok", "shows=88.5 writes=0", 5, false },
-	{ "E RX tone typed, whole Hz", "ok 8 9 ok up up ok down down down down down down down down", "ok 6 7 ok", "shows=67.0", 4, false },
-	{ "E TX tone typed over the stored one", "ok 8 9 ok up up ok down down down down down down down down down", "ok 1 3 1 8 ok", "shows=131.8 hides=100.0", 6, false },
-	{ "E TX tone shows the digits as typed", "ok 8 9 ok up up ok down down down down down down down down down", "ok 8 8", "shows=88.0", 3, false },
-	{ "E RX tone typed DCS", "ok 8 9 ok up up ok down down down down down down down down", "ok 0 2 3 ok", "shows=D023N", 5, false },
-	{ "E DCS refuses digits past 7", "ok 8 9 ok up up ok down down down down down down down down", "ok 0 2 8", "toast=DCS_codes_use shows=D2", 4, false },
-	{ "E DCS not on the list is refused", "ok 8 9 ok up up ok down down down down down down down down", "ok 0 7 7 7 ok", "toast=Not_a_DCS_code", 6, false },
-	{ "E CTCSS out of range is refused", "ok 8 9 ok up up ok down down down down down down down down", "ok 9 9 9 9 ok", "toast=CTCSS_goes", 6, false },
-	{ "E BACK takes a tone digit back", "ok 8 9 ok up up ok down down down down down down down down", "ok 8 8 5 back ok", "shows=88.0", 6, false },
-	{ "E the knob steps on from a typed tone", "ok 8 9 ok up up ok down down down down down down down down", "ok 8 8 5 up ok", "shows=91.5", 6, false },
+	{ "E RX tone typed, tenths", "ok 9 ok up up ok down down down down down down down down", "ok 8 8 5 ok", "shows=88.5 writes=0", 5, false },
+	{ "E RX tone typed, whole Hz", "ok 9 ok up up ok down down down down down down down down", "ok 6 7 ok", "shows=67.0", 4, false },
+	{ "E TX tone typed over the stored one", "ok 9 ok up up ok down down down down down down down down down", "ok 1 3 1 8 ok", "shows=131.8 hides=100.0", 6, false },
+	{ "E TX tone shows the digits as typed", "ok 9 ok up up ok down down down down down down down down down", "ok 8 8", "shows=88.0", 3, false },
+	{ "E RX tone typed DCS", "ok 9 ok up up ok down down down down down down down down", "ok 0 2 3 ok", "shows=D023N", 5, false },
+	{ "E DCS refuses digits past 7", "ok 9 ok up up ok down down down down down down down down", "ok 0 2 8", "toast=DCS_codes_use shows=D2", 4, false },
+	{ "E DCS not on the list is refused", "ok 9 ok up up ok down down down down down down down down", "ok 0 7 7 7 ok", "toast=Not_a_DCS_code", 6, false },
+	{ "E CTCSS out of range is refused", "ok 9 ok up up ok down down down down down down down down", "ok 9 9 9 9 ok", "toast=CTCSS_goes", 6, false },
+	{ "E BACK takes a tone digit back", "ok 9 ok up up ok down down down down down down down down", "ok 8 8 5 back ok", "shows=88.0", 6, false },
+	{ "E the knob steps on from a typed tone", "ok 9 ok up up ok down down down down down down down down", "ok 8 8 5 up ok", "shows=91.5", 6, false },
 #endif
-	{ "E DMR needs a TX contact to save", "ok 8 9 ok ok down down down down down down down down down", "ok up ok long:ok",
+	{ "E DMR needs a TX contact to save", "ok 9 ok ok down down down down down down down down down", "ok up ok long:ok",
 	  "toast=Pick_a_TX writes=0", 4, false },
 	// The contact is whom PTT calls: an RX only channel saves without one (row 6 is RX only, the contact row stays 9)
-	{ "E DMR RX only saves without a TX contact", "ok 8 9 ok ok down down down down down down", "ok down down down ok up ok long:ok",
+	{ "E DMR RX only saves without a TX contact", "ok 9 ok ok down down down down down down", "ok down down down ok up ok long:ok",
 	  "toast=Saved_channel_3 writes=1", 8, true },
 	// A radio with no transmit band ("rxonly") keeps a DMR channel that is RX only, as any radio does in a receive-only
 	// band. Channel 3 is DMR on 453.625, its RX only row is 6
-	{ "E no transmit band: DMR needs RX only", "rxonly ok 8 9 ok ok", "long:ok down down down down down down",
+	{ "E no transmit band: DMR needs RX only", "rxonly ok 9 ok ok", "long:ok down down down down down down",
 	  "toast=TX_can't_transmit writes=0 focus=RX_only", 7, false },
-	{ "E no transmit band: DMR RX only, saved", "rxonly ok 8 9 ok ok down down down down down down", "ok long:ok",
+	{ "E no transmit band: DMR RX only, saved", "rxonly ok 9 ok ok down down down down down down", "ok long:ok",
 	  "toast=Saved_channel_3 writes=1", 2, true },
-	{ "E no transmit band: new RX keeps DMR, RX only", "rxonly ok 8 9 ok ok down down down", "ok 4 4 6 0 0 0 ok long:ok",
+	{ "E no transmit band: new RX keeps DMR, RX only", "rxonly ok 9 ok ok down down down", "ok 4 4 6 0 0 0 ok long:ok",
 	  "toast=Saved_channel_3 writes=1 hides=FM shows=446.000", 9, true },
-	{ "E no transmit band: DMR after the new RX", "rxonly ok 8 9 ok ok down down ok down", "ok 1 4 6 5 2 0 ok up ok long:ok",
+	{ "E no transmit band: DMR after the new RX", "rxonly ok 9 ok ok down down ok down", "ok 1 4 6 5 2 0 ok up ok long:ok",
 	  "toast=Saved_channel_3 writes=1 hides=FM shows=146.520", 11, true },
-	{ "E a name to save", "ok 8 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "ok long:ok",
+	{ "E a name to save", "ok 9 ok ok ok quick quick quick quick quick quick quick quick quick quick", "ok long:ok",
 	  "toast=Give_it_a_name writes=0", 2, false },
-	{ "E nothing changed to save", "ok 8 9 ok ok", "long:ok", "toast=No_changes writes=0", 1, false },
-	{ "E go to it asks for a save first", "ok 8 9 ok ok down down ok", "up up up up up" CE_SHARE_UP " ok",
+	{ "E nothing changed to save", "ok 9 ok ok", "long:ok", "toast=No_changes writes=0", 1, false },
+	{ "E go to it asks for a save first", "ok 9 ok ok down down ok", "up up up up up" CE_SHARE_UP " ok",
 	  "toast=Save_first screen=channel",
 	  6 + CE_SHARE_PRESS, false },
 #if CONFIG_ZONE_SHARE
-	{ "E share asks for a save first", "ok 8 9 ok ok down down ok", "up up up up up ok",
+	{ "E share asks for a save first", "ok 9 ok ok down down ok", "up up up up up ok",
 	  "toast=Save_first screen=channel zs_sends=0", 6, false },
 #endif
-	{ "E saved: Back leaves without asking", "ok 8 9 ok ok down down ok", "long:ok back", "screen=channels writes=1", 2,
+	{ "E saved: Back leaves without asking", "ok 9 ok ok down down ok", "long:ok back", "screen=channels writes=1", 2,
 	  true },
-	{ "E save as new takes the next free number", "ok 8 9 ok ok up ok", "ok", "toast=Saved_as_channel_42 writes=2", 1, true },
-	{ "E the new channel is in the list", "ok 8 9 ok up up up ok long:ok", "back up", "focus=41_COUNTY_DMR_2", 2, true },
-	{ "E new from the VFO is named by its frequency", "ok 4 up ok", "ok 8 9 ok ok", "shows=146.520 shows=41", 5, false },
+	{ "E save as new takes the next free number", "ok 9 ok ok up ok", "ok", "toast=Saved_as_channel_42 writes=2", 1, true },
+	{ "E the new channel is in the list", "ok 9 ok up up up ok long:ok", "back up", "focus=41_COUNTY_DMR_2", 2, true },
+	{ "E new from the VFO is named by its frequency", "ok 4 up ok", "ok 9 ok ok", "shows=146.520 shows=41", 4, false },
 #endif
 #if CONFIG_CHANNEL_LIST
-	{ "C go to it from the list", "ok 8 9 ok down", "ctx", "screen=home pos=4", 1, false },
+	{ "C go to it from the list", "ok 9 ok down", "ctx", "screen=home pos=4", 1, false },
 #endif
 	{ "12 into the VFO", "", "ok 4 up ok", "vfo=1 screen=home", 4, false },
 	{ "12 446.000 in the VFO", "ok 4 up ok", "4 4 6 0 0 0 ok", "freq=446000000", 7, false },
@@ -1008,21 +1042,21 @@ static const flow_t flows[] = {
 	  "ok 5 0 0 up up ok 6 0 down ok", "set104=520 set134=50", 12, false },
 	// The own DMR ID (Settings > Programming > DMR ID and name, set76, the codeplug's): digits type it, OK saves, BACK
 	// takes the last digit back and with none typed leaves it; 0 is refused
-	{ "S DMR ID opens", "", "ok 8 9 row:DMR_ID_and_name ok", "screen=dmr-id shows=DMR_ID", 7, false },
-	{ "S About from My radio", "", "ok 8 up ok row:About ok", "screen=about shows=Build:", 8, false },
-	{ "S DMR ID typed and saved", "ok 8 9 row:DMR_ID_and_name ok", "9 9 9 9 9 9 9 ok", "set76=9999999 toast=DMR_ID_saved", 8, false },
-	{ "S Radio info shows the DMR ID", "ok 8 9 row:DMR_ID_and_name ok 9 9 9 9 9 9 9 ok long:back", "ok 8 up ok row:DMR_ID",
-	  "screen=group focus=DMR_ID shows=9999999", 5, false },
-	{ "S DMR ID: BACK takes a digit back", "ok 8 9 row:DMR_ID_and_name ok", "3 1 back ok", "set76=3 toast=DMR_ID_saved", 4, false },
-	{ "S DMR ID: BACK with none typed leaves it", "ok 8 9 row:DMR_ID_and_name ok 9 9 9 9 9 9 9 ok", "3 1 back back back",
+	{ "S DMR ID opens", "", "ok 9 row:DMR_ID_and_name ok", "screen=dmr-id shows=DMR_ID", 6, false },
+	{ "S About from My radio", "", "ok 8 up up ok row:About ok", "screen=about shows=Build:", 9, false },
+	{ "S DMR ID typed and saved", "ok 9 row:DMR_ID_and_name ok", "9 9 9 9 9 9 9 ok", "set76=9999999 toast=DMR_ID_saved", 8, false },
+	{ "S Radio info shows the DMR ID", "ok 9 row:DMR_ID_and_name ok 9 9 9 9 9 9 9 ok long:back", "ok 8 up up ok row:DMR_ID",
+	  "screen=group focus=DMR_ID shows=9999999", 6, false },
+	{ "S DMR ID: BACK takes a digit back", "ok 9 row:DMR_ID_and_name ok", "3 1 back ok", "set76=3 toast=DMR_ID_saved", 4, false },
+	{ "S DMR ID: BACK with none typed leaves it", "ok 9 row:DMR_ID_and_name ok 9 9 9 9 9 9 9 ok", "3 1 back back back",
 	  "set76=9999999 screen=dmr-id shows=9999999", 5, false },
-	{ "S DMR ID: OK with none typed leaves it", "ok 8 9 row:DMR_ID_and_name ok 9 9 9 9 9 9 9 ok", "ok ok", "set76=9999999 shows=9999999", 2,
+	{ "S DMR ID: OK with none typed leaves it", "ok 9 row:DMR_ID_and_name ok 9 9 9 9 9 9 9 ok", "ok ok", "set76=9999999 shows=9999999", 2,
 	  false },
-	{ "S DMR ID: the last own ID", "ok 8 9 row:DMR_ID_and_name ok", "1 6 7 7 6 4 1 5 ok", "set76=16776415 toast=DMR_ID_saved", 9, false },
+	{ "S DMR ID: the last own ID", "ok 9 row:DMR_ID_and_name ok", "1 6 7 7 6 4 1 5 ok", "set76=16776415 toast=DMR_ID_saved", 9, false },
 	// Above 16776415 are the network's IDs: the digit that would go past it is refused, as the channel editor's Own ID
-	{ "S DMR ID: past the last is refused", "ok 8 9 row:DMR_ID_and_name ok", "1 6 7 7 6 4 1 6", "toast=IDs_go_up", 8, false },
-	{ "S DMR ID: the refused digit isn't kept", "ok 8 9 row:DMR_ID_and_name ok", "1 6 7 7 6 4 1 6 ok", "set76=1677641", 9, false },
-	{ "S DMR ID 0 is refused", "ok 8 9 row:DMR_ID_and_name ok 3 1 ok", "0 ok", "set76=31 toast=IDs_start screen=dmr-id", 2, false },
+	{ "S DMR ID: past the last is refused", "ok 9 row:DMR_ID_and_name ok", "1 6 7 7 6 4 1 6", "toast=IDs_go_up", 8, false },
+	{ "S DMR ID: the refused digit isn't kept", "ok 9 row:DMR_ID_and_name ok", "1 6 7 7 6 4 1 6 ok", "set76=1677641", 9, false },
+	{ "S DMR ID 0 is refused", "ok 9 row:DMR_ID_and_name ok 3 1 ok", "0 ok", "set76=31 toast=IDs_start screen=dmr-id", 2, false },
 	// Data services (Menu > Connections 4; set86 ARS server, set87 IP gateway, the codeplug's settings
 	// area): typed as the DMR ID, 0 turns the service off
 	{ "S data services opens", "", "ok 7 4", "screen=data-services shows=ARS_server shows=IP_gateway shows=Off", 3,
@@ -1036,11 +1070,11 @@ static const flow_t flows[] = {
 	  3, false },
 	{ "S ARS server: past the last ID is refused", "ok 7 4", "1 6 7 7 6 4 1 6", "toast=IDs_go_up", 8, false },
 	// My radio's names (the codeplug's radio name and boot lines): OK types the row's text, OK saves it
-	{ "S radio name opens text entry", "ok 8 9 row:DMR_ID_and_name ok", "down ok", "screen=text", 2, false },
-	{ "S radio name typed and saved", "ok 8 9 row:DMR_ID_and_name ok down ok", "2 ok", "screen=dmr-id toast=Saved writes=1 shows=Q0TESTA", 2, true },
-	{ "S boot line 2 typed and saved", "ok 8 9 row:DMR_ID_and_name ok down down down ok", "2 ok", "screen=dmr-id toast=Saved writes=1 shows=Jamie_ThompsonA", 2,
+	{ "S radio name opens text entry", "ok 9 row:DMR_ID_and_name ok", "down ok", "screen=text", 2, false },
+	{ "S radio name typed and saved", "ok 9 row:DMR_ID_and_name ok down ok", "2 ok", "screen=dmr-id toast=Saved writes=1 shows=Q0TESTA", 2, true },
+	{ "S boot line 2 typed and saved", "ok 9 row:DMR_ID_and_name ok down down down ok", "2 ok", "screen=dmr-id toast=Saved writes=1 shows=Jamie_ThompsonA", 2,
 	  true },
-	{ "S digits on a name row type no ID", "ok 8 9 row:DMR_ID_and_name ok down", "3 1",
+	{ "S digits on a name row type no ID", "ok 9 row:DMR_ID_and_name ok down", "3 1",
 	  "screen=dmr-id focus=Radio_name toast=No_item_with_that_number", 2, false },
 	// Vibrate (Settings > Tones & alerts, radio-features.md 4.1): ui_vibe_t 0 message, 1 call, 2 emergency
 	{ "S vibrate on a message", "", "msg:9991234,Hi", "vibes=1 vibe=0", 0, false },
@@ -1096,7 +1130,7 @@ static const flow_t flows[] = {
 	{ "S Privacy compiled out: its key", "ok 8", "6", "screen=settings toast=Privacy:_not_in_this_build", 1, false },
 	{ "S Privacy compiled out: OK on the row", "ok 8 6", "ok", "screen=settings toast=Privacy:_not_in_this_build", 1,
 	  false },
-	{ "S Privacy compiled out: Programming keeps key 9", "ok 8", "9", "screen=group shows=Programming", 1, false },
+	{ "S Privacy compiled out: Power keeps key 9", "ok 8", "9", "screen=group shows=Power", 1, false },
 #endif
 	// Quick settings in the FM VFO: tile 8 is Width, as on a channel
 	{ "Q FM VFO: Width on 8", "vfokey", "quick 8", "toast=Bandwidth", 2, false },
@@ -1269,8 +1303,8 @@ static const flow_t flows[] = {
 	  "sent=1 aprs_to=Q4WAB-9 text=OK", 1, false },
 	{ "A not in this build", "aprs:off", "ok 6 2 2", "toast=APRS:_not aprs_auto=0", 4, false },
 	// The crash log and its report (docs/spec/crash-log.md): Settings > Programming > Crash log, after the restart
-	{ "C crash log from Advanced", "crash:on", "ok 8 9 row:Crash_log ok", "screen=crash shows=Fault_3 shows=Crash_log crash_seen=1",
-	  9 + PROG_BELOW_DIAG_N, false },
+	{ "C crash log from Advanced", "crash:on", "ok 9 row:Crash_log ok", "screen=crash shows=Fault_3 shows=Crash_log crash_seen=1",
+	  8 + PROG_BELOW_DIAG_N, false },
 	{ "C crash: Off neither asks nor sends", "crash:on wait:2500", "", "screen=home crash_sends=0 crash_seen=0", 0, false },
 	{ "C crash: Ask prompts after the restart", "crash:ask wait:2500", "", "screen=crash shows=USA?",
 	  0, false },
@@ -1282,18 +1316,18 @@ static const flow_t flows[] = {
 	  false },
 	{ "C crash: Auto sends without a prompt", "crash:auto wait:2500", "", "screen=home crash_sends=1 crash_seen=1", 0,
 	  false },
-	{ "C crash: send needs a target", "crash:on ok 8 9 row:Crash_log ok", "1", "crash_sends=0 toast=Pick_Send_to",
+	{ "C crash: send needs a target", "crash:on ok 9 row:Crash_log ok", "1", "crash_sends=0 toast=Pick_Send_to",
 	  1, false },
-	{ "C crash: Send to picks a contact", "crash:on ok 8 9 row:Crash_log ok", "2 ok", "screen=crash shows=USA", 2,
+	{ "C crash: Send to picks a contact", "crash:on ok 9 row:Crash_log ok", "2 ok", "screen=crash shows=USA", 2,
 	  false },
-	{ "C crash: send from the menu", "crash:on ok 8 9 row:Crash_log ok 2 ok", "1", "crash_sends=1", 1, false },
-	{ "C crash: After a crash cycles", "crash:on ok 8 9 row:Crash_log ok", "3", "shows=Ask", 1, false },
-	{ "C crash: cleared", "crash:on ok 8 9 row:Crash_log ok", "4", "crash_have=0 shows=No_crash_recorded", 1, false },
-	{ "C crash: nothing to clear", "ok 8 9 row:Crash_log ok", "4", "toast=none shows=No_crash_recorded", 1, false },
-	{ "C crash: nothing to send", "ok 8 9 row:Crash_log ok", "1", "toast=No_crash crash_sends=0", 1, false },
-	{ "C crash: a send that can't start says so", "crash:on crashtx:refuse ok 8 9 row:Crash_log ok 2 ok", "1",
+	{ "C crash: send from the menu", "crash:on ok 9 row:Crash_log ok 2 ok", "1", "crash_sends=1", 1, false },
+	{ "C crash: After a crash cycles", "crash:on ok 9 row:Crash_log ok", "3", "shows=Ask", 1, false },
+	{ "C crash: cleared", "crash:on ok 9 row:Crash_log ok", "4", "crash_have=0 shows=No_crash_recorded", 1, false },
+	{ "C crash: nothing to clear", "ok 9 row:Crash_log ok", "4", "toast=none shows=No_crash_recorded", 1, false },
+	{ "C crash: nothing to send", "ok 9 row:Crash_log ok", "1", "toast=No_crash crash_sends=0", 1, false },
+	{ "C crash: a send that can't start says so", "crash:on crashtx:refuse ok 9 row:Crash_log ok 2 ok", "1",
 	  "toast=Can't_send crash_sends=0", 1, false },
-	{ "C crash: Ask without a target asks for one", "crash:on ok 8 9 row:Crash_log ok", "3",
+	{ "C crash: Ask without a target asks for one", "crash:on ok 9 row:Crash_log ok", "3",
 	  "shows=Ask toast=Pick_Send_to_as_well", 1, false },
 	{ "C crash: Auto says when the report is out", "crash:auto wait:2500", "", "toast=Crash_report_sent", 0, false },
 	{ "C crash: Auto says when the report failed", "crash:auto crashtx:fail wait:2500", "",
@@ -1303,7 +1337,7 @@ static const flow_t flows[] = {
 	{ "C crash: no prompt off Home", "crash:ask ok wait:2500", "", "screen=hub crash_seen=0", 0, false },
 	{ "C crash: the prompt once back on Home", "crash:ask ok wait:2500 back wait:100", "", "screen=crash shows=USA?", 0,
 	  false },
-	{ "C crash: a seen record isn't asked about", "crash:ask ok 8 9 row:Crash_log ok long:back wait:2500", "",
+	{ "C crash: a seen record isn't asked about", "crash:ask ok 9 row:Crash_log ok long:back wait:2500", "",
 	  "screen=home crash_sends=0", 0, false },
 	// Digit keys while transmitting (#37)
 	{ "T FM transmitting: a digit does nothing (#37)", "down pttdown", "5", "screen=home toast=none", 1, false },
@@ -1350,10 +1384,10 @@ static const flow_t flows[] = {
 	{ "24 edit channel opens the editor", "ok 4 ctx ctx", "4", "screen=channel shows=COUNTY_DMR depth=4", 1, false },
 	// The deepest path through the menus (ui_app.c UI_STACK_MAX): Settings > Programming > Zones, a zone, Copy here,
 	// its name (depth 7), and Back up through every level to Home. A stack of 7 levels drops one and fails here
-	{ "Back along the deepest path", "ok 8 9 row:Zones ok ctx ctx 3 row:Name ok",
-	  "expect:screen=text expect:depth=7 ok expect:screen=channel back expect:screen=discard expect:depth=7 down ok "
-	  "expect:screen=zone back expect:screen=zones back expect:screen=group back expect:screen=settings back "
-	  "expect:screen=hub back", "screen=home depth=0", 10, false },
+	{ "Back along the deepest path", "ok 9 row:Zones ok ctx ctx 3 row:Name ok",
+	  "expect:screen=text expect:depth=6 ok expect:screen=channel back expect:screen=discard expect:depth=6 down ok "
+	  "expect:screen=zone back expect:screen=zones back expect:screen=group back expect:screen=hub back",
+	  "screen=home depth=0", 9, false },
 	// Find's deepest path (ui_app.c UI_STACK_MAX): Settings > 0 (Find, which stays under what it opens) > APRS >
 	// Stations heard > a station > Message > To callsign at depth 8, OK back on the message, and Back through each
 	// level to Find. With 8 levels To callsign takes the message's place and OK lands on the station
@@ -1373,13 +1407,13 @@ static const flow_t flows[] = {
 	{ "26 delete a zone ahead of the zone in use: the radio follows", "ok 4 down down ok",
 	  "ok 4 up ctx up ok " ZO_DELETE_KEY " down ok", "screen=zones count=4 zone=1 writes=1 toast=Deleted_Simplex", 9, true },
 	// The channel editor's Zones row: every zone, OK puts the channel in or takes it out
-	{ "26 channel editor: Zones opens every zone", "ok 8 9 ok ok up up up up", "ok", "screen=chzones count=3 shows=In", 1,
+	{ "26 channel editor: Zones opens every zone", "ok 9 ok ok up up up up", "ok", "screen=chzones count=3 shows=In", 1,
 	  false },
-	{ "26 channel editor: Zones adds it to a zone", "", "ok 8 9 ok ok up up up up ok down ok",
-	  "screen=chzones writes=1 toast=Added_to_Simplex", 12, true },
-	{ "26 channel editor: Zones takes it out of one", "ok 8 9 ok ok up up up up ok", "ok",
+	{ "26 channel editor: Zones adds it to a zone", "", "ok 9 ok ok up up up up ok down ok",
+	  "screen=chzones writes=1 toast=Added_to_Simplex", 11, true },
+	{ "26 channel editor: Zones takes it out of one", "ok 9 ok ok up up up up ok", "ok",
 	  "screen=chzones writes=1 toast=Removed_from_Local_repeaters", 1, true },
-	{ "26 channel editor: back on the Zones row", "ok 8 9 ok ok up up up up ok down ok", "back", "screen=channel focus=Zones",
+	{ "26 channel editor: back on the Zones row", "ok 9 ok ok up up up up ok down ok", "back", "screen=channel focus=Zones",
 	  1, false },
 	// Zones > Create New Zone (the last row): named, written empty, then focused on Zones; OK opens it
 	{ "26 new zone: the last row of Zones", "ok 4", "down down down", "screen=zones focus=Create_new_zone", 3, false },
@@ -1504,11 +1538,11 @@ static const flow_t flows_mono[] = {
 	  "shows=TG_201_Main toast=Talkgroup_number_first", 1, false },
 	// Factory reset's text is cut above its choices here ("This..."): they take no key until it was read whole on its
 	// page, a digit on the first frame included (decided Nov 28)
-	{ "Factory reset hides its consequence under the choices at first", "ok 8 9 up", "ok",
+	{ "Factory reset hides its consequence under the choices at first", "ok 9 up", "ok",
 	  "screen=confirm confirmpage=2 hides=undone", 1, false },
-	{ "Factory reset: 2 on the first frame shows the whole text, resets nothing", "ok 8 9 up ok", "2",
+	{ "Factory reset: 2 on the first frame shows the whole text, resets nothing", "ok 9 up ok", "2",
 	  "screen=confirm factoryreset=0 confirmpage=1 shows=undone", 1, false },
-	{ "Factory reset: Yes, reset after the text was read", "ok 8 9 up ok 2", "ok down ok",
+	{ "Factory reset: Yes, reset after the text was read", "ok 9 up ok 2", "ok down ok",
 	  "screen=home factoryreset=1", 3, false },
 #if CONFIG_UI_COLOR
 	{ "S colors on a monochrome screen: dimmed", "", "ok 8 1 row:Colors ok", "toast=Colors_are_for set7=0", 13, false },
@@ -1548,7 +1582,7 @@ static const flow_t flows_k[] = {
 	{ "S large text without the color rows", "", "ok 8 1 row:Large_text ok", "set8=1", 6, false },
 #endif
 #if CONFIG_SUBTONE && CONFIG_CHANNEL_EDIT
-	{ "E TX tone spinner, the knob", "ok 8 9 ok up up ok down down down down down down down down down", "ok enc+ enc+ ok",
+	{ "E TX tone spinner, the knob", "ok 9 ok up up ok down down down down down down down down down", "ok enc+ enc+ ok",
 	  "shows=107.2", 4, false },
 #endif
 	{ "E emergency: hold the top key", "", "long:emerg", "toast=EMERGENCY_sent", 1, false },
@@ -1615,12 +1649,12 @@ static const flow_t flows_k[] = {
 	{ "C a long list rebuilt past the kept rows", "contacts:full ok 1 up", "cpwrite wait:1000",
 	  "screen=contacts focus=Long_1024", 0, false },
 	// The same for channels (696 with gaps), whose list reads the names a block at a time and steps over the in-use map
-	{ "C a long channel list reaches its end", "channels:full ok 8 9 ok", "up up up up", "screen=channels focus=1024_Far_1024",
+	{ "C a long channel list reaches its end", "channels:full ok 9 ok", "up up up up", "screen=channels focus=1024_Far_1024",
 	  4, false },
-	{ "C a long channel list steps back past a gap", "channels:full ok 8 9 ok up up up up", "up", "focus=1022_Far_1022", 1,
+	{ "C a long channel list steps back past a gap", "channels:full ok 9 ok up up up up", "up", "focus=1022_Far_1022", 1,
 	  false },
-	{ "C a long channel list finds one far down", "channels:full ok 8 9 ok", "1 0 0 0", "screen=channels count=1", 4, false },
-	{ "C a long channel list keeps the first matches", "channels:full ok 8 9 ok", "3 2 7",
+	{ "C a long channel list finds one far down", "channels:full ok 9 ok", "1 0 0 0", "screen=channels count=1", 4, false },
+	{ "C a long channel list keeps the first matches", "channels:full ok 9 ok", "3 2 7",
 	  "screen=channels count=128 focus=41_Far_41", 3, false },
 	{ "25 add channel: a long list to its end", "channels:full ok 4 ctx 2", "ok up", "screen=zpick focus=1024_Far_1024", 2,
 	  false },
@@ -1697,13 +1731,13 @@ static const flow_t flows_k[] = {
 	  "talk=3100 pos=4 screen=home", 1, false },
 	{ "N encoder: down a list", "ok", "enc+ enc+", "focus=Call_log", 2, false },
 	{ "N encoder: back up a list", "ok enc+ enc+", "enc-", "focus=Messages", 1, false },
-	{ "N encoder: wraps up to the last row", "ok", "enc-", "focus=Settings", 1, false },
+	{ "N encoder: wraps up to the last row", "ok", "enc-", "focus=Programming", 1, false },
 	{ "N encoder: a number goes up", "ok 8 1 row:Brightness ok", "enc+", "focus=Brightness", 1, false },
-	{ "P auto power off warns", "ok 8 1 row:Auto_power_off ok down ok long:back", "wait:1741000", "banner=Switching_off poweroff=0", 0,
+	{ "P auto power off warns", "ok 8 9 row:Auto_power_off ok down ok long:back", "wait:1741000", "banner=Switching_off poweroff=0", 0,
 	  false },
-	{ "P auto power off", "ok 8 1 row:Auto_power_off ok down ok long:back", "wait:1801000", "poweroff=1", 0, false },
-	{ "P a key keeps it on", "ok 8 1 row:Auto_power_off ok down ok long:back wait:1700000", "up wait:200000", "poweroff=0", 1, false },
-	{ "P the knob holds it", "ok 8 1 row:Auto_power_off ok down ok long:back wait:1801000", "offfailed", "poweroff=0 banner=Couldn't", 0,
+	{ "P auto power off", "ok 8 9 row:Auto_power_off ok down ok long:back", "wait:1801000", "poweroff=1", 0, false },
+	{ "P a key keeps it on", "ok 8 9 row:Auto_power_off ok down ok long:back wait:1700000", "up wait:200000", "poweroff=0", 1, false },
+	{ "P the knob holds it", "ok 8 9 row:Auto_power_off ok down ok long:back wait:1801000", "offfailed", "poweroff=0 banner=Couldn't", 0,
 	  false },
 };
 
@@ -1711,8 +1745,12 @@ static const flow_t flows_k[] = {
 static const flow_t flows_f[] = {
 	{ "F next channel", "", "up", "pos=4", 1, false },
 	{ "F quick settings (long OK)", "", "long:ok", "screen=quick", 1, false },
-	{ "F last caller (Hub item 0)", CALLER, "ok ok ptt", "txid=91", 3, false },
-	{ "F zone", "", "ok down down down down ok down ok", "zone=1", 8, false },
+	// No CONTEXT: the call log's first row is the last call, PTT talks to it and long OK opens its actions (7.5)
+	{ "F last caller: the call log's first row", CALLER, "ok down down ok ptt", "txid=91", 5, false },
+	{ "F last caller's actions: long OK in the call log", CALLER, "ok down down ok long:ok",
+	  "screen=actions focus=Use_TG_91", 5, false },
+	{ "F zone", "", "ok down down down ok down ok", "zone=1", 7, false },
+	{ "F Menu has no Last caller", CALLER, "ok", "screen=hub hides=Last_caller focus=Contacts", 1, false },
 	// A key set to key lock on a key map with no QUICK: long Back still unlocks as well
 	{ "F a key set to key lock", "", "lockkey", "locked=1 toast=Keys_locked", 1, false },
 	{ "F a key set to key lock, long", "", "long:lockkey", "locked=1", 1, false },
@@ -1723,17 +1761,17 @@ static const flow_t flows_f[] = {
 #if CONFIG_CHANNEL_EDIT
 	// Text entry without a keypad (ui.md 2.1): Down steps the last character, OK adds one, long OK keeps; long OK on
 	// the channel saves
-	{ "F text entry by Up / Down", "ok up ok up up ok ok ok ok", "down ok long:ok",
+	{ "F text entry by Up / Down", "ok up ok ok ok ok", "down ok long:ok",
 	  "screen=channel shows=COUNTY_DMQQ", 3, false },
-	{ "F long OK saves the channel", "ok up ok up up ok ok ok ok down ok long:ok", "long:ok",
+	{ "F long OK saves the channel", "ok up ok ok ok ok down ok long:ok", "long:ok",
 	  "writes=1 toast=Saved_channel_3", 1, true },
 #endif
 	// No programmable keys: the Keys group ends at its three general rows (ui.md 3.1)
-	{ "F no key rows without keys", "ok up ok up up up ok", "down down down", "focus=Long hides=Key_1", 3, false },
+	{ "F no key rows without keys", "ok up up ok up up up up ok", "down down down", "focus=Long hides=Key_1", 3, false },
 #if CONFIG_ZONE_EDIT
 	// No CONTEXT: long OK opens a zone's list in Zones and Channel actions in the list (information-architecture 7.5)
-	{ "F 23 move the channel in use down", "", "ok down down down down ok long:ok long:ok down ok",
-	  "pos=4 writes=1 toast=Position_4_of_16", 10, true },
+	{ "F 23 move the channel in use down", "", "ok down down down ok long:ok long:ok down ok",
+	  "pos=4 writes=1 toast=Position_4_of_16", 9, true },
 #endif
 };
 
@@ -1862,12 +1900,12 @@ static const confirm_flow_t confirm_flows[] = {
 	    false }, { 1, 1, 2, 2, 2 }, "128x64:1 160x120i5:1 160x128:1 160x128-panels:1 160x128iL2T1-panels:1", false,
 	  "Import Preview Reject", NULL },
 #endif
-	{ { "Factory reset: No, keep settings", "ok 8 9 up ok", "%sok", "screen=group factoryreset=0", 1, false },
+	{ { "Factory reset: No, keep settings", "ok 9 up ok", "%sok", "screen=group factoryreset=0", 1, false },
 	  { 0, 0, 1, 1, 1 }, "128x64:1", false, "No,_keep_settings Yes,_reset", NULL },
-	{ { "Factory reset: Yes, reset", "ok 8 9 up ok", "%sdown ok", "screen=home factoryreset=1", 2, false },
+	{ { "Factory reset: Yes, reset", "ok 9 up ok", "%sdown ok", "screen=home factoryreset=1", 2, false },
 	  { 0, 0, 1, 1, 1 }, "128x64:1", false, "No,_keep_settings Yes,_reset", NULL },
 #if CONFIG_CHANNEL_EDIT
-	{ { "21 discard goes back to Channels", "ok 8 9 ok ok down down down down down down down down ok back",
+	{ { "21 discard goes back to Channels", "ok 9 ok ok down down down down down down down down ok back",
 	    "%sdown ok", "screen=channels", 2, false }, { 0, 0, 0, 0, 1 }, NULL, false,
 	  "No,_keep_editing Yes,_discard", NULL },
 #endif
@@ -2223,7 +2261,7 @@ static void about_checks(void)
 		const char *gn = sim_geoms[g].name;
 		ui_app_status_t st;
 		sim_reset(&sim_geoms[g], SIM_MAP_K);
-		if (!sim_run("ok 8 up ok row:About ok", err, sizeof err)) {
+		if (!sim_run("ok 8 up up ok row:About ok", err, sizeof err)) {
 			printf("FAIL about [%s]: %s\n", gn, err);
 			fails++;
 			continue;
@@ -2251,7 +2289,7 @@ static void about_checks(void)
 		// sim's image is one step), the MCU and the board's chips
 		bool src = false, mcu = false, dmr = false, checking = false;
 		sim_reset(&sim_geoms[g], SIM_MAP_K);
-		if (sim_run("ok 8 up ok row:About ok wait:1000", err, sizeof err)) {
+		if (sim_run("ok 8 up up ok row:About ok wait:1000", err, sizeof err)) {
 			for (int i = 0; i < 40; i++) {
 				src = src || sim_run("expect:shows=Source:", err, sizeof err);
 				mcu = mcu || sim_run("expect:shows=STM32F4", err, sizeof err);
@@ -2273,7 +2311,7 @@ static void about_checks(void)
 			bool where = false, last = false;
 			sim_reset(&sim_geoms[g], SIM_MAP_K);
 			lang_set(l);
-			if (sim_run("ok 8 up ok down down down ok wait:200", err, sizeof err)) {
+			if (sim_run("ok 8 up up ok down down down ok wait:200", err, sizeof err)) {
 				for (int i = 0; i < 40 && !last; i++) {
 					where = where || sim_run("expect:shows=github.com/radiofoundry", err, sizeof err);
 					last = sim_run("expect:shows=DVSI", err, sizeof err);
@@ -2503,18 +2541,18 @@ static void no_battery_checks(void)
 		{ "strip with a battery", "", "shows=84%" },
 		{ "strip", "nobattery", "hides=%" },
 		{ "no warning", "nobattery battery:14", "banner=none" },
-		{ "Programming keeps its rows", "nobattery ok 8 9 row:Diagnostics ok", "screen=diag" },
+		{ "Programming keeps its rows", "nobattery ok 9 row:Diagnostics ok", "screen=diag" },
 		// The board's hardware version warning: shown on the diagnostics page, and only when the board raises it
-		{ "Diagnostics: no version warning", "ok 8 9 row:Diagnostics ok", "screen=diag hides=This_firmware" },
-		{ "Diagnostics: version warning", "variant ok 8 9 row:Diagnostics ok", "screen=diag shows=This_firmware" },
+		{ "Diagnostics: no version warning", "ok 9 row:Diagnostics ok", "screen=diag hides=This_firmware" },
+		{ "Diagnostics: version warning", "variant ok 9 row:Diagnostics ok", "screen=diag shows=This_firmware" },
 		{ "Scan: Roaming is 2", "nobattery ok 5 2", "screen=roaming" },
 		// Settings > Display ends with the power rows
-		{ "Power settings with a battery", "ok 8 1 row:Low_battery_warning", "shows=Battery_saver shows=Low_battery" },
-		{ "Power settings", "nobattery ok 8 1 row:Auto_power_off", "hides=Battery_saver hides=Low_battery shows=Auto_power_off" },
-		{ "Radio info: battery", "ok 8 up ok", "focus=Battery shows=84%" },
-		{ "Radio info: no battery row", "nobattery ok 8 up ok", "hides=Battery hides=%" },
+		{ "Power settings with a battery", "ok 8 9 row:Low_battery_warning", "shows=Battery_saver shows=Low_battery" },
+		{ "Power settings", "nobattery ok 8 9 row:Auto_power_off", "hides=Battery_saver hides=Low_battery shows=Auto_power_off" },
+		{ "Radio info: battery", "ok 8 up up ok", "focus=Battery shows=84%" },
+		{ "Radio info: no battery row", "nobattery ok 8 up up ok", "hides=Battery hides=%" },
 		{ "Supply: no warning", "supply:9000 battery:14", "banner=none hides=%" },
-		{ "Supply: no battery settings", "supply:13800 ok 8 1 row:Auto_power_off", "hides=Battery_saver hides=Low_battery" },
+		{ "Supply: no battery settings", "supply:13800 ok 8 9 row:Auto_power_off", "hides=Battery_saver hides=Low_battery" },
 	};
 	char err[300], buf[200];
 	for (int g = 0; g < sim_geom_count; g++) {
@@ -2690,7 +2728,7 @@ static void title_row_checks(void)
 static void night_checks(void)
 {
 	static const char *const scripts[] = {
-		"", "strip:off", "rx:9991234,91,g,Q1ABC_Joe", "pttdown", "quick", "long:quick 5", "ok 8 9 ok", "ok 8 1",
+		"", "strip:off", "rx:9991234,91,g,Q1ABC_Joe", "pttdown", "quick", "long:quick 5", "ok 9 ok", "ok 8 1",
 		"ok 6 1 2", "ok 6 1 3", "emergency:9991234", "msg:9991234,Meet_at_the_north_lot", "ok 8 1 row:Highlight_color ok",
 	};
 	char err[300], buf[200];
@@ -2911,8 +2949,7 @@ int main(void)
 			char name[64];
 			bool in_panels = panels != (look == 1);
 			snprintf(name, sizeof name, "K %s, %s", geoms[r], in_panels ? "panels" : "original");
-			look_setup = look == 0 ? NULL : in_panels ? "ok 8 1 row:Theme ok row:Panels ok long:back" :
-				"ok 8 1 row:Theme ok row:Original ok long:back";
+			look_setup = look == 0 ? NULL : "ok 8 1 row:Theme ok long:back";	// OK switches the two looks
 			for (size_t k = 0; k < sizeof sets / sizeof sets[0]; k++)
 				for (size_t i = 0; i < sets[k].n; i++)
 					if (display_flow(&sets[k].f[i]))

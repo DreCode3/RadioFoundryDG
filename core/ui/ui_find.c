@@ -27,32 +27,34 @@
 #define FIND_KEYS	12
 #define FIND_MAX	16
 
-// Places Find opens by name or synonym (Menu's entries and pages with settings of their own that aren't in Settings). The
-// synonyms are English search words, not shown
+// Places Find opens by name or synonym (Menu's entries and pages with settings of their own that aren't in Settings), with
+// the frame argument they open with (Programming: its group). The synonyms are English search words, not shown
 static const struct {
 	tr_id_t name;
 	const char *syn;
-	uint8_t scr;
+	uint8_t scr, arg;
 } places[] = {
-	{ TRN(TITLE_CONTACTS, "Contacts"), NULL, SCR_CONTACTS }, { TRN(TITLE_MESSAGES, "Messages"), NULL,
-		SCR_MESSAGES },
-	{ TRN(TITLE_CALL_LOG, "Call log"), "recent heard missed calls", SCR_RECENT },
-	{ TRN(TITLE_ZONES, "Zones"), "channels", SCR_ZONES },	// Menu 4; its old name a synonym
-	{ TRN(WORD_SCAN, "Scan"), NULL, SCR_SCAN_MENU },
-	{ TRN(TITLE_LOCATION, "Location"), "position GPS", SCR_LOCATION },
-	{ TRN(TITLE_CONNECTIONS, TEXT_ALT_OPEN "Connections" TEXT_ALT_NEXT "Links" TEXT_ALT_CLOSE),
-		"hotspot USB network SFR tools", SCR_CONNECTIONS },
-	{ TRN(TITLE_SETTINGS, "Settings"), NULL, SCR_SETTINGS },
-	{ TRX(WORD_VFO, "VFO"), NULL, SCR_ZONES },
+	{ TRN(TITLE_CONTACTS, "Contacts"), NULL, SCR_CONTACTS, 0 }, { TRN(TITLE_MESSAGES, "Messages"), NULL,
+		SCR_MESSAGES, 0 },
+	{ TRN(TITLE_CALL_LOG, "Call log"), "recent heard missed calls", SCR_RECENT, 0 },
+	{ TRN(TITLE_ZONES, "Zones"), "channels", SCR_ZONES, 0 },	// Menu 4; its old name a synonym
 #if CONFIG_DMR_ROAMING
-	{ TRN(TITLE_ROAMING, "Roaming"), "roam site survey beacon interval length wake probe lock", SCR_ROAM },
+	// Before Scan & Roam, whose name also has the word: "roam" finds Roaming first
+	{ TRN(TITLE_ROAMING, "Roaming"), "roam site survey beacon interval length wake probe lock", SCR_ROAM, 0 },
 #endif
+	{ TRN(TITLE_SCAN_ROAM, "Scan & Roam"), NULL, SCR_SCAN_MENU, 0 },
+	{ TRN(TITLE_LOCATION, "Location"), "position GPS", SCR_LOCATION, 0 },
+	{ TRN(TITLE_CONNECTIONS, TEXT_ALT_OPEN "Connections" TEXT_ALT_NEXT "Links" TEXT_ALT_CLOSE),
+		"hotspot USB network SFR tools", SCR_CONNECTIONS, 0 },
+	{ TRN(TITLE_SETTINGS, "Settings"), NULL, SCR_SETTINGS, 0 },
+	{ TRN(SET_ROW_PROGRAMMING, "Programming"), NULL, SCR_GROUP, UI_GROUP_PROGRAMMING },
+	{ TRX(WORD_VFO, "VFO"), NULL, SCR_ZONES, 0 },
 #if CONFIG_APRS
-	{ TRX(WORD_APRS, "APRS"), "beacon smartbeaconing symbol path kiss tnc gps", SCR_APRS },
+	{ TRX(WORD_APRS, "APRS"), "beacon smartbeaconing symbol path kiss tnc gps", SCR_APRS, 0 },
 #endif
 #if UI_DATA_SERVICES
 	{ TRN(SET_ROW_DATA_SERVICES, "Data services"), "ARS registration presence server IP gateway off-net",
-		SCR_DATA_SERVICES },
+		SCR_DATA_SERVICES, 0 },
 #endif
 };
 #define PLACES_N	((uint8_t)(sizeof places / sizeof places[0]))
@@ -242,7 +244,7 @@ void ui_find_run(void)
 		const char *name = tr(places[i].name), *en = tr_en(places[i].name);
 		if (ui_t9_match(name, query) || (en != name && ui_t9_match(en, query)) ||
 		    (places[i].syn && ui_t9_match(places[i].syn, query)))
-			add(FR_PLACE, (uint32_t)i << 8 | places[i].scr);
+			add(FR_PLACE, i);
 	}
 	found = 0;
 	uint8_t groups = ui_set_group_count(), info = ui_set_group_info();
@@ -420,7 +422,7 @@ static void find_item(uint16_t i, ui_item_t *it)
 		break;
 	}
 	case FR_PLACE: {
-		sb_str(&b, tr(places[(r->ref >> 8) % PLACES_N].name));
+		sb_str(&b, tr(places[r->ref % PLACES_N].name));
 		sb_str(&vb, TR(FIND_CHIP_MENU, "Menu"));
 		break;
 	}
@@ -473,9 +475,11 @@ static void find_select(uint16_t i, bool hold)
 	case FR_SETTING:
 		ui_open_setting((uint8_t)(r->ref >> 8), (uint8_t)r->ref);
 		break;
-	case FR_PLACE:
-		ui_push((uint8_t)r->ref, 0);
+	case FR_PLACE: {
+		uint8_t p = (uint8_t)(r->ref % PLACES_N);
+		ui_push(places[p].scr, places[p].arg);
 		break;
+	}
 	default:
 		break;
 	}

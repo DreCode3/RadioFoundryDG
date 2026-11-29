@@ -1042,7 +1042,7 @@ static void panels_bar_labels(const char *left, const char *right, int top, colo
 }
 
 // A full layout's hint row too wide for one line in two: the first ends at the last space, or after the last '>' (a
-// menu path such as "Settings>Programming>Hardware"), that leaves it within w. Fills first and returns where the rest
+// menu path such as "Menu>Programming>Hardware"), that leaves it within w. Fills first and returns where the rest
 // starts, or NULL where no such break exists
 static const char *panels_hint_wrap(const font_t *f, const char *row, int w, char *first, size_t cap)
 {

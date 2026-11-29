@@ -150,8 +150,18 @@ def handset(c, arrow=False):
         c.line([(14.5, 5), (14.5, 9.5), (19, 9.5)])
 
 
-def caller(c):
-    handset(c, True)
+def battery(c):
+    """The status strip's full battery (panels_battery): a cap, the case and three full segments, upright."""
+    c.rrect(10, 2, 14, 4.5, 0.6)
+    c.rrect_stroke(7, 5, 17, 20, 1.6)
+    for y in (7, 11, 15):
+        c.rrect(9, y, 15, y + 3, 0)
+
+
+def magnifier(c):
+    """Find: a lens and its handle."""
+    c.ring(10, 10, 6)
+    c.line([(14.5, 14.5), (20, 20)], 3)
 
 
 def display(c):
@@ -251,7 +261,8 @@ ICONS = [
     ("UI_MENU_ICON_AUDIO", headphones), ("UI_MENU_ICON_DISPLAY", display), ("UI_MENU_ICON_CALL", handset),
     ("UI_MENU_ICON_PRIVACY", key), ("UI_MENU_ICON_LOCATION", pin), ("UI_MENU_ICON_CONNECTIONS", arrows),
     ("UI_MENU_ICON_KEYS", keypad), ("UI_MENU_ICON_LOCK", padlock), ("UI_MENU_ICON_RADIO", info),
-    ("UI_MENU_ICON_TONES", bell), ("UI_MENU_ICON_ADVANCED", sliders), ("UI_MENU_ICON_CALLER", caller),
+    ("UI_MENU_ICON_TONES", bell), ("UI_MENU_ICON_ADVANCED", sliders), ("UI_MENU_ICON_POWER", battery),
+    ("UI_MENU_ICON_FIND", magnifier),
     ("UI_MENU_ICON_CONTACTS", contacts), ("UI_MENU_ICON_MESSAGES", envelope), ("UI_MENU_ICON_RECENT", clock),
     ("UI_MENU_ICON_ZONES", folder), ("UI_MENU_ICON_RECEIVE", dial), ("UI_MENU_ICON_SCAN", scan),
     ("UI_MENU_ICON_SETTINGS", gear),
@@ -260,11 +271,12 @@ ICONS = [
 ]
 # Icons only one feature draws, and its switch: a build without the feature leaves their masks out (the descriptor of
 # such an icon stays zero, so its ID still exists), and every later offset counts their bytes only when it's built.
-# The eight Settings groups' icons are drawn by Settings > groups only (ui_menus.c, CONFIG_UI_SETTINGS); Privacy,
-# Lock, Location and Connections are shared with the status strip or Menu. The ring, dot and halo draw roaming.
+# The nine icons Settings alone draws (its groups and Find; ui_menus.c, CONFIG_UI_SETTINGS); Privacy, Lock, Location and
+# Connections are shared with the status strip or Menu, and Programming's with Menu 9. The ring, dot and halo draw
+# roaming.
 GUARDS = {name: "CONFIG_UI_SETTINGS" for name in (
     "UI_MENU_ICON_AUDIO", "UI_MENU_ICON_DISPLAY", "UI_MENU_ICON_CALL", "UI_MENU_ICON_KEYS", "UI_MENU_ICON_RADIO",
-    "UI_MENU_ICON_TONES", "UI_MENU_ICON_ADVANCED", "UI_MENU_ICON_RECEIVE")}
+    "UI_MENU_ICON_TONES", "UI_MENU_ICON_POWER", "UI_MENU_ICON_FIND", "UI_MENU_ICON_RECEIVE")}
 GUARDS.update({name: "CONFIG_DMR_ROAMING" for name in ("PANELS_ICON_RING", "PANELS_ICON_DOT", "PANELS_ICON_HALO")})
 
 

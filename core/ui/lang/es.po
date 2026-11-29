@@ -1492,10 +1492,15 @@ msgctxt "TITLE_ZONES"
 msgid "Zones"
 msgstr "Zonas"
 
-#: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "WORD_SCAN"
-msgid "Scan"
-msgstr "Escanear"
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_ROAMING"
+msgid "Roaming"
+msgstr "Roaming"
+
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_SCAN_ROAM"
+msgid "Scan & Roam"
+msgstr "Escaneo y roaming"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "TITLE_LOCATION"
@@ -1513,9 +1518,9 @@ msgid "Settings"
 msgstr "Ajustes"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_ROAMING"
-msgid "Roaming"
-msgstr "Roaming"
+msgctxt "SET_ROW_PROGRAMMING"
+msgid "Programming"
+msgstr "Programación"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "SET_ROW_DATA_SERVICES"
@@ -1713,19 +1718,9 @@ msgid "Up Down page  Back"
 msgstr "Arr Ab página  Atrás"
 
 #: core/ui/ui_menus.c
-msgctxt "HUB_ROW_LAST_CALLER"
-msgid "Last caller"
-msgstr "Último en llamar"
-
-#: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " nuevos"
-
-#: core/ui/ui_menus.c
-msgctxt "HUB_VALUE_OFF"
-msgid "Off"
-msgstr "No"
 
 #: core/ui/ui_menus.c
 msgctxt "TITLE_MENU"
@@ -1733,9 +1728,9 @@ msgid "Menu"
 msgstr "Menú"
 
 #: core/ui/ui_menus.c
-msgctxt "HINT_1_8_OPEN_BACK"
-msgid "1-8 open  Back"
-msgstr "1-8 abrir  Atrás"
+msgctxt "HINT_1_9_OPEN_BACK"
+msgid "1-9 open  Back"
+msgstr "1-9 abrir  Atrás"
 
 #: core/ui/ui_menus.c
 msgctxt "ACT_ROW_USE"
@@ -2481,6 +2476,11 @@ msgstr "Alias TS2"
 msgctxt "CHAN_LABEL_TX_TIMEOUT"
 msgid "TX time-out"
 msgstr "Límite TX"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "WORD_SCAN"
+msgid "Scan"
+msgstr "Escanear"
 
 #: core/ui/ui_menus.c
 msgctxt "LABEL_BATTERY_SAVER"
@@ -4067,16 +4067,6 @@ msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "Ayuda de comandos"
 
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_AUTO_POWER_OFF"
-msgid "Auto power off"
-msgstr "Apagado automático"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_LOW_BATTERY_WARNING"
-msgid "Low battery warning"
-msgstr "Aviso batería baja"
-
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4402,6 +4392,16 @@ msgctxt "SET_LABEL_UP_DOWN_ON_HOME"
 msgid "Up/Down on Home"
 msgstr "Arr/Ab en Inicio"
 
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_AUTO_POWER_OFF"
+msgid "Auto power off"
+msgstr "Apagado automático"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LOW_BATTERY_WARNING"
+msgid "Low battery warning"
+msgstr "Aviso batería baja"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_DIAGNOSTICS"
 msgid "Diagnostics"
@@ -4463,14 +4463,19 @@ msgid "Buttons"
 msgstr "Botones"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_PROGRAMMING"
-msgid "Programming"
-msgstr "Programación"
+msgctxt "SET_ROW_POWER"
+msgid "Power"
+msgstr "Energía"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_RADIO_INFO"
 msgid "Radio info"
 msgstr "Información de la radio"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_FIND"
+msgid "Find"
+msgstr "Buscar"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_HINT_OPEN_FIND_BACK"
@@ -4617,15 +4622,15 @@ msgctxt "SET_TOAST_SAVED_AS_YOU_CHANGE"
 msgid "Settings are saved as you change them"
 msgstr "Los ajustes se guardan al cambiarlos"
 
-#: core/ui/ui_menus.c
-msgctxt "HINT_OK_SAVE_BACK_CANCEL"
-msgid "OK save  Back cancel"
-msgstr "OK guardar  Atrás cancelar"
-
 #: core/ui/ui_menus.c core/ui/ui_position.c
 msgctxt "HINT_OK_CHANGE_BACK"
 msgid "OK change  Back"
 msgstr "OK cambiar  Atrás"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_OK_SAVE_BACK_CANCEL"
+msgid "OK save  Back cancel"
+msgstr "OK guardar  Atrás cancelar"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_OK_SAVE_BACK"
@@ -4993,9 +4998,9 @@ msgid "Turn the radio off and on"
 msgstr "Apaga y enciende la radio"
 
 #: core/ui/ui_screens.c
-msgctxt "HW_FIX_SETTINGS_PATH"
-msgid "Settings>Programming>Hardware"
-msgstr "Ajustes>Programación>Hardware"
+msgctxt "HW_FIX_MENU_PATH"
+msgid "Menu>Programming>Hardware"
+msgstr "Menú>Programación>Hardware"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_RX_ONLY"
