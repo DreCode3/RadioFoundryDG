@@ -351,6 +351,14 @@ LDFLAGS := $(CPUFLAGS) -T$(LDSCRIPT) -Lplatform/$(PLATFORM) -Wl,--defsym=__app_b
 LTO ?= 0
 LTO_3P ?= 0
 LTO_EXCLUDE ?= platform/stm32f4/codec_call.c
+# LTO=3p: the third-party code alone (on the C-SKY platform: FreeRTOS), our code compiled as without LTO, so the stack
+# check keeps each of our objects' call graph (whole-program LTO renames and folds our static functions, and the check
+# can't follow them). The same build as LTO=1 LTO_3P=1 LTO_EXCLUDE=$(APP_SRC)
+ifeq ($(LTO),3p)
+override LTO := 1
+override LTO_3P := 1
+override LTO_EXCLUDE = $(APP_SRC)
+endif
 ifeq ($(LTO),1)
 CFLAGS_APP += -flto=auto
 LDFLAGS += $(OPT) -flto=auto $(STACK_INFO)
