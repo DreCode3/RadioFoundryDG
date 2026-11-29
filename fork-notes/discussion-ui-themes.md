@@ -51,7 +51,9 @@ A theme never adds, removes or reorders a menu entry, never changes what a key d
 the task flows and their press budgets hold in both looks, with one exception: a confirmation whose text doesn't fit
 above its choices ([task-flows.md](../docs/ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 Panels shows that text on pages first, one press per page before the choices: for the listed flows on the compact
-layout, and for a text as long as the longest zone offer on the full layouts too. The original look keeps its first
+layout, and on the full layout where the text doesn't fit either (the longest zone offer on 310 x 240 and 220 x 310;
+an ordinary English zone offer too near the full layout's smallest size, measured at 220 x 200 to 220 x 240 and at 200
+high up to 300 wide). The original look keeps its first
 frame and shows the same pages after one press more: for the listed flows on 128 x 64 and 160 x 120 (Factory reset on
 128 x 64: one press opens the text, a second reaches its choices), and for the longest offer on every narrow class.
 `uiFlowTestPanels` checks the budgets on every color class, and for each confirmation in task-flows.md's table its
@@ -156,8 +158,9 @@ Fixed since, by area:
   rows first, then Brightness and Backlight, then Language and Theme, and every task flow through it is within its
   budget in both looks on every color display class. A confirmation whose text doesn't fit above its choices adds
   presses, as an exception to the confirmations' budgets: one per page in panels (on the compact layout; on the full
-  layouts only for a text as long as the longest zone offer), and in the original look, where its text is cut, one to
-  open the text plus one per page. A `uiFlowTest` build with panels checks both on the color classes, and `uiFlowTest`
+  layout where the text doesn't fit either, which on 310 x 240 and 220 x 310 is only the longest zone offer, and near
+  the full layout's smallest size, 220 x 200 to 220 x 240 or 200 high up to 300 wide, an ordinary English offer too),
+  and in the original look, where its text is cut, one to open the text plus one per page. A `uiFlowTest` build with panels checks both on the color classes, and `uiFlowTest`
   the original look on 128 x 64: each listed confirmation's pages one by one, then its choices, its exact count and its
   outcome (Factory reset included).
 - **Shared code.** The debug link's focus label is the words on screen, and empty on a list without a focus. A

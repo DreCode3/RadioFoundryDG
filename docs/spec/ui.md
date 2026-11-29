@@ -1179,7 +1179,7 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
 - **Confirmations** (`SF_CONFIRM` in `ui_nav.h`: factory reset, another firmware's codeplug, zone delete, unsaved
   changes, a zone offer; `SF_CONFIRM_ASK`: the crash report's question after a restart, not Crash log's list). With
   `UI_THEME_OPT_BODY_FIRST`, a confirmation whose text doesn't fit whole above its choices (`ui_list_body_fits`,
-  measured on entry and again at every draw, from the theme and layout then in use: a theme picked on a screen opened
+  measured at every draw, the first included, from the theme and layout then in use: a theme picked on a screen opened
   over the confirmation is followed, so a cut text never sits over choices that take a key) shows it first on a text
   page (`ui_draw_confirm_page`, as the message screen's Full message page).
   Up and Down scroll; OK turns to the next page, a page's worth of lines at a time, and from the last page shows the
@@ -1193,8 +1193,10 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
   leaves the page for the screen's empty state ("No share waiting"), one whose text or serial changed (a newer offer)
   is read again from its start. A key looks only at the offer's serial. The page and its choices are their screen's:
   back on a confirmation after another one was opened above it, its text is read again from its start. The page's
-  bottom row is the confirmation's own hint once its last line shows. The compact layout needs it; the full layout's
-  confirmations fit. Each page adds one press before the choices
+  bottom row is the confirmation's own hint once its last line shows. Whether a confirmation pages depends on whether
+  its text fits above its choices on that drawable, in either layout. The compact layout pages most of them; on 310 x
+  240 and 220 x 310 the full layout fits all but the longest zone offer, and near its smallest size (220 x 200) an
+  ordinary zone offer pages too. Each page adds one press before the choices
   ([task-flows.md](../ux/task-flows.md#confirmations-whose-text-doesnt-fit-above-their-choices)).
 - **The focused row slides** in the compact layout: where its label, in its shortest form, doesn't fit beside the
   value (in its shortest form), it rests shortened for 1 s, slides left 2 px every 100 ms until its end shows, rests
