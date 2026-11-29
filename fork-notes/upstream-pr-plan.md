@@ -4,8 +4,9 @@
 # Upstream pull request plan for the GUI work (fork-only)
 
 How `feat/gd88-gui` splits into reviewable pull requests for `radiofoundry/radiofoundry`, after the Discussion post
-([discussion-ui-themes.md](discussion-ui-themes.md)) has the maintainers' answers. Facts as of Nov 28, 2026 (branch
-at `bdb27553`; the review fixes placed through Codex's eighth round, Nov 29); the design is in [gui-plan.md](gui-plan.md).
+([discussion-ui-themes.md](discussion-ui-themes.md)) has the maintainers' answers. Facts as of Nov 29, 2026 (branch
+at `88506560`; the review fixes placed through Codex's eighth round; figures from the full CI at `88506560` unless a
+row names another commit); the design is in [gui-plan.md](gui-plan.md).
 
 ## Rules that shape the split
 
@@ -32,7 +33,7 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 ## What must land first
 
 - **`feature/gd88_bringup`** (`c13059ce`, the maintainer's branch) is not in upstream `main`. The fork's branch sits on
-  it plus upstream `main` merges (5 commits behind `main` on Nov 28). Only PR 9 (the GD-88's own change) needs it.
+  it plus upstream `main` merges (6 commits behind `main` on Nov 29). Only PR 9d (the GD-88's own change) needs it.
   Check its state before each PR: `git ls-remote upstream feature/gd88_bringup`.
 - Every other PR is **re-cut onto upstream `main`**, not opened from `feat/gd88-gui`: the branch's history carries the
   bring-up branch, the first prototype (`c08818d0`..`a948b26d`, `CONFIG_UI_PROFILES` branches later replaced) and
@@ -40,6 +41,15 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
   fields): a re-cut PR must carry none of those hunks.
 - **The space PRs (1 to 3) go first**, so the DM-1701 and MD-UV380 maximal builds keep their margin when the UI PRs add
   shared code.
+- **Each PR passes `tools/ci.sh` on its own**, so a board line a PR's code needs goes in that PR, not in the board's own
+  PR (decided Nov 29). PR 8 brings the 158 x 127 fit, after which `config/features.mk` no longer lists `UI_THEME_PANELS`
+  as unsupported on the 160 px color boards and ci.sh's maximal builds turn it on there. So PR 8 carries the
+  MD-UV380's `MAXIMAL_SKIP` of `UI_THEME_PANELS` and `FONT_AA` (`cee9bbcd`, `26dfec49`'s MD-UV380 part) and each
+  160 px board's `UI_TASK_STACK_WORDS` line (MD-380, DB25-D and MD-UV380; panels' deepest chain needs 548 words there).
+  PRs 9a to 9c keep only each board's default lines and the manual. Likewise PR 7b carries the DM-1701's `FONT_AA`
+  skip, since its reader is what overflows that maximal build.
+- **The confirmation reader is PR 7b** (decided Nov 29), after PR 7 and before the compact layout: it is shared
+  behavior that changes the original look on every radio, so it is not part of a panels PR.
 
 ## How to re-cut
 
@@ -74,15 +84,16 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 | 5 | `feat/ui-menu-tree` | `UI: a keypad-numbered Menu and Settings grouped by topic` | 3, 4, 4b |
 | 6 | `feat/ui-narrow-text` | `UI: short forms and whole words for narrow screens` | 5 |
 | 7 | `feat/ui-theme-panels` | `UI: the panels theme` | 4, 4b, 5, 6 |
-| 8 | `feat/ui-panels-compact` | `UI: the panels theme's compact layout for small screens` | 7 |
+| 7b | `fix/ui-confirm-read-first` | `UI: a confirmation's text is read before its choices act` | 7 |
+| 8 | `feat/ui-panels-compact` | `UI: the panels theme's compact layout for small screens` | 7b |
 | 9a | `feat/md380-panels-theme` | `MD-380: the panels theme in Settings > Display > Theme` | 8 |
 | 9b | `feat/db25d-panels-theme` | `DB25-D PRO: the panels theme in Settings > Display > Theme` | 8 |
 | 9c | `feat/mduv380-panels-off` | `MD-UV380: the panels theme stays out of the default image` | 8 |
 | 9d | `feat/gd88-panels-theme` | `GD-88: the panels theme by default` | 1, 4b, 8, `feature/gd88_bringup` |
 | 10 | `tools/ui-live-sim` (optional) | `Tools: the UI simulator in a browser` | 7 |
 
-PR 4b needs none of 1 to 4. It is numbered 4b so that the later numbers stay the ones the external review
-(`reports/codex-review/`) uses.
+PR 4b needs none of 1 to 4, and PR 7b goes between 7 and 8. They are numbered 4b and 7b so that the later numbers
+stay the ones the external review (`reports/codex-review/`) uses.
 
 The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` class shows the theme its radio starts in.
 
@@ -91,7 +102,7 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
 - **Scope:** `487576a5` (`MAXIMAL_VARS := LTO=1 LTO_3P=1` in `boards/dm1701/config.mk` and `boards/mduv380/config.mk`),
   and the `LTO=3p` mode with its rebuild fix (`68aec729`, `b932e550`; row below), which PR 9d's maximal build uses.
 - **Why:** 3,720 / 3,692 B in those maximal builds, no change to any default image.
-- **Not here:** the MD-UV380's `FONT_AA` skip (`e5104c5e`/`cee9bbcd`) moves to PR 9c. On upstream `main` that board has
+- **Not here:** the MD-UV380's `FONT_AA` skip (`cee9bbcd`) moves to PR 8. On upstream `main` that board has
   no panels theme and its maximal build fits with `FONT_AA`, so the skip's reason ("only panels would draw these") would
   be false and it would only drop `FONT_AA` from a maximal build that covers it today.
 - **Tests:** none (build configuration); `tools/ci.sh --board dm1701,mduv380 --steps firmware`, `make stack-check`;
@@ -166,7 +177,9 @@ original look as a numbered list.
 - **Scope:** step 3: `7f1299eb` and `2d77b694` (simulator fixes it needs), `c1709842`, `2c8d800c`, `e1bf45bb`, `bfd0f1a6`,
   `f552d775`, `8e391d3b`, `2bdf37a6`, `c50d304a`, `61c21695`, `54699fd5`, `86698792`, `bd8dbab5`, `5d407e31`,
   `4f58a559`, `cb87a9ef`, `9243663e`, `d9d107c1`, `256697ae`, `68f72db2`, `524da753`, `02d18d40`, `63cb8a20`,
-  `4dacb579`, `179779ac`, `1a8f0e51`, `b4196af9`, `5ec36c4b`, `38ce4dac` (the Chinese manual). File areas:
+  `4dacb579`, `179779ac` (its `uiFlowTest.c` hunk; the `uiPrototypeTest.py` hunk goes in PR 7), `1a8f0e51`,
+  `b4196af9`, `5ec36c4b`, `38ce4dac` (the Chinese manual), `16b01687` (the gallery for step 3's follow-up, 151 PNGs)
+  and `589ed412` (the glossary's call log name). File areas:
   `core/ui/ui_menus.c`, `ui_app.c`, `ui_find.c`, `ui_nav.h`, `core/debuglink/debuglink_view*.c` (the focused row's
   label), `tests/host/uiFlowTest.c`, `tests/hil/test_ui.py` and the HIL tests that walk menus, `docs/ux/`
   (information architecture, task flows, usability tests), `docs/user/` (every page with a menu path),
@@ -183,7 +196,7 @@ original look as a numbered list.
 - **Gallery:** most menu, settings and title frames of every class (step 3 changed 409, then 44, 151 and 20 PNGs).
   Attach before and after for Menu, Settings, Settings > Display, a settings page, Quick, Find, at 160x120i5 and
   240x320.
-- **Translations:** every catalog updated on the branch (`tools/i18n.py --check`: 1173 strings, 4 catalogs ok). Open
+- **Translations:** every catalog updated on the branch (1176 `msgctxt` entries in each catalog at `88506560`). Open
   for native speakers: Italian "Opzioni" (Settings, kept to fit the tile), French and Chinese wording.
 
 ### 6. UI: short forms and whole words for narrow screens
@@ -193,8 +206,10 @@ original look as a numbered list.
   punctuation), `7e9e2363`, `42981bde` ("Hold \* to unlock"), `be8c30db` (five hint short forms), `18a55b1d`
   (`{Connections|Links}`). `6f1f2382` ("Hold OK save", 70 PNGs) and `723e5d54` (the GPS sky's empty-state line) are
   separate topics: two small PRs of their own, or named as such in this one.
-- **Tests:** `uiThemeTest`'s wrap test (`test_wrap_keeps_punctuation_on_its_word`), `uiSim --ellipsis` and `--layout`
-  at the 160 px classes, `i18nTest`.
+- **Tests:** `uiSim --ellipsis` and `--layout` at the 160 px classes, `i18nTest`. The wrap test
+  (`test_wrap_keeps_punctuation_on_its_word`) runs only in `uiThemeTestPanels` (PR 7), since `ui_wrap_line` is static
+  without panels. PR 6 adds a test of its own for `924df11a`: a `uiFlowTest` flow on a reference class whose wrapped
+  French text has a space before ':' or '?'.
 - **Gallery:** the frames whose hints or labels change at 160x120i5 and 160x128 (be8c30db changed 39 PNGs).
 - **Translations:** English short forms approved; French, Spanish and Italian forms written, native review open (the
   list in gui-plan.md step 5b); Chinese short forms added so the group counts match, native review open.
@@ -229,12 +244,14 @@ original look as a numbered list.
     `42f3557a`, `adafdf7f`..`934d80c5`, `977b6312`, `02480f08`, `0b5fc3b6`, `58c03bb4`, `da089dda`, `ce4b3b3f`), the
     step 3 and 4 theme items (`d82a2621`, `ffeb20e0`, `1e2e2af6`, `730666cc`, `bda35898`, `7d366d1d`, `8b6f4c3f`,
     `057872a3`, `b9c401a2`, `4b4b665a`, `a8d7352b`, `bb6adc36`, `6c121484`), step 7 part A (`c9ae518b`, `ebc900ee`,
-    `9ac6ddf1`, `9a0c68cd`, `15ef7932`, `addb9f73`, `3807f176`, `1a034b81`, `34bf700c`), `b87adff8`, and this
-    session's docs commits.
+    `9ac6ddf1`, `9a0c68cd`, `15ef7932`, `addb9f73`, `3807f176`, `1a034b81`, `34bf700c`), `b87adff8`, step 4's first
+    pass at the 310 x 240 layout (`233eaa3c`, `58d369e7`, `3745525a`, `8c07d58d`, `5f52e91e`, `55b2bac8`),
+    `5e8fa5f1` (`uiSimZh` as a helper), `179779ac`'s `uiPrototypeTest.py` hunk, and the `docs:` commits from
+    `1d514260` to `7b96f892` that no other row names.
 - **Not in it:** `docs/ux/wireframes/gd88-home-profiles.html` (an earlier prototype, not the design), the uiLive
   simulator (PR 10), everything fork-only (below).
-- **Cost:** the DM-32UV's default image +19,596 B (rebuilt at `bdb27553`, panels on against off; dual watch's list is
-  about 690 B of it); every other board 0 B of panels code.
+- **Cost:** the DM-32UV's default image +22,888 B (panels on against off at `88506560`, the review fixes included;
+  dual watch's list is about 690 B of it); every other board 0 B of panels code.
 - **Tests:** `uiThemeTestPanels`, `uiThemeTestPanelsOriginal`, `uiPrototypeTest.py` (with `uiSimZh`), the `uiSimFr` checks in `run-ui`,
   `uiThemeTest`, `settingsTest` (offsets 406, 407), `radioCoreTest` (talkgroup order default), `uiFlowTest`, the
   layout check over `240x320i10x5` and `320x240iR10-panels`. `uiPrototypeTest.py`'s right soft key cases need 4b.
@@ -251,21 +268,63 @@ original look as a numbered list.
 - **Translations:** the panels labels (`SET_VALUE_THEME_*`, `SET_LABEL_DAY_NIGHT`, `SET_LABEL_GUI_PROFILE` with
   `{Display profile|Profile}`, Quick's whole words, the month names of the GPS clock) are in every catalog; native
   review open as in PR 6.
-- **Alternative:** if the maintainers want the DM-32UV default apart, it becomes PR 7b (`feat/dm32-panels-default`),
+- **Alternative:** if the maintainers want the DM-32UV default apart, it becomes PR 7a (`feat/dm32-panels-default`),
   and PR 7's gallery shows the full layout in `320x240iR10-panels` and the profile samples until then.
+
+### 7b. UI: a confirmation's text is read before its choices act
+
+Decided Nov 29: the confirmation reader and the consent guards are their own PR, after PR 7 and before the compact
+layout. They change the original look on every radio, 128 x 64 mono included, and fix consent gaps in upstream's own
+confirmations (the Discussion's "Upstream issues found and fixed"), so they are not part of a panels PR.
+
+- **Scope:** the reader in every look and the guards: `fcccb3c1` (the original look reads a cut warning first; a
+  replacement offer's approval is its own), `efbb13b7` (only lines and rows drawn), `7d7121bf`, `1b006126`, `7fd6188e`
+  and `6825d991` (the volume bar as a cover), `1bf56108` (a two-line notice as a cover), `0efaf4a5`, `f5b7848f` and
+  `25763d65` (uncovered as the key acts), `7f1ba105` (Add to zone imports only the offer whose Import opened it), and
+  the shared parts of `03954118` and `7b794a1b` re-cut into those. Rows below say "7b".
+- **What it builds on:** `fcccb3c1` makes the compact reader shared, so 7b carries the reader's shared parts, moved
+  here from PR 8: `816f3a49`, `37f8d381` and `ecf50d78` (`SF_CONFIRM`, `SF_CONFIRM_ASK`, `UI_THEME_OPT_BODY_FIRST`'s
+  definition, `ui_draw_confirm_page`, a page turned only once seen, the simulator's `rows` token and
+  `expect:confirmpage`), `f2209888`, `8b05e0fc`, `07f97e68`, `f9c7a60d`, `fee50840`, `71bcef63` and `8fce3bd3` (the
+  reading bound to its offer and its screen, one read a draw, the frames kept off the UI task's deepest path), and
+  `uiFlowTest`'s confirmation flows (`9398f43b`, `fe7e79d9`, `014d070c`, `ed62414c`'s flows, with the simulator's
+  `factoryreset=`, `zoneswap:`, `zonegone:` and `zsreads:`). PR 7 already carries `queued:`, `queuedopen:` and
+  `expect:zs_imports=` (row `40deafc3`). Their panels parts stay in PR 8: `UI_THEME_OPT_BODY_FIRST` on the panels
+  descriptor, the compact layout and its cases. Until PR 8 the panels theme declares no `BODY_FIRST`, so its full
+  layout treats a confirmation that doesn't fit as the original look does: the first frame, then the pages after OK.
+- **The DM-1701's maximal build** leaves `FONT_AA` out here (`cfa6fef1`, `26dfec49`'s DM-1701 part, `77ef7e8d`), since
+  the reader is what overflows it. The PR says that build stops covering `FONT_AA` on that board.
+- **Cost:** shared code, 1.1 to 1.6 KB on the boards without panels (the Discussion's Measured cost gives the steps).
+- **Tests:** `uiFlowTest` (the confirmation flows on the original look's classes with their key maps, each page, the
+  choices drawn and focused, the exact count and the outcome, Factory reset on 128 x 64 included; the queued choice),
+  `uiFlowTestPanels` on PR 7's full-layout classes, `uiPrototypeTest.py`'s reader and cover tests
+  (`test_original_look_reads_a_cut_warning_before_its_choices`, `test_covered_replacement_offer_takes_no_key`,
+  `test_key_bursts_pick_only_what_was_drawn`, `test_choice_acts_only_when_uncovered`, with `babae820`, `76619b2f`,
+  `25e0ca0a`, `d36ba9b9`, `aba64a7b`, `f80a4fd9`), `uiFlowTest`'s `check_capture` (`65d28f17`), `uiSvcZoneTest`
+  (`48778a93`, `ed62414c`'s part). A case of these tests that runs on a compact class goes in PR 8, which adds those
+  classes. Stack check on the GD-88, MD-380 and MD-9600.
+- **Docs:** ui.md's confirmations and covers, the manual's confirmations (05), zone-share.md 5.2, task-flows.md's
+  exception for the original look (`1dc905eb`, `45cb3a16`, `cec6a813`, `3823ba10`, `4a554f37`, `8eb27970`, and the
+  shared parts of `60038f41`, `d87e36ed`, `b694e36c`, `b2704049` and `887a80c4`).
+- **Gallery:** none; every first frame is as before. **Translations:** none (no new words).
 
 ### 8. UI: the panels theme's compact layout for small screens
 
 - **Scope:** step 7 part B and the QA fixes: `6f510992`, `348aa65e`, `75020b42`, `7a675e85` (`GFX_MIN_ROWS` leaves the
   compact layout out), `f8ad4b94`, `b51b466e` (the sliding focused row), `edee0597`, `8a024c6b`, `a0b4c059`, `90faf70e`,
-  `af02fcd9` (`FONT_AA_THEME_ONLY`), `b9938edf`, `44f4beb3`, `9fc4314a`, the 158 x 127 fit from `aeb73816`; the 16 px
-  icon set in `panels_icons.h`; the gallery classes `160x128-panels`, `160x128iL2T1-panels`, `220x176iR10-panels`; the
+  `af02fcd9` (`FONT_AA_THEME_ONLY`), `b9938edf`, `44f4beb3`, `9fc4314a`, the 158 x 127 fit from `aeb73816`; the 20 px
+  icon set in `panels_icons.h` (16 px of ink); the gallery classes `160x128-panels`, `160x128iL2T1-panels`, `220x176iR10-panels`; the
   compact parts of ui.md 9.6 to 9.12 and the manual. Dual watch's compact parts from step 8: one call row (the panes'
   padding to 0) and the two-receivers line's short form `{Receiving on A and B|A and B receiving}` (`bbfccbd6`,
   `817fbd5b`).
-- **Cost:** the GD-88's panels cost (both layouts, 24,124 B) less the DM-32UV's (full layout, 19,596 B) is 4,528 B
-  (rebuilt at `bdb27553`). That compares two boards, so it bounds the compact layout's share rather than measuring it alone. A
-  compact-only board pays about 17.4 KB for the theme.
+- **Board lines it needs to pass CI** (decided Nov 29, "What must land first"): the MD-UV380's `MAXIMAL_SKIP` of
+  `UI_THEME_PANELS` and `FONT_AA` with their reasons (`cee9bbcd`, `26dfec49`'s MD-UV380 part; without the theme skip its
+  maximal build would be about 20.7 KB over by gui-plan.md's Nov 27 estimate), and the `UI_TASK_STACK_WORDS` line of the MD-380, DB25-D and MD-UV380
+  (548 words with panels, 516 without; from `aeb73816` and `7e6aa89e`). Not checked yet: whether the MD-380 and
+  DB25-D maximal stack checks fail with panels on and 516 words (needs a run).
+- **Cost:** the GD-88's panels cost (both layouts, 27,724 B) less the DM-32UV's (full layout, 22,888 B) is 4,836 B
+  (at `88506560`). That compares two boards, so it bounds the compact layout's share rather than measuring it alone. A
+  compact-only board pays about 21.0 KB for the theme.
 - **Tests:** `uiPrototypeTest.py`'s compact-class cases (from PR 7's file), `uiThemeTestPanels`' compact cases (rows with and without the hint row, Home, a call, the reference Home
   body, the grids, the sliding row, the list flags of a measured list), `uiThemeTestPanelsOriginal`, the layout check
   over the three new classes.
@@ -278,9 +337,9 @@ original look as a numbered list.
 
 | PR | Scope | Tests | Gallery |
 |---|---|---|---|
-| 9a MD-380 | `boards/md380/config.mk`: panels on, original look by default (`CONFIG_UI_THEME_DEFAULT ?= 1`), `FONT_AA` with it and `FONT_AA_THEME_ONLY`, UI stack 548 words; `docs/user/23-radios.md`; part of `aeb73816` | MD-380 default and `no-UI_THEME_PANELS` builds, `make stack-check` (about 200 B free) | none (the class exists from PR 8) |
-| 9b DB25-D PRO | `boards/db25d/config.mk` as the MD-380's, `7e6aa89e`; `23-radios.md` | DB25-D builds (C-SKY), stack check | none |
-| 9c MD-UV380 | `boards/mduv380/config.mk`: panels off by default, `UI_THEME_PANELS` and `FONT_AA` in `MAXIMAL_SKIP` (`e5104c5e`/`cee9bbcd`: its default image draws no anti-aliased font; 6,080 B, without which the maximal build was 272 B short after PRs 1 to 3), the UI stack for a custom build that turns panels on; `23-radios.md`. The PR says the maximal build stops covering `FONT_AA` on this board (the MD-380, DB25-D, DM-32UV and GD-88 builds still do). If the maximal build overflows earlier in the series, this skip moves to the PR that overflows it, with that reason | MD-UV380 default and maximal | none |
+| 9a MD-380 | `boards/md380/config.mk`'s default lines: panels on, original look by default (`CONFIG_UI_THEME_DEFAULT ?= 1`), `FONT_AA` with it and `FONT_AA_THEME_ONLY` (its UI stack line is in PR 8); `docs/user/23-radios.md`; part of `aeb73816` | MD-380 default and `no-UI_THEME_PANELS` builds, `make stack-check` (316 B free) | none (the class exists from PR 8) |
+| 9b DB25-D PRO | `boards/db25d/config.mk`'s default lines as the MD-380's (its UI stack line is in PR 8), `7e6aa89e`; `23-radios.md` | DB25-D builds (C-SKY), stack check | none |
+| 9c MD-UV380 | `boards/mduv380/config.mk`'s default lines: panels off by default, the original look as the default for a custom build that turns it on (its `MAXIMAL_SKIP` of `UI_THEME_PANELS` and `FONT_AA` and its UI stack line are in PR 8); `23-radios.md` | MD-UV380 default and maximal | none |
 | 9d GD-88 | `boards/gd88/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)`: on where the panels theme fits, `f702fdae`; the maximal build's `LTO=3p` and `BACKLIGHT_TEST` skip, `47600c62`, `17125544`), `23-radios.md`; `boards/gd88/board.c`'s right soft key as a Home key (`home_keys`, from `7fa07ae1`) and its key row, unless 4b carried them. Its look's gallery class (`320x240iR10-panels`) comes with PR 7; the plain `320x240` class stays its Original look | GD-88 default, maximal and switch-off builds, stack check | none |
 
 Translations: none in 9a to 9c; 9d none.
@@ -296,7 +355,8 @@ Translations: none in 9a to 9c; 9d none.
 The review rounds' commits (Codex at `59f54ac8`, its re-review and QA at `20a8bce1`, its final check at
 `d4fd26f3`, its narrow check at `ae990310`, its verifications at `030d0135`, `4b200bca`, `128909a6` and `08ca6517`, and the Fable checks
 between them) are re-cut with the PR whose code they fix. A commit that spans two PRs is split by file area as the rest of the re-cut is; its test goes with the
-code it checks. The `fork-notes:` commits stay fork-only.
+code it checks. The `fork-notes:` commits stay fork-only. In a row placed in 7b, a test case that runs on a compact
+class goes in PR 8, which adds those classes.
 
 | Commit | What | PR |
 |---|---|---|
@@ -307,7 +367,7 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `0c18a359`, `4defc270` | The Menu numbered 1 to 9, a 3x3 grid only in panels (docs, two comments) | 5 |
 | `0607a581` | Translated galleries reach every screen named by row (`uiSim`, translating.md) | 6 |
 | `f702fdae`, `be271f95` | Panels only where it fits, a hand-set inset included (`Makefile` `PANELS_FIT`, `boards.py check` against the theme's own 220 x 200 and 158 x 127); the DM-32 line here, each board's line in 9a, 9b and 9d | 7 |
-| `8ea54258` | A switched-off feature's icon masks left out (`panelsIconsTest`): the 24 px set here, the 16 px set in 8 | 7, 8 |
+| `8ea54258` | A switched-off feature's icon masks left out (`panelsIconsTest`): the 24 px set here, the 20 px set in 8 | 7, 8 |
 | `26e56c44` | The Theme choice saved in any build with a theme picker (`radioCoreTestThemeSelect`) | 7 |
 | `3d22fcd3` | A start with no usable settings flash counts as a new radio (Talkgroup name first's default, `radioCoreTest`) | 7 |
 | `50842af4`, `d66bc8bf`, `20a8bce1`, `f1e49908` | Home's call lines in the original look's words: P25/NXDN, the DMR transmit states, SENDING, DTMF, private calls, a DMR call not played (caller first, then why) and the no-codec hint once (`uiThemeTestPanels`, `uiPrototypeTest.py`) | 7 |
@@ -321,71 +381,71 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `78493833`, `5321c612` | No GPS clock row on the compact layout (`ui_theme_t.shows`), and `ui_theme_shows` as a function the stack check follows | 8 |
 | `43515f34`, `a57ce05f` | Compact GPS pages keep the position pair and the bars; the text cut only on the compact layout (`expect:cuts`) | 8 |
 | `3f4e3340`, `a1f9b7ba`, `0f4f1c2e` | A long value keeps its label; dual watch lines cut at their end; the compact strip's font pass | 8 |
-| `816f3a49`, `37f8d381`, `ecf50d78`, `9b0b35ba` | Compact confirmations show their whole text first, a page per OK once seen, the crash question included (`SF_CONFIRM`, `SF_CONFIRM_ASK`, `UI_THEME_OPT_BODY_FIRST`); `uiFlowTestPanels`' exact page counts and task-flows.md's exception. `37f8d381`'s `queued:` hunk in `ui_sim.c` goes in 7 (row `40deafc3`); its `rows` change stays here | 7, 8 |
+| `816f3a49`, `37f8d381`, `ecf50d78`, `9b0b35ba` | Compact confirmations show their whole text first, a page per OK once seen, the crash question included (`SF_CONFIRM`, `SF_CONFIRM_ASK`, `UI_THEME_OPT_BODY_FIRST`); `uiFlowTestPanels`' exact page counts and task-flows.md's exception. `37f8d381`'s `queued:` hunk in `ui_sim.c` goes in 7 (row `40deafc3`); its `rows` token, `expect:confirmpage` and the shared reader (`SF_CONFIRM`, `SF_CONFIRM_ASK`, the option's definition, `ui_draw_confirm_page`, the page turned once seen, `ecf50d78`) go in 7b; panels' `BODY_FIRST`, its compact page and `9b0b35ba` stay here | 7, 7b, 8 |
 | `0c4461dd`, `9be40cb3`, `8b334949`, `225c481a`, `6f9e1616`, `4d5238f9` (the rest) | Docs and gallery for the above, split with their code (the zh radio table: a row per radio PR) | 7, 8, 9 |
 | `a259dc8d` | The catalog order after panels' call lines: not picked, regenerated by `i18n.py --sync` in the PR (see How to re-cut) | 7 |
 | `cc950cc5`, `bda1473d` | The reason short forms, re-cut as one: their net change is panels' own keys (`CALL_WHY_ENCRYPTED_SHORT`, `CALL_WHY_OTHER_TG_SHORT`, `WHY_NO_CODEC_SHORT`, es/it/fr/zh) taken on the 160 px classes, and `ui_screens.c` and the shared keys unchanged; the refused PTT line whole on the full layouts (its `panels.c` hunk), the `nocodec` PTT refusal in `ui_sim.c` and `uiPrototypeTest.py`'s portrait, refused and original-look cases go in 7; the short keys, their compact cases and `test_home_call_lines_say_what_the_original_look_says`' 160 px cases in 8 | 7, 8 |
 | `25e7fa83`, `1d39cd28` | Docs: the reason forms (spec, panels guide, manual) and the caller alone where the caller and talkgroup don't fit (R3-07), split with their code; the `fork-notes/` parts stay fork-only | 7, 8 |
-| `f2209888` | The compact confirmation bound to its offer's serial, checked before each key and draw, and its choices drawn before they take a key (R3-01, R3-02; `ui_menus_confirm_serial`, `zoneswap:` in `ui_sim.c`); Add to zone importing only the offer read, which is not panels code, goes in 8 with it. Its `expect:zs_imports=` line in `ui_sim.c` goes in 7 (row `40deafc3`) | 7, 8 |
-| `9398f43b` | `uiFlowTestPanels`' confirmation flows check each page, the choices and the outcome, Factory reset included (`factoryreset=`, `zs_imports=`), and task-flows.md says so | 8 |
+| `f2209888` | The compact confirmation bound to its offer's serial, checked before each key and draw, and its choices drawn before they take a key (R3-01, R3-02; `ui_menus_confirm_serial`, `zoneswap:` in `ui_sim.c`); Add to zone importing only the offer read, which is not panels code, goes in 7b with it. Its `expect:zs_imports=` line in `ui_sim.c` goes in 7 (row `40deafc3`) | 7, 7b |
+| `9398f43b` | `uiFlowTestPanels`' confirmation flows check each page, the choices and the outcome, Factory reset included (`factoryreset=`, `zs_imports=`), and task-flows.md says so | 7b, 8 |
 | `b34e07bb` | A private call keeps the target's name on the 160 px classes (the type whole, the target cut) | 8 |
 | `3929d72d` | The Theme focus repair only after a theme change, in one pass (`UI_SET_TRACE`, `setchecks` in `run-ui`) | 7 |
 | `9a6e156e` | Panels' refresh tick reuses the tick's GPS power read (`powerreads=200` in `run-ui`) | 7 |
-| `fee50840` | The confirmation's measure and check in frames of their own, off `ui_push`'s (the UI task's deepest path): goes with `f2209888`; without it the GD-88 UI keeps 120 B instead of 204 B, so PR 8's cut is stack-checked on the GD-88 and the MD-380 (308 B) before it goes up | 8 |
+| `fee50840` | The confirmation's measure and check in frames of their own, off `ui_push`'s (the UI task's deepest path): goes with `f2209888`; without it the GD-88 UI keeps 120 B instead of 204 B, so PR 7b's cut is stack-checked on the GD-88 and the MD-380 (316 B) before it goes up | 7b |
 | `cffae110` | The simulator refuses PTT in the radio core's order (SFR, RX only, then DMR and NXDN without the codec; `pttrefuse`, `txdeny=`) | 7 |
 | `22860052` | A refused PTT on the full layouts in 8x16 before both lines (`panels.c`, the portrait cases in `uiPrototypeTest.py`) | 7 |
 | `c5a8a899` | The reason short forms only on drawables at most 160 px wide (`uiPrototypeTest.py` with a hand-set inset) | 8 |
-| `8b05e0fc`, `07f97e68`, `f9c7a60d` | A confirmation's draw reads its offer once (`list_draw_body`, `ui_svc_zone_offer_serial`, `zonegone:`, `zsreads:`); fresh choices wait for their first frame; the reading is its screen's (`confirm_level`) and an action takes the offer drawn (`offer_read`, both looks): with `f2209888`. `07f97e68`'s `queuedopen:` in `ui_sim.c` goes in 7 (row `40deafc3`) | 7, 8 |
-| `fe7e79d9` | `uiFlowTestPanels`' confirmation flows check a drawn, focused choice and Use anyway's next change | 8 |
-| `60038f41` | ui.md's confirmations and zone-share.md's offer actions, with the code above | 8 |
-| `8fce3bd3` | `list_draw` a function again (59 unresolved calls in the stack check): with `8b05e0fc` | 8 |
-| `40deafc3` | A screen that decides takes no key before it is drawn, in every look (`top_drawn`, `SF_DRAWN_FIRST` on Add to zone; `SF_CONFIRM` defined in every build): the shared part (`ui_nav.h`, `ui_push`, `ui_pop`, the key guard, `uiFlowTest`'s four flows) goes in PR 7, the panels cases of its test with PR 8. The four flows use `queued:`, `queuedopen:` and `expect:zs_imports=`, so PR 7 carries those simulator pieces, placed before `40deafc3`: `37f8d381`'s `queued:` token, `07f97e68`'s `queuedopen:` (its comment, `open_keys_deliver` and the call in `step()`, re-cut without `8b05e0fc`'s `zs_sim.frames` line), `f2209888`'s `zs_imports` check (upstream's simulator already counts `zs_sim.imports`), and `eed6a909`'s whole-token copy, which those tokens use. Cut onto the upstream base without them, the four flows fail 16 times on four key maps (Codex round 8, R8-02) | 7, 8 |
-| `71bcef63` | A confirmation's page or rows follows the theme at each draw (`confirm_on`, `CF_READ`): with `f2209888` | 8 |
+| `8b05e0fc`, `07f97e68`, `f9c7a60d` | A confirmation's draw reads its offer once (`list_draw_body`, `ui_svc_zone_offer_serial`, `zonegone:`, `zsreads:`); fresh choices wait for their first frame; the reading is its screen's (`confirm_level`) and an action takes the offer drawn (`offer_read`, both looks): with `f2209888`. `07f97e68`'s `queuedopen:` in `ui_sim.c` goes in 7 (row `40deafc3`) | 7, 7b |
+| `fe7e79d9` | `uiFlowTestPanels`' confirmation flows check a drawn, focused choice and Use anyway's next change | 7b |
+| `60038f41` | ui.md's confirmations and zone-share.md's offer actions, with the code above | 7b |
+| `8fce3bd3` | `list_draw` a function again (59 unresolved calls in the stack check): with `8b05e0fc` | 7b |
+| `40deafc3` | A screen that decides takes no key before it is drawn, in every look (`top_drawn`, `SF_DRAWN_FIRST` on Add to zone; `SF_CONFIRM` defined in every build): the shared part (`ui_nav.h`, `ui_push`, `ui_pop`, the key guard, `uiFlowTest`'s four flows) goes in PR 7, the panels cases of its test with PR 8. The four flows use `queued:`, `queuedopen:` and `expect:zs_imports=`, so PR 7 carries those simulator pieces, placed before `40deafc3`: `37f8d381`'s `queued:` token, `07f97e68`'s `queuedopen:` (its comment, `open_keys_deliver` and the call in `step()`, re-cut without `8b05e0fc`'s `zs_sim.frames` line), `f2209888`'s `zs_imports` check (upstream's simulator already counts `zs_sim.imports`), and `eed6a909`'s whole-token copy, which those tokens use. Cut onto the upstream base without them, the four flows fail 16 times on four display and key map pairs (Codex round 8, R8-02) | 7, 8 |
+| `71bcef63` | A confirmation's page or rows follows the theme at each draw (`confirm_on`, `CF_READ`): with `f2209888` | 7b |
 | `e85f66c6`, `159677d0`, `c1b73263` | A repeater channel's refused PTT inside the screen in panels' frame (`ui_screens.c` under `CONFIG_UI_THEME_PANELS`); re-cut as one change, without the wrapped line the middle commit sized and the last removed. `c1b73263` also corrects the offer text's byte counts | 8 |
 | `14e691ed` | An offer's longest text whole (192 bytes), `zoneoffer:<src>,long`: a side fix to zone sharing, its own small PR before the series, re-cut onto the base. Its test there is `666306e4`'s `uiFlowTest` flow (no panels: the longest offer on the original look's 240 x 320 and 320 x 240, where it fits above the choices; it fails with the 128-byte buffer), with the `zoneoffer:<src>,long` hunk of `ui_sim.c`. `test_longest_offer_text_is_whole` (`uiPrototypeTest.py`, five panels classes and the paged reader) is panels' regression and goes in 8 | side |
-| `ed62414c` | The flows step through every choice; the offer guards' checks; `uiSvcZoneTest` (its Makefile entry and stub): the flow and prototype tests with PR 8, `uiSvcZoneTest` with `8b05e0fc`'s `ui_svc_zone_offer_serial` | 8 |
-| `d87e36ed` | ui.md, zone-share.md, task-flows.md, with the code above | 7, 8 |
+| `ed62414c` | The flows step through every choice; the offer guards' checks; `uiSvcZoneTest` (its Makefile entry and stub): the flows and `uiSvcZoneTest` (with `8b05e0fc`'s `ui_svc_zone_offer_serial`) in 7b, the compact prototype cases in 8 | 7b, 8 |
+| `d87e36ed` | ui.md, zone-share.md, task-flows.md, with the code above | 7, 7b |
 | `065f05b4` | Panels' short forms for the repeater and hotspot refusals on the compact line (`ui_deny_short`, two panels keys with their translations, `pttrefuse:<n>`): with `bda1473d`'s reason keys; superseded by the next row: re-cut without the two keys | 8 |
 | `fa1812ba`, `7bf10936` | On the compact layout a refused PTT's reason wraps onto two lines (`panels_why_line` in both layouts, `home_deny_wrap` in the reference body; the short forms of `065f05b4` removed); `pttrefuse:<n>` and its test | 8 |
 | `b2bcbaf6` | The refused PTT's wrap only on the 160 px classes (`UI_DENY_WRAP_W`): with `fa1812ba` | 8 |
 | `15a9c451` | A full-layout refusal too wide for 8x16 wraps (`ui_screens.c` under `CONFIG_UI_THEME_PANELS`, tall displays); `uiSimFr` with P25 trunking for its test: with `e85f66c6` | 8 |
 | `9c877485` | A wrapped reason keeps a word that ends at the line's end (`panels_why_line`): with `fa1812ba` | 8 |
 | `b95a8f40` | The longest offer's last word compared whole: with `test_longest_offer_text_is_whole` | 8 |
-| `014d070c` | The confirmation flows check the focus as drawn (`dlfocus`), on the choice acted on too: with `fe7e79d9` | 8 |
-| `fcccb3c1` | The original look reads a cut warning before its choices take a key, and a replacement offer's approval is its own (the reader in every look, `CF_PREVIEW`): shared code, an upstream fix (Discussion, Upstream issues). It builds on the reader of `f2209888`, `8b05e0fc`, `71bcef63` and `fee50840`, so it goes with them in 8, its `uiFlowTest` flows and `ui_sim.c`'s `confirmpage` in every build included; cut alone onto `main` it would carry the reader's shared parts with it (an open item below) | 8 |
-| `efbb13b7` | A confirmation acts only on lines and rows it drew (`confirm_read`, `row_shown`, `ui_list_shown`; `focusrow`, `focusdrawn`, `shownrow<N>` in `ui_sim.c`): with `fcccb3c1`; the row check is shared and fixes the original look too | 8 |
+| `014d070c` | The confirmation flows check the focus as drawn (`dlfocus`), on the choice acted on too: with `fe7e79d9` | 7b |
+| `fcccb3c1` | The original look reads a cut warning before its choices take a key, and a replacement offer's approval is its own (the reader in every look, `CF_PREVIEW`): shared code, an upstream fix (Discussion, Upstream issues). It builds on the reader of `f2209888`, `8b05e0fc`, `71bcef63` and `fee50840`, so PR 7b carries their shared parts (see PR 7b), its `uiFlowTest` flows and `ui_sim.c`'s `confirmpage` in every build included | 7b |
+| `efbb13b7` | A confirmation acts only on lines and rows it drew (`confirm_read`, `row_shown`, `ui_list_shown`; `focusrow`, `focusdrawn`, `shownrow<N>` in `ui_sim.c`): with `fcccb3c1`; the row check is shared and fixes the original look too | 7b |
 | `666306e4` | `uiFlowTest`'s longest-offer flow: the side PR's test (row `14e691ed`) | side |
-| `7d7121bf` | The confirmation measured at its draw only, not also as it opens (`confirm_enter`): no behavior change, checked by size (208 B in the DM-1701's maximal build) and the suite passing before and after; with `fcccb3c1`, after `fee50840` | 8 |
-| `cfa6fef1`, `26dfec49` (the DM-1701 part) | The DM-1701's maximal build leaves `FONT_AA` out, with its reason (the original look would draw those fonts; no `FONT_AA_THEME_ONLY`): the PR whose reader overflows that build, with `fcccb3c1` and `efbb13b7`; the PR says the maximal build stops covering `FONT_AA` there | 8 |
-| `26dfec49` (the MD-UV380 part) | The MD-UV380's `FONT_AA` skip with the same corrected reason | 9c |
-| `babae820` | The original look's cut-warning pages pass `expect:layout=0` (`uiPrototypeTest.py`): with `fcccb3c1` | 8 |
-| `76619b2f`, `25e0ca0a` | A burst on a replacement offer stops at its sender's page; a choice drawn only under a banner takes no OK (`uiPrototypeTest.py`): with `efbb13b7`. The Fable report in `76619b2f` stays fork-only | 8 |
-| `7fd6188e`, `6825d991` | The volume bar covers a confirmation like a banner (`covered()`, both looks) and `confirm_draw` out of line so the UI task's frame doesn't grow: with `efbb13b7`; stack-checked on the GD-88, MD-380 and MD-9600 | 8 |
-| `d36ba9b9` | A replacement offer's choices drawn only under the volume bar (`uiPrototypeTest.py`): with `7fd6188e` | 8 |
-| `1dc905eb`, `45cb3a16` | ui.md and the manual: the volume bar as a cover, the 3 s wait: with `7fd6188e` | 8 |
-| `1bf56108` | A two-line toast covers a confirmation like a banner (`ui_toast_two`: `ui_screens.c`'s reference bottom row and `panels.c`'s toast mark it, `covered()` counts it): with `7fd6188e` | 8 |
-| `1b006126` | No rendered focus on a confirmation's text page (`ui_draw_confirm_page` clears `ui_focus_drawn`): with `fcccb3c1` | 8 |
-| `7f1ba105` | Add to zone imports only the offer whose Import opened it (`offer_chosen_at`): with `f2209888` and `f9c7a60d`, an upstream fix (Discussion, Upstream issues). Accepted, not fixed (Codex round 7, R7-03; decided Nov 29): Add to zone opened again for the same offer from Messages and backed out of sends the first list's OK back to the offer, which imports nothing; Import there opens Add to zone again. The PR says so, as zone-share.md 5.2 does | 8 |
+| `7d7121bf` | The confirmation measured at its draw only, not also as it opens (`confirm_enter`): no behavior change, checked by size (208 B in the DM-1701's maximal build) and the suite passing before and after; with `fcccb3c1`, after `fee50840` | 7b |
+| `cfa6fef1`, `26dfec49` (the DM-1701 part) | The DM-1701's maximal build leaves `FONT_AA` out, with its reason (the original look would draw those fonts; no `FONT_AA_THEME_ONLY`): the PR whose reader overflows that build, with `fcccb3c1` and `efbb13b7` (decided Nov 29); the PR says the maximal build stops covering `FONT_AA` there | 7b |
+| `26dfec49` (the MD-UV380 part) | The MD-UV380's `FONT_AA` skip with the same corrected reason, in the PR whose fit turns panels on in that maximal build (decided Nov 29) | 8 |
+| `babae820` | The original look's cut-warning pages pass `expect:layout=0` (`uiPrototypeTest.py`): with `fcccb3c1` | 7b |
+| `76619b2f`, `25e0ca0a` | A burst on a replacement offer stops at its sender's page; a choice drawn only under a banner takes no OK (`uiPrototypeTest.py`): with `efbb13b7`. The Fable report in `76619b2f` stays fork-only | 7b |
+| `7fd6188e`, `6825d991` | The volume bar covers a confirmation like a banner (`covered()`, both looks) and `confirm_draw` out of line so the UI task's frame doesn't grow: with `efbb13b7`; stack-checked on the GD-88, MD-380 and MD-9600 | 7b |
+| `d36ba9b9` | A replacement offer's choices drawn only under the volume bar (`uiPrototypeTest.py`): with `7fd6188e` | 7b |
+| `1dc905eb`, `45cb3a16` | ui.md and the manual: the volume bar as a cover, the 3 s wait: with `7fd6188e` | 7b |
+| `1bf56108` | A two-line toast covers a confirmation like a banner (`ui_toast_two`: `ui_screens.c`'s reference bottom row and `panels.c`'s toast mark it, `covered()` counts it): with `7fd6188e` | 7b |
+| `1b006126` | No rendered focus on a confirmation's text page (`ui_draw_confirm_page` clears `ui_focus_drawn`): with `fcccb3c1` | 7b |
+| `7f1ba105` | Add to zone imports only the offer whose Import opened it (`offer_chosen_at`): after `f2209888` and `f9c7a60d`, an upstream fix (Discussion, Upstream issues). Accepted, not fixed (Codex round 7, R7-03; decided Nov 29): Add to zone opened again for the same offer from Messages and backed out of sends the first list's OK back to the offer, which imports nothing; Import there opens Add to zone again (no host test). The PR says so, as zone-share.md 5.2 does | 7b |
 | `32ed616f` | A build with Chinese breaks an ASCII line where one without it does (`ui_wrap_line`'s CJK path); `uiSimZh` with Italian for its test: with `9c877485`, which relies on the break. The shared function's change is an upstream fix too, and could go up alone before the series with an original-look case | 8 |
 | `b870fe42` | Panels' hint row: a row with no group to drop whole across the screen, else cut at its end on every layout (`panels_bottom`); `expect:midcuts` in `ui_sim.c` | 7 |
 | `a3b4239d`, `bed42388` | A full-layout hint footer wraps to two lines (`panels_hint_row`, `panels_hint_two_lines`, Home's pane above both); `expect:onepaper`. `bed42388`'s expectation is replaced by `a3b4239d`'s: re-cut as one, after `b870fe42` | 7 |
 | `3f99ef47` | The full layout's least height makes room for a two-line footer (`ui_layout_regions` drops the zone line where the activity row would be left under a line; the shared function's condition is unchanged where the bottom row isn't raised) and the footer's lines from one left edge; `expect:sameleft`: with `a3b4239d` | 7 |
-| `eed6a909` | The simulator fails a script token it would cut (`copy_whole`), `queued:` 127 bytes, and the burst test checks its last key is pressed: the simulator part in 7 with `queued:` and `queuedopen:` (row `40deafc3`), the burst checks with `efbb13b7` in 8 | 7, 8 |
-| `80eef517` | Add to zone's first frame after a queued Down (`uiPrototypeTest.py`). It checks `40deafc3`'s first-frame guard, but its script uses the simulator's `rows` and `queued:` tokens, which arrive with `816f3a49` and `37f8d381` in PR 8 (cut onto the upstream base, it stops at "unknown key rows"; Codex round 7, R7-06). So the whole test goes in 8, after that harness; in PR 7, `uiFlowTest`'s four flows test `40deafc3`, with the simulator pieces they use (row `40deafc3`) | 8 |
-| `aba64a7b` | `expect:joined` and the narrow original look's Chinese ending checked whole: with `fcccb3c1` | 8 |
-| `b694e36c` | task-flows.md: where a confirmation's text pages and which test runs it: with `9398f43b` | 8 |
-| `03954118`, `7b794a1b` | `ui_overlay_top` marks the frame (`ui_overlay_drawn`), a one-byte focus clear, one measure in `panels_bottom`, `covered()` without the volume screen's test: re-cut into `1bf56108`, `1b006126`, `a3b4239d` and `7fd6188e` (the GD-88 maximal build's 48 B). Nearly no behavior of their own: since a banner's frame is marked too, after Back hides a waiting banner a pick key in the same burst waits one frame, the safe direction, deciding nothing (Fable round 3, note 2) | 7, 8 |
-| `77ef7e8d` | The DM-1701's clean overflow (544 B) in its `FONT_AA` note: with `cfa6fef1` | 8 |
+| `eed6a909` | The simulator fails a script token it would cut (`copy_whole`), `queued:` 127 bytes, and the burst test checks its last key is pressed: the simulator part in 7 with `queued:` and `queuedopen:` (row `40deafc3`), the burst checks with `efbb13b7` in 7b | 7, 7b |
+| `80eef517` | Add to zone's first frame after a queued Down (`uiPrototypeTest.py`). It checks `40deafc3`'s first-frame guard, but its script uses the simulator's `rows` and `queued:` tokens, which arrive with `816f3a49` and `37f8d381`'s shared parts in PR 7b (cut onto the upstream base, it stops at "unknown key rows"; Codex round 7, R7-06). So the whole test goes in 7b, after that harness; in PR 7, `uiFlowTest`'s four flows test `40deafc3`, with the simulator pieces they use (row `40deafc3`) | 7b |
+| `aba64a7b` | `expect:joined` and the narrow original look's Chinese ending checked whole: with `fcccb3c1` | 7b |
+| `b694e36c` | task-flows.md: where a confirmation's text pages and which test runs it: with `9398f43b` | 7b |
+| `03954118`, `7b794a1b` | `ui_overlay_top` marks the frame (`ui_overlay_drawn`), a one-byte focus clear, one measure in `panels_bottom`, `covered()` without the volume screen's test: re-cut into `1bf56108`, `1b006126`, `a3b4239d` and `7fd6188e` (the GD-88 maximal build's 48 B). Nearly no behavior of their own: since a banner's frame is marked too, after Back hides a waiting banner a pick key in the same burst waits one frame, the safe direction, deciding nothing (Fable round 3, note 2) | 7, 7b |
+| `77ef7e8d` | The DM-1701's clean overflow (544 B) in its `FONT_AA` note: with `cfa6fef1` | 7b |
 | `68aec729`, `b932e550` | `LTO=3p`, link-time optimization of the third-party code alone (the same build as `LTO=1 LTO_3P=1 LTO_EXCLUDE=$(APP_SRC)`; `Makefile`, build-config.md's LTO rows), then the flags stamp naming the `-fno-lto` sources, so a change of LTO mode rebuilds, and a rebuild for new flags removing the old call graphs (`.ci`) with the objects (Codex round 7, R7-02, R7-04). Build rules: no host test; the PR shows MD-380 full LTO then `LTO=3p` in one build directory (300 objects compiled, UI 224 B free as from clean) and GD-88 plain then `LTO=3p` (12 tasks, no duplicate rows) | 1 |
-| `47600c62`, `17125544` | The GD-88's maximal build: `MAXIMAL_VARS := LTO=3p` (776 B) and `MAXIMAL_SKIP += BACKLIGHT_TEST` (1,848 B of headroom; with the pages it still fits, 808 B free at `08ca6517`, 816 B at `128909a6`), after `68aec729`. If the bring-up branch is in `main` earlier and PR 7 or 8 overflows that build, they move to that PR | 9d |
-| `0efaf4a5`, `f5b7848f` | A choice acts only if nothing covers its screen as the key acts (`row_shown` also requires `!covered()`, both looks), and the volume bar covers until a frame without it is drawn (the volume painter marks `ui_overlay_drawn`; `capture:<ms>` in `ui_sim.c`): an upstream fix (Discussion, Upstream issues), after `efbb13b7`, `7fd6188e` and `1bf56108`. `test_choice_acts_only_when_uncovered` fails without either (at `08ca6517`, 16 subtests without `0efaf4a5`'s key-time check and 6 without `f5b7848f`'s painted-bar mark; the count grows as cases are added); stack-checked on the GD-88, MD-380 and MD-9600 | 8 |
-| `25763d65` | A digit under a cover doesn't move the focus either (`list_key` returns before it sets the focus; a digit for a row not yet drawn, pressed uncovered, still focuses and shows it first; Codex round 8, R8-01): with `0efaf4a5`. `test_choice_acts_only_when_uncovered`'s digit cases under a banner and the volume bar (8 subtests fail without it, at `25763d65`) | 8 |
-| `65d28f17` | The simulator's `shot:` saves the frame on the screen during `capture:`, and `sim_reset` ends a capture and the frame due (R8-03, R8-04); `uiFlowTest`'s `check_capture`, each case failing without its fix: with `f5b7848f` | 8 |
-| `cec6a813`, `3823ba10` | ui.md and the manual: a two-line notice is a cover, a row acts only uncovered, and a key pressed under a cover does nothing, so the user presses it again: with `0efaf4a5` | 8 |
-| `4a554f37` | ui.md and the manual: a digit under a cover leaves the focus: with `25763d65`; its Discussion part stays fork-only | 8 |
-| `f80a4fd9`, `48778a93`, `8eb27970` | Add to zone imports into the zone picked (`expect:zs_into` in `ui_sim.c`, `uiPrototypeTest.py`), the service hands `zone_import_channel` that zone (`uiSvcZoneTest`, zones 0, 1 and 2), and zone-share.md on Add to zone opened twice for one offer (R7-03): with `7f1ba105`; `uiSvcZoneTest`'s part with `ed62414c` | 8 |
-| `b2704049` | task-flows.md and ui.md: a full-layout confirmation pages where its text doesn't fit, with the classes measured (R7-07), and ui.md's measure at the draw only (`7d7121bf`): with `b694e36c` | 8 |
-| `887a80c4` | ui.md and task-flows.md: the general fit rule, each measured example labeled by fixture and language (R8-05): with `b2704049`; its Discussion part stays fork-only | 8 |
+| `47600c62`, `17125544`, `88506560` (its `boards/gd88/config.mk` hunk) | The GD-88's maximal build: `MAXIMAL_VARS := LTO=3p` (776 B) and `MAXIMAL_SKIP += BACKLIGHT_TEST` (1,848 B of headroom; with the pages it still fits, about 800 B free; 2,652 B free without them at `88506560`); `88506560` gives the comment's figures as measured, after `68aec729`. If the bring-up branch is in `main` earlier and PR 7 or 8 overflows that build, they move to that PR | 9d |
+| `0efaf4a5`, `f5b7848f` | A choice acts only if nothing covers its screen as the key acts (`row_shown` also requires `!covered()`, both looks), and the volume bar covers until a frame without it is drawn (the volume painter marks `ui_overlay_drawn`; `capture:<ms>` in `ui_sim.c`): an upstream fix (Discussion, Upstream issues), after `efbb13b7`, `7fd6188e` and `1bf56108`. `test_choice_acts_only_when_uncovered` fails without either (at `08ca6517`, 16 subtests without `0efaf4a5`'s key-time check and 6 without `f5b7848f`'s painted-bar mark; the count grows as cases are added); stack-checked on the GD-88, MD-380 and MD-9600 | 7b |
+| `25763d65` | A digit under a cover doesn't move the focus either (`list_key` returns before it sets the focus; a digit for a row not yet drawn, pressed uncovered, still focuses and shows it first; Codex round 8, R8-01): with `0efaf4a5`. `test_choice_acts_only_when_uncovered`'s digit cases under a banner and the volume bar (8 subtests fail without it, at `25763d65`) | 7b |
+| `65d28f17` | The simulator's `shot:` saves the frame on the screen during `capture:`, and `sim_reset` ends a capture and the frame due (R8-03, R8-04); `uiFlowTest`'s `check_capture`, each case failing without its fix: with `f5b7848f` | 7b |
+| `cec6a813`, `3823ba10` | ui.md and the manual: a two-line notice is a cover, a row acts only uncovered, and OK or a digit pressed under a cover does nothing, so the user presses it again: with `0efaf4a5` | 7b |
+| `4a554f37` | ui.md and the manual: a digit under a cover leaves the focus: with `25763d65`; its Discussion part stays fork-only | 7b |
+| `f80a4fd9`, `48778a93`, `8eb27970` | Add to zone imports into the zone picked (`expect:zs_into` in `ui_sim.c`, `uiPrototypeTest.py`), the service hands `zone_import_channel` that zone (`uiSvcZoneTest`, zones 0, 1 and 2), and zone-share.md on Add to zone opened twice for one offer (R7-03): with `7f1ba105`; `uiSvcZoneTest`'s part with `ed62414c`'s, also in 7b | 7b |
+| `b2704049` | task-flows.md and ui.md: a full-layout confirmation pages where its text doesn't fit, with the classes measured (R7-07), and ui.md's measure at the draw only (`7d7121bf`): the full layout's paging (panels' `BODY_FIRST`) in 8, the measure at the draw with `7d7121bf` in 7b | 7b, 8 |
+| `887a80c4` | ui.md and task-flows.md: the general fit rule, each measured example labeled by fixture and language (R8-05): split as `b2704049`; its Discussion part stays fork-only | 7b, 8 |
 
 ## Side PRs that came up
 
@@ -393,19 +453,24 @@ code it checks. The `fork-notes:` commits stay fork-only.
   local-setup.md lists them). Read each in a check or drop it. Not needed for upstream's GCC CI.
 - **The pixel baseline tools** (`fork-notes/tools/snapshot.py`, `compare.py`) as `tools/`, if the maintainers want a
   no-visual-change proof beyond the gallery (Discussion question).
+- **`test/ppp-fcs-sign-compare`:** `4335d54e` keeps `pppTest`'s FCS check clear of GCC's `-Wsign-compare`. Not GUI
+  work; a one-line test fix on its own.
+
+Commits in no PR: `f9019890` and `226ad2d4` are fixes from the bring-up branch's merge with `main`
+(`core/hostlink/build_info.c`, the feature matrix's bring-up status) and belong to that merge, not to a GUI PR.
+`dc9e29d6` (the grids' column split) was superseded by later grid code.
 
 ## Fork-only material: never in an upstream PR
 
 - The fork section of `CLAUDE.md`, `fork-notes/`, the "Fork-only" block at the end of `tools/generic_allow.txt`,
-  `docs/superpowers/`, `docs/testing/gd88-gui-ci-*.md`.
+  `docs/superpowers/`, `docs/testing/gd88-gui-ci-*.md`, and the line in `docs/testing/README.md` that links
+  `gd88-gui-ci-2026-11-25.md` (from `c1588c42`; upstream it would be a broken link).
 - `docs/ux/wireframes/gd88-home-profiles.html` (the earlier prototype; the step 2 renders are the visual reference).
 
 ## Open items to settle before PR 7
 
-- The confirmation reader is now shared behavior that fixes upstream's own consent gaps (`fcccb3c1`, `efbb13b7`). Offer
-  it as a fix PR onto `main` ahead of the theme series (the reader's shared parts with it, `uiFlowTest`'s flows as its
-  test), or keep it in PR 8 as planned above? Ask in the Discussion.
-
+- The confirmation reader is PR 7b (decided Nov 29). Whether it should go onto `main` ahead of the theme series is
+  question 11 in the Discussion; if so, it is re-cut without PR 7's panels parts.
 - The gallery's light and high-contrast pages in a panels class repeat the Day frame, since panels ignores Colors (the
   night pages draw panels' Night since `cbae19f3`). Skip them in panels classes? (Discussion question 9.)
 - The plain `320x240` class stays the GD-88's Original look; the GD-88's panels look is `320x240iR10-panels`.
