@@ -288,9 +288,9 @@ Translations: none in 9a to 9c; 9d none.
 
 ### Where the review fixes go (`ae986483`..HEAD)
 
-The four review rounds' commits (Codex at `59f54ac8`, its re-review and QA at `20a8bce1`, its final check at
-`d4fd26f3`, its narrow check at `ae990310`) are re-cut with the PR whose
-code they fix. A commit that spans two PRs is split by file area as the rest of the re-cut is; its test goes with the
+The review rounds' commits (Codex at `59f54ac8`, its re-review and QA at `20a8bce1`, its final check at
+`d4fd26f3`, its narrow check at `ae990310`, its verifications at `030d0135` and `4b200bca`, and the Fable checks
+between them) are re-cut with the PR whose code they fix. A commit that spans two PRs is split by file area as the rest of the re-cut is; its test goes with the
 code it checks. The `fork-notes:` commits stay fork-only.
 
 | Commit | What | PR |
@@ -350,6 +350,25 @@ code it checks. The `fork-notes:` commits stay fork-only.
 | `fcccb3c1` | The original look reads a cut warning before its choices take a key, and a replacement offer's approval is its own (the reader in every look, `CF_PREVIEW`): shared code, an upstream fix (Discussion, Upstream issues). It builds on the reader of `f2209888`, `8b05e0fc`, `71bcef63` and `fee50840`, so it goes with them in 8, its `uiFlowTest` flows and `ui_sim.c`'s `confirmpage` in every build included; cut alone onto `main` it would carry the reader's shared parts with it (an open item below) | 8 |
 | `efbb13b7` | A confirmation acts only on lines and rows it drew (`confirm_read`, `row_shown`, `ui_list_shown`; `focusrow`, `focusdrawn`, `shownrow<N>` in `ui_sim.c`): with `fcccb3c1`; the row check is shared and fixes the original look too | 8 |
 | `666306e4` | `uiFlowTest`'s longest-offer flow: the side PR's test (row `14e691ed`) | side |
+| `7d7121bf` | The confirmation measured at its draw only, not also as it opens (`confirm_enter`): no behavior change, checked by size (208 B in the DM-1701's maximal build) and the suite passing before and after; with `fcccb3c1`, after `fee50840` | 8 |
+| `cfa6fef1`, `26dfec49` (the DM-1701 part) | The DM-1701's maximal build leaves `FONT_AA` out, with its reason (the original look would draw those fonts; no `FONT_AA_THEME_ONLY`): the PR whose reader overflows that build, with `fcccb3c1` and `efbb13b7`; the PR says the maximal build stops covering `FONT_AA` there | 8 |
+| `26dfec49` (the MD-UV380 part) | The MD-UV380's `FONT_AA` skip with the same corrected reason | 9c |
+| `babae820` | The original look's cut-warning pages pass `expect:layout=0` (`uiPrototypeTest.py`): with `fcccb3c1` | 8 |
+| `76619b2f`, `25e0ca0a` | A burst on a replacement offer stops at its sender's page; a choice drawn only under a banner takes no OK (`uiPrototypeTest.py`): with `efbb13b7`. The Fable report in `76619b2f` stays fork-only | 8 |
+| `7fd6188e`, `6825d991` | The volume bar covers a confirmation like a banner (`covered()`, both looks) and `confirm_draw` out of line so the UI task's frame doesn't grow: with `efbb13b7`; stack-checked on the GD-88, MD-380 and MD-9600 | 8 |
+| `d36ba9b9` | A replacement offer's choices drawn only under the volume bar (`uiPrototypeTest.py`): with `7fd6188e` | 8 |
+| `1dc905eb`, `45cb3a16` | ui.md and the manual: the volume bar as a cover, the 3 s wait: with `7fd6188e` | 8 |
+| `1bf56108` | A two-line toast covers a confirmation like a banner (`ui_toast_two`: `ui_screens.c`'s reference bottom row and `panels.c`'s toast mark it, `covered()` counts it): with `7fd6188e` | 8 |
+| `1b006126` | No rendered focus on a confirmation's text page (`ui_draw_confirm_page` clears `ui_focus_drawn`): with `fcccb3c1` | 8 |
+| `7f1ba105` | Add to zone imports only the offer whose Import opened it (`offer_chosen_at`): with `f2209888` and `f9c7a60d`, an upstream fix (Discussion, Upstream issues) | 8 |
+| `32ed616f` | A build with Chinese breaks an ASCII line where one without it does (`ui_wrap_line`'s CJK path); `uiSimZh` with Italian for its test: with `9c877485`, which relies on the break. The shared function's change is an upstream fix too, and could go up alone before the series with an original-look case | 8 |
+| `b870fe42` | Panels' hint row: a row with no group to drop whole across the screen, else cut at its end on every layout (`panels_bottom`); `expect:midcuts` in `ui_sim.c` | 7 |
+| `a3b4239d`, `bed42388` | A full-layout hint footer wraps to two lines (`panels_hint_row`, `panels_hint_two_lines`, Home's pane above both); `expect:onepaper`. `bed42388`'s expectation is replaced by `a3b4239d`'s: re-cut as one, after `b870fe42` | 7 |
+| `3f99ef47` | The full layout's least height makes room for a two-line footer (`ui_layout_regions` drops the zone line where the activity row would be left under a line; the shared function's condition is unchanged where the bottom row isn't raised) and the footer's lines from one left edge; `expect:sameleft`: with `a3b4239d` | 7 |
+| `eed6a909` | The simulator fails a script token it would cut (`copy_whole`), `queued:` 127 bytes, and the burst test checks its last key is pressed: the simulator part with the first PR that adds `queued:` (`816f3a49`), the burst checks with `efbb13b7` | 8 |
+| `80eef517` | Add to zone's first frame after a queued Down (`uiPrototypeTest.py`): with `40deafc3`, its panels case in 8 | 7, 8 |
+| `aba64a7b` | `expect:joined` and the narrow original look's Chinese ending checked whole: with `fcccb3c1` | 8 |
+| `b694e36c` | task-flows.md: where a confirmation's text pages and which test runs it: with `9398f43b` | 8 |
 
 ## Side PRs that came up
 
