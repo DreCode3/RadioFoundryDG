@@ -309,8 +309,9 @@ void ui_draw_banner(const ui_state_t *s);
 #define UI_ITEM_EDIT	0x08u	// the row's inline editor is open
 #define UI_ITEM_INFO	0x10u	// a text line, not something to pick (never focused)
 #define UI_ITEM_PREVIEW	0x20u	// the label is the start of a longer text (a message): shortened at its end, not the middle
-// A theme with a color of its own for these (panels: bright red, kept on the focus) draws them in it; the reference
-// theme draws the row as the flag it also has, if any (WARN on a destructive choice, TEMP on a changed channel value)
+// A theme with colors of its own for these (panels: bright red, bright green, kept on the focus) draws them in them; the
+// reference theme draws the row as the flag it also has, if any (WARN on a destructive choice, TEMP on a changed channel
+// value)
 #define UI_ITEM_NEG	0x40u	// a choice that removes, discards or resets something
 #define UI_ITEM_CHANGED	0x80u	// a value changed from the one stored (an editor's), not saved yet
 

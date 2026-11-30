@@ -64,11 +64,12 @@ static const panels_metrics_t *panels_m(void)
 static color_t panels_bar_fg;	// the bottom row's text
 static color_t panels_row_bg, panels_row_focus, panels_accent;
 static color_t panels_gutter;	// Home's background, around its panes
-static color_t panels_neg;	// a destructive choice and a changed value (UI_ITEM_NEG, UI_ITEM_CHANGED): bright red
+static color_t panels_neg;	// a destructive choice (UI_ITEM_NEG): bright red
+static color_t panels_changed;	// a value changed from the one stored (UI_ITEM_CHANGED): bright green
 
 // The profile look's Day and Night palettes, and its colors outside the shared tokens (index: night)
 typedef struct {
-	color_t row_bg, row_focus, accent, bar_fg, gutter, neg;
+	color_t row_bg, row_focus, accent, bar_fg, gutter, neg, changed;
 } panels_extra_colors_t;
 static const ui_colors_t panels_palettes[] = {	// by UI_PALETTE_*
 	{ .bg = RGB565(220, 234, 244), .fg = RGB565(23, 40, 53), .dim = RGB565(53, 78, 101),
@@ -86,11 +87,14 @@ static const ui_colors_t panels_palettes[] = {	// by UI_PALETTE_*
 	  .chnum = RGB565(180, 194, 209), .strip_bg = RGB565(25, 38, 52), .strip_warn = RGB565(245, 198, 104),
 	  .edit = RGB565(152, 191, 231) },
 };
+// The reds and greens read at least 4.8:1 (Day) and 5.9:1 (Night) on the screen's ground, the greens more than the
+// reds on the rows and the focus too: Day #007018 5.1:1 on the ground, 4.5 on a row, 3.8 on the focus (#CC0000:
+// 4.8, 4.3, 3.5); Night #60E070 10.8, 8.7, 5.4 (#FF6060: 6.1, 4.9, 3.1)
 static const panels_extra_colors_t panels_extra_colors[] = {
 	{ RGB565(205, 223, 237), RGB565(174, 204, 231), RGB565(36, 79, 136), RGB565(255, 255, 255),
-	  RGB565(155, 183, 207), RGB565(204, 0, 0) },
+	  RGB565(155, 183, 207), RGB565(204, 0, 0), RGB565(0, 112, 24) },
 	{ RGB565(30, 46, 63), RGB565(48, 76, 102), RGB565(152, 191, 231), RGB565(237, 242, 247), RGB565(8, 15, 23),
-	  RGB565(255, 96, 96) },
+	  RGB565(255, 96, 96), RGB565(96, 224, 112) },
 };
 
 // The colors outside the shared tokens go with the palette (UI_PALETTE_*), the only option the op takes
@@ -103,6 +107,7 @@ static void panels_colors(ui_colors_t *c, uint8_t palette)
 	panels_bar_fg = panels_extra_colors[palette].bar_fg;
 	panels_gutter = panels_extra_colors[palette].gutter;
 	panels_neg = panels_extra_colors[palette].neg;
+	panels_changed = panels_extra_colors[palette].changed;
 }
 
 // A color display (monochrome has no color for the panes) with a drawable area of at least 158 x 127 (a 160 x 128 panel
@@ -3065,8 +3070,8 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 	uint8_t flags = it->flags;
 	const char *value = it->value;
 	bool focus = c->focus;
-	// Red for a destructive choice and a changed value wins over the amber those rows have for the reference theme, and
-	// stays on the focus
+	// Red for a destructive choice and green for a changed value win over the amber those rows have for the reference
+	// theme, and stay on the focus
 	bool neg = (flags & (UI_ITEM_NEG | UI_ITEM_DIM)) == UI_ITEM_NEG;
 	bool changed = (flags & (UI_ITEM_CHANGED | UI_ITEM_DIM)) == UI_ITEM_CHANGED;
 	color_t fg = (flags & UI_ITEM_DIM) ? disabled : neg ? panels_neg : (flags & UI_ITEM_WARN) ? ui_col.warn : ui_col.fg;
@@ -3076,7 +3081,7 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 	if (flags & UI_ITEM_TEMP)
 		vfg = ui_col.warn;
 	if (changed)
-		vfg = panels_neg;
+		vfg = panels_changed;
 	// The 3x3 main menu's tiles 2 px apart (39 px high on 310 x 240), room for an icon over a line of text
 	// The full layout's narrow rows 1 px apart: room for a row's 12x24 text in its panel
 	int gap = l->kind == UI_LIST_HUB || g->pitch == PANELS_ROW_PITCH_NARROW ? 1 : panels_m()->row_gap;
@@ -3084,7 +3089,7 @@ static void panels_cell(const ui_list_t *l, const ui_list_geom_t *g, const ui_ce
 		panels_cell_panel(c->x, c->y + gap, c->w, c->h - 2 * gap, focus, (flags & UI_ITEM_EDIT) != 0);
 	if (focus) {
 		fg = neg ? panels_neg : ui_col.focus_fg;
-		vfg = changed ? panels_neg : ui_col.focus_fg;
+		vfg = changed ? panels_changed : ui_col.focus_fg;
 	}
 	if (g->cols > 1) {
 		if (panels_small())

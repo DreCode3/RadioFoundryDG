@@ -1850,28 +1850,31 @@ class PrototypeTest(unittest.TestCase):
                 self.run_script(script + "".join(" expect:shows=" + t for t in shown) +
                                 "".join(" expect:hides=" + t for t in hidden), geometry)
 
-    def test_negative_choices_and_changed_values_in_red(self):
-        # Panels draws a choice that removes, discards or resets something, and a value an editor changed from the one
-        # stored, in bright red (Day #CC0000, Night #FF6060), on the focused row too, in its full and compact layouts
-        # (decided Nov 29). The original look draws them as before: amber where the row was amber, else in its usual
-        # ink. Each case: the screen, the text (its start: the compact layout shortens a long label), and the keys that
-        # move the focus onto or off its row; on the compact layout's discard question only the focused row shows
-        cases = (("ok 9 up ok rows", "Yes,_reset", "down"),
-                 ("ok 9 ok ok down down down down down down down down ok back rows down", "Yes,_discard", ""),
-                 ("ok 4 ctx up up up up ok row:Delete_zone ok rows", "Yes,_delete", "down"),
-                 ("ok 4 ctx up up up up ok row:Delete_zone", "Delete_zone", "up"),
-                 ("ok 4 ctx ctx row:Remove_from_zone", "Remove_from", "up"),
-                 ("foreign quick 2 long:ok rows", "Start_new", "down"),
-                 ("zoneoffer:9991234 ctx rows down down", "Reject", "up"),
-                 ("ok 9 ok ok down down down down down down down down ok", "2", "down"),
-                 ("8 8 8 8 down down ok row:Type ok", "Private", "up"),
-                 ("hwopt ok 9 row:Hardware ok ok", "V1*", "down"))
-        for geometry in (GEOMETRY, "160x128-panels", "220x176iR10-panels"):
-            for night, red in (("", "cc0000"), ("daynight:night ", "ff6060")):
-                for script, text, move in cases:
+    def test_negative_choices_in_red_and_changed_values_in_green(self):
+        # Panels draws a choice that removes, discards or resets something in bright red (Day #CC0000, Night #FF6060),
+        # and a value an editor changed from the one stored in bright green (Day #007018, Night #60E070), on the focused
+        # row too, in its full and compact layouts (decided Nov 29; green Nov 30), the exact color on a 16-color panel.
+        # The original look draws them as before: amber where the row was amber, else in its usual ink. Each case: the
+        # screen, the text (its start: the compact layout shortens a long label), the keys that move the focus onto or
+        # off its row, and whether it is a changed value; on the compact layout's discard question only the focused row
+        # shows
+        cases = (("ok 9 up ok rows", "Yes,_reset", "down", False),
+                 ("ok 9 ok ok down down down down down down down down ok back rows down", "Yes,_discard", "", False),
+                 ("ok 4 ctx up up up up ok row:Delete_zone ok rows", "Yes,_delete", "down", False),
+                 ("ok 4 ctx up up up up ok row:Delete_zone", "Delete_zone", "up", False),
+                 ("ok 4 ctx ctx row:Remove_from_zone", "Remove_from", "up", False),
+                 ("foreign quick 2 long:ok rows", "Start_new", "down", False),
+                 ("zoneoffer:9991234 ctx rows down down", "Reject", "up", False),
+                 ("ok 9 ok ok down down down down down down down down ok", "2", "down", True),
+                 ("8 8 8 8 down down ok row:Type ok", "Private", "up", True),
+                 ("hwopt ok 9 row:Hardware ok ok", "V1*", "down", True))
+        for geometry in (GEOMETRY, "240x320i10x5", "160x128-panels", "220x176iR10-panels"):
+            for night, red, green in (("", "cc0000", "007018"), ("daynight:night ", "ff6060", "60e070")):
+                for script, text, move, changed in cases:
+                    ink = green if changed else red
                     with self.subTest(geometry=geometry, night=night, text=text):
-                        self.run_script(night + script + " expect:ink=%s@%s %s expect:ink=%s@%s" % (text, red, move,
-                                        text, red), geometry)
+                        self.run_script(night + script + " expect:ink=%s@%s %s expect:ink=%s@%s" % (text, ink, move,
+                                        text, ink), geometry)
         # Without the flags these rows would be in the palette's own colors, and the rows around them still are
         self.run_script("ok 9 up ok rows expect:ink=No,_keep_settings@172835")
         self.run_script("zoneoffer:9991234 ctx rows expect:ink=Import@172835")
