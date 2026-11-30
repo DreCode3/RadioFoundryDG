@@ -953,6 +953,21 @@ resources spent on diminishing returns):
 
    - Full CI at `d1d61410` (step 10 with its docs): 802 firmware configurations on 10 boards pass with zero warnings; the checks step failed only on `reuse lint` flagging an untracked Finder `.DS_Store` in the main checkout (ignored locally in `.git/info/exclude`; `reuse lint` then passes). GD-88 default 796,272 B, maximal 9,928 B free; DM-32 default 799,928 B, maximal 9,224 B free; DM-1701 maximal 7,520 B, MD-UV380 6,292 B free. The owner's own post draft (outside the repo, `RF Forum Post (updated).md`) carries these figures.
 
+11. **Theme boundary cleanup** (Nov 30, 2026, user decisions): shared code names no theme, not even in comments.
+   - `f581addc`: the shared code's guards are capabilities named for what they keep (`UI_THEME_KEYS`, `_MENU_GRID`,
+     `_CHANGED`, `_EDIT_COLOR`, `_DISPLAY_OPTS`, `_GPS_CLOCK`, `_FIT`, `_EXPORTS`, `GFX_COVERAGE`); every image
+     byte-identical.
+   - `7be8d843`: each capability defaults to 0; a theme's switch entry in `core/config.h` (the switch registry,
+     required upstream) sets its stored number, its slot in the `UI_THEMES` registry and the capabilities it reads.
+     The theme list, default and Theme setting's choices come from the registry (`ui_theme_t.name`); the fit rule
+     moved to `themes/panels/theme.mk`. Panels is named outside its folder only there, in tools and in docs.
+   - `3a890844` (merged `dbede9ab`, follow-ups `a3423fd6`): `panels.c` split into `panels.c`, `panels_int.h`,
+     `panels_strip.c`, `panels_bar.c`, `panels_home.c`, `panels_list.c`; gallery and stack check unchanged.
+   - Full CI at `a3423fd6`: 802 configurations, zero warnings, checks passed; the four `no-UI_SETTINGS` builds of
+     the Panels radios failed to link (`ui_menus_init` guard), fixed in `6f446bf7` and rebuilt clean. Default images:
+     DM-32 800,008, GD-88 796,304, MD-380 616,716, DB25-D 765,900; maximal free GD-88 9,892, DM-32 9,144. The post
+     proposes moving the reference theme to `themes/reference/` as a follow-up PR.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
