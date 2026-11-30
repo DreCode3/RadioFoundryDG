@@ -620,9 +620,9 @@ def not_written_problems(bid, b):
 PANELS_FIT_VARS = ("CONFIG_UI_THEME_PANELS", "PANEL_W", "PANEL_H", "PANEL_MIN_ROWS", "CONFIG_DISPLAY_INSET_LEFT",
                    "CONFIG_DISPLAY_INSET_RIGHT", "CONFIG_DISPLAY_INSET_TOP", "CONFIG_DISPLAY_INSET_BOTTOM")
 # The smallest drawable area the panels theme draws on (panels_fits() and panels_small() in
-# core/ui/themes/panels/panels.c), stated here on their own so a change to the Makefile's PANELS_FIT can't move what it
-# is checked against: the compact layout's 158 x 127, and on a board whose panel has at least UI_TALL_PX (200) rows
-# (GFX_MIN_ROWS in its board.mk), which builds only the full layout, PANELS_FULL_W x UI_TALL_PX
+# core/ui/themes/panels/panels.c and panels_int.h), stated here on their own so a change to its theme.mk's PANELS_FIT
+# can't move what it is checked against: the compact layout's 158 x 127, and on a board whose panel has at least
+# UI_TALL_PX (200) rows (GFX_MIN_ROWS in its board.mk), which builds only the full layout, PANELS_FULL_W x UI_TALL_PX
 PANELS_MIN_COMPACT = (158, 127)
 PANELS_MIN_FULL = (220, 200)
 

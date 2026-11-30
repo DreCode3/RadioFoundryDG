@@ -105,314 +105,314 @@ msgid " ago"
 msgstr " 前"
 
 #: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_JAN"
-msgid "Jan"
-msgstr "1月"
+msgctxt "SET_VALUE_THEME_PANELS"
+msgid "Panels"
+msgstr "分栏"
 
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_FEB"
-msgid "Feb"
-msgstr "2月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_MAR"
-msgid "Mar"
-msgstr "3月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_APR"
-msgid "Apr"
-msgstr "4月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_MAY"
-msgid "May"
-msgstr "5月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_JUN"
-msgid "Jun"
-msgstr "6月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_JUL"
-msgid "Jul"
-msgstr "7月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_AUG"
-msgid "Aug"
-msgstr "8月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_SEP"
-msgid "Sep"
-msgstr "9月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_OCT"
-msgid "Oct"
-msgstr "10月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_NOV"
-msgid "Nov"
-msgstr "11月"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_DEC"
-msgid "Dec"
-msgstr "12月"
-
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
-msgctxt "TOP_STATE_NO_TX"
-msgid "NO TX"
-msgstr "禁发"
-
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_OPEN"
 msgid "Open"
 msgstr "打开"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_SELECT"
 msgid "Select"
 msgstr "选择"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_CHANGE"
 msgid "Change"
 msgstr "更改"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_SAVE"
 msgid "Save"
 msgstr "保存"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_TALK"
 msgid "Talk"
 msgstr "通话"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_GO"
 msgid "Go"
 msgstr "进入"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_SEND"
 msgid "Send"
 msgstr "发送"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_ADD"
 msgid "Add"
 msgstr "添加"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_USE"
 msgid "Use"
 msgstr "使用"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_EDIT"
 msgid "Edit"
 msgstr "编辑"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_NEXT"
 msgid "Next"
 msgstr "下一个"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_DONE"
 msgid "Done"
 msgstr "完成"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_SET"
 msgid "Set"
 msgstr "设定"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_TUNE"
 msgid "Tune"
 msgstr "调谐"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_WATCH"
 msgid "Watch"
 msgstr "守候"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_TRACK"
 msgid "Track"
 msgstr "跟踪"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_STOP"
 msgid "Stop"
 msgstr "停止"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_ACKNOWLEDGE"
 msgid "{Acknowledge|Confirm}"
 msgstr "{确认收到|确认}"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_KEEP"
 msgid "Keep"
 msgstr "保留"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_app.c core/ui/ui_find.c
+#: core/ui/themes/panels/panels_bar.c core/ui/ui_app.c core/ui/ui_find.c
 msgctxt "FIND_CHIP_MENU"
 msgid "Menu"
 msgstr "菜单"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_bar.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "HINT_BACK"
 msgid "Back"
 msgstr "返回"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_CANCEL"
 msgid "Cancel"
 msgstr "取消"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_DELETE"
 msgid "Delete"
 msgstr "删除"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_KEEP_EDITING"
 msgid "{Keep editing|Resume}"
 msgstr "{继续编辑|继续}"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_HIDE"
 msgid "Hide"
 msgstr "隐藏"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_UNDO"
 msgid "Undo"
 msgstr "撤销"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_END_REPLY"
 msgid "End reply"
 msgstr "结束回复"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_STOP_SCAN"
 msgid "Stop scan"
 msgstr "停止扫描"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_MONITOR_OFF"
 msgid "{Monitor off|Stop}"
 msgstr "{关闭监听|关闭}"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_DEFAULT"
 msgid "Default"
 msgstr "默认"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "VALUE_ALL_CALL"
 msgid "All call"
 msgstr "全呼"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ACT_ROW_PRIVATE_CALL"
 msgid "Private call"
 msgstr "个呼"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
 msgctxt "STATE_SENDING"
 msgid "SENDING"
 msgstr "发送中"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
 msgctxt "CALL_VALUE_PRIVATE_TO"
 msgid "Private to "
 msgstr "个呼至 "
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_home.c
 msgctxt "WHY_NO_CODEC_SHORT"
 msgid "No codec"
 msgstr "无编解码器"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_home.c
 msgctxt "CALL_WHY_ENCRYPTED_SHORT"
 msgid "Encrypted"
 msgstr "已加密"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_home.c
 msgctxt "CALL_WHY_OTHER_TG_SHORT"
 msgid "Other TG"
 msgstr "其他通话组"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
 msgid "No TX frequency"
 msgstr "无发射频率"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_DMR_MODEM_OFF"
 msgid "DMR modem off"
 msgstr "DMR 调制解调器关"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_home.c
 msgctxt "HOME_STATE_NO_TARGET"
 msgid "No talk target"
 msgstr "无通话目标"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "亮度"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
 msgctxt "CHAN_LABEL_COLOR_CODE"
 msgid "Color code"
 msgstr "色码"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
 msgctxt "CHAN_LABEL_BANDWIDTH"
 msgid "Bandwidth"
 msgstr "带宽"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_list.c
 msgctxt "QUICK_LABEL_TX_FREQUENCY"
 msgid "TX frequency"
 msgstr "发射频率"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_list.c
 msgctxt "QUICK_LABEL_DMR_MONITOR"
 msgid "DMR monitor"
 msgstr "DMR 监听"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_list.c
 msgctxt "QUICK_LABEL_TG_CONTACT"
 msgid "TG/Contact"
 msgstr "TG/联系人"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "QUICK_TITLE"
 msgid "Quick"
 msgstr "快捷"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_screens.c
 msgctxt "QUICK_HINT_ALL_SETTINGS"
 msgid "{0 All settings  Hold OK save|0 Settings  Hold OK save}"
 msgstr "{0 所有设置  长按 OK 保存|0 设置  长按 OK 保存}"
 
-#: core/ui/themes/panels/panels.c
-msgctxt "SET_VALUE_THEME_PANELS"
-msgid "Panels"
-msgstr "分栏"
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JAN"
+msgid "Jan"
+msgstr "1月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_FEB"
+msgid "Feb"
+msgstr "2月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_MAR"
+msgid "Mar"
+msgstr "3月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_APR"
+msgid "Apr"
+msgstr "4月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_MAY"
+msgid "May"
+msgstr "5月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JUN"
+msgid "Jun"
+msgstr "6月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JUL"
+msgid "Jul"
+msgstr "7月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_AUG"
+msgid "Aug"
+msgstr "8月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_SEP"
+msgid "Sep"
+msgstr "9月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_OCT"
+msgid "Oct"
+msgstr "10月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_NOV"
+msgid "Nov"
+msgstr "11月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_DEC"
+msgid "Dec"
+msgstr "12月"
+
+#: core/ui/themes/panels/panels_strip.c core/ui/ui_screens.c
+msgctxt "TOP_STATE_NO_TX"
+msgid "NO TX"
+msgstr "禁发"
 
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"

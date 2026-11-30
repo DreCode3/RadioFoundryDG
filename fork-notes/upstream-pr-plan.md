@@ -249,7 +249,7 @@ original look as a numbered list.
 ### 7. UI: the panels theme
 
 - **Scope:** the theme and the shared code only it reads, in the full layout, plus the DM-32UV as its first default:
-  - `core/ui/themes/panels/panels.c` and `panels_icons.h` (full layout and its 24 px icons; the compact parts go in
+  - `core/ui/themes/panels/` (`panels.c`, `panels_int.h`, `panels_strip.c`, `panels_bar.c`, `panels_home.c`, `panels_list.c`, `theme.mk`) and `panels_icons.h` (full layout and its 24 px icons; the compact parts go in
     PR 8), `tools/profile_icons.py`.
   - `core/ui/ui_theme.h` (panels parts: `UI_BAR_*`, options, `UI_THEME_SHARED` helpers), the guarded blocks in
     `ui_screens.c`, `ui_screens.h`, `ui_app.c`, `ui_menus.c`, `ui_dual.c`, `ui_svc_*.c`, `gfx.c`/`gfx.h`

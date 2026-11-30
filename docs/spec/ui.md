@@ -21,7 +21,7 @@ the code is laid out, who owns the data behind each screen, and how the UI is te
 | `gfx.c`, `fonts.c`, `fmt.c` | drawing in a viewport inside the display's safe-area insets, fonts, number / text formatting |
 | `ui_screens.c` | drawing only: status strip, title, hint row, lists, Home, call screens, Quick tiles, banners, emergency |
 | `ui_theme.h` | a look as a `const` descriptor (`ui_theme_t`): its palettes, its number, the appearance options it honors, whether it fits the display, and the drawing ops the shared entry points in `ui_screens.c` call; an op a theme leaves NULL is the reference theme's (`ui_theme_reference`, in `ui_screens.c`). Section 9 |
-| `themes/panels/panels.c` | the panels theme (`CONFIG_UI_THEME_PANELS`, 9.6 to 9.13): its palettes, metrics, ops and icon masks (`panels_icons.h`, from `tools/profile_icons.py`) |
+| `themes/panels/` | the panels theme (`CONFIG_UI_THEME_PANELS`, 9.6 to 9.13): its descriptor, palettes and ops table (`panels.c`), metrics and shared declarations (`panels_int.h`), strip (`panels_strip.c`), soft key bar (`panels_bar.c`), Home (`panels_home.c`), lists, grids and Quick (`panels_list.c`), its fit rule (`theme.mk`) and icon masks (`panels_icons.h`, from `tools/profile_icons.py`) |
 | `ui_app.c` | behavior without the RTOS: the navigation stack (9 deep), global keys, Home and Quick keys, filters, the call log, events, banners |
 | `ui_menus.c` | every list screen and the screen table `ui_scr[]`: Menu (`hub`), Actions, Compose, Contacts, Messages, the call log, Zones, Zone, the zone editor's (2.2), Channels, Channel, Scan & Roam, Location, Connections, Settings, Programming, a setting's pick list, Picker, Info, Confirm, Scan, Roaming |
 | `ui_find.c` | type-to-find (T9 word starts, numbers, channel positions) |
@@ -987,7 +987,7 @@ why, and a board that turns it on from `PANELS_FIT` builds without it, its fonts
 
 ### 9.7 Panels metrics
 
-`panels_full` and `panels_compact` in `panels.c`, in pixels:
+`panels_full` and `panels_compact` in `panels_int.h`, in pixels:
 
 | Metric | Full | Compact |
 |---|---|---|

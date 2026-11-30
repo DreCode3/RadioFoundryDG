@@ -103,314 +103,314 @@ msgid " ago"
 msgstr " fa"
 
 #: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_JAN"
-msgid "Jan"
-msgstr "gen"
+msgctxt "SET_VALUE_THEME_PANELS"
+msgid "Panels"
+msgstr "Pannelli"
 
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_FEB"
-msgid "Feb"
-msgstr "feb"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_MAR"
-msgid "Mar"
-msgstr "mar"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_APR"
-msgid "Apr"
-msgstr "apr"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_MAY"
-msgid "May"
-msgstr "mag"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_JUN"
-msgid "Jun"
-msgstr "giu"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_JUL"
-msgid "Jul"
-msgstr "lug"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_AUG"
-msgid "Aug"
-msgstr "ago"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_SEP"
-msgid "Sep"
-msgstr "set"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_OCT"
-msgid "Oct"
-msgstr "ott"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_NOV"
-msgid "Nov"
-msgstr "nov"
-
-#: core/ui/themes/panels/panels.c
-msgctxt "CLOCK_MONTH_DEC"
-msgid "Dec"
-msgstr "dic"
-
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
-msgctxt "TOP_STATE_NO_TX"
-msgid "NO TX"
-msgstr "NO TX"
-
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_OPEN"
 msgid "Open"
 msgstr "Apri"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_SELECT"
 msgid "Select"
 msgstr "Scegli"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_CHANGE"
 msgid "Change"
 msgstr "Cambia"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_SAVE"
 msgid "Save"
 msgstr "Salva"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_TALK"
 msgid "Talk"
 msgstr "Parla"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_GO"
 msgid "Go"
 msgstr "Vai"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_SEND"
 msgid "Send"
 msgstr "Invia"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_ADD"
 msgid "Add"
 msgstr "Aggiungi"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_USE"
 msgid "Use"
 msgstr "Usa"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_EDIT"
 msgid "Edit"
 msgstr "Modifica"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_NEXT"
 msgid "Next"
 msgstr "Avanti"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_DONE"
 msgid "Done"
 msgstr "Fatto"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_SET"
 msgid "Set"
 msgstr "Imposta"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_TUNE"
 msgid "Tune"
 msgstr "Sintonizza"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_WATCH"
 msgid "Watch"
 msgstr "Ascolta"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_TRACK"
 msgid "Track"
 msgstr "Segui"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_STOP"
 msgid "Stop"
 msgstr "Ferma"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_ACKNOWLEDGE"
 msgid "{Acknowledge|Confirm}"
 msgstr "{Conferma ricezione|Conferma}"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_KEEP"
 msgid "Keep"
 msgstr "Tieni"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_app.c core/ui/ui_find.c
+#: core/ui/themes/panels/panels_bar.c core/ui/ui_app.c core/ui/ui_find.c
 msgctxt "FIND_CHIP_MENU"
 msgid "Menu"
 msgstr "Menu"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_bar.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "HINT_BACK"
 msgid "Back"
 msgstr "Indietro"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_CANCEL"
 msgid "Cancel"
 msgstr "Annulla"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_DELETE"
 msgid "Delete"
 msgstr "Cancella"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_KEEP_EDITING"
 msgid "{Keep editing|Resume}"
 msgstr "{Continua a modificare|Continua}"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_HIDE"
 msgid "Hide"
 msgstr "Nascondi"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_UNDO"
 msgid "Undo"
 msgstr "Annulla"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_END_REPLY"
 msgid "End reply"
 msgstr "Termina"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_STOP_SCAN"
 msgid "Stop scan"
 msgstr "Ferma"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_MONITOR_OFF"
 msgid "{Monitor off|Stop}"
 msgstr "{Spegni monitor|Spegni}"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_bar.c
 msgctxt "KEY_DEFAULT"
 msgid "Default"
 msgstr "Predefinito"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "VALUE_ALL_CALL"
 msgid "All call"
 msgstr "Chiamata a tutti"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ACT_ROW_PRIVATE_CALL"
 msgid "Private call"
 msgstr "Chiamata privata"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
 msgctxt "STATE_SENDING"
 msgid "SENDING"
 msgstr "INVIO"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
 msgctxt "CALL_VALUE_PRIVATE_TO"
 msgid "Private to "
 msgstr "Privata a "
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_home.c
 msgctxt "WHY_NO_CODEC_SHORT"
 msgid "No codec"
 msgstr "Niente codec"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_home.c
 msgctxt "CALL_WHY_ENCRYPTED_SHORT"
 msgid "Encrypted"
 msgstr "Cifrata"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_home.c
 msgctxt "CALL_WHY_OTHER_TG_SHORT"
 msgid "Other TG"
 msgstr "Altro TG"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_NO_TX_FREQ"
 msgid "No TX frequency"
 msgstr "Nessuna frequenza TX"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
 msgctxt "HOME_STATE_DMR_MODEM_OFF"
 msgid "DMR modem off"
 msgstr "Modem DMR off"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_home.c
 msgctxt "HOME_STATE_NO_TARGET"
 msgid "No talk target"
 msgstr "Nessun destinatario"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "Luminosità"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
 msgctxt "CHAN_LABEL_COLOR_CODE"
 msgid "Color code"
 msgstr "Color code"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
 msgctxt "CHAN_LABEL_BANDWIDTH"
 msgid "Bandwidth"
 msgstr "Banda"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_list.c
 msgctxt "QUICK_LABEL_TX_FREQUENCY"
 msgid "TX frequency"
 msgstr "Frequenza TX"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_list.c
 msgctxt "QUICK_LABEL_DMR_MONITOR"
 msgid "DMR monitor"
 msgstr "Monitor DMR"
 
-#: core/ui/themes/panels/panels.c
+#: core/ui/themes/panels/panels_list.c
 msgctxt "QUICK_LABEL_TG_CONTACT"
 msgid "TG/Contact"
 msgstr "TG/Contatto"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "QUICK_TITLE"
 msgid "Quick"
 msgstr "Rapido"
 
-#: core/ui/themes/panels/panels.c core/ui/ui_screens.c
+#: core/ui/themes/panels/panels_list.c core/ui/ui_screens.c
 msgctxt "QUICK_HINT_ALL_SETTINGS"
 msgid "{0 All settings  Hold OK save|0 Settings  Hold OK save}"
 msgstr "{0 Impostazioni  Tieni OK salva|0 Opzioni  Tieni OK salva}"
 
-#: core/ui/themes/panels/panels.c
-msgctxt "SET_VALUE_THEME_PANELS"
-msgid "Panels"
-msgstr "Pannelli"
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JAN"
+msgid "Jan"
+msgstr "gen"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_FEB"
+msgid "Feb"
+msgstr "feb"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_MAR"
+msgid "Mar"
+msgstr "mar"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_APR"
+msgid "Apr"
+msgstr "apr"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_MAY"
+msgid "May"
+msgstr "mag"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JUN"
+msgid "Jun"
+msgstr "giu"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JUL"
+msgid "Jul"
+msgstr "lug"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_AUG"
+msgid "Aug"
+msgstr "ago"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_SEP"
+msgid "Sep"
+msgstr "set"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_OCT"
+msgid "Oct"
+msgstr "ott"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_NOV"
+msgid "Nov"
+msgstr "nov"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_DEC"
+msgid "Dec"
+msgstr "dic"
+
+#: core/ui/themes/panels/panels_strip.c core/ui/ui_screens.c
+msgctxt "TOP_STATE_NO_TX"
+msgid "NO TX"
+msgstr "NO TX"
 
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"

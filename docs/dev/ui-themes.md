@@ -5,7 +5,7 @@
 
 A theme changes how the radio's screens look, never what they hold or how they behave. The framework, the reference
 theme and the panels theme are specified in [ui.md](../spec/ui.md) section 9; this page says how to write a theme,
-make it fit a display, give it icons and test it. The panels theme (`core/ui/themes/panels/panels.c`) is the worked
+make it fit a display, give it icons and test it. The panels theme (`core/ui/themes/panels/`) is the worked
 example throughout.
 
 ## Before you start
