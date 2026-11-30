@@ -136,8 +136,8 @@ copyright header, not a personal one.
   are the user's; ask for results, never claim them.
 - Say which checks ran and which didn't. If the full `tools/ci.sh` matrix stalls on macOS (see local-setup.md), the
   user's Linux VM runs it.
-- GD-88 budget (default build, Nov 29, 2026): flash 89.6% (about 91 KB free), RAM 95.1% (about 10.4 KB free). RAM is
-  the tight one: prefer `const` tables and drawing on the fly over buffers.
+- GD-88 budget (default build): flash 88.8% (about 100 KB free, full CI at `a3423fd6`, Nov 30, 2026), RAM 95.1% (about
+  10.4 KB free, Nov 29). RAM is the tight one: prefer `const` tables and drawing on the fly over buffers.
 - The UI preview loop: `gmake -C tests/host uiSim`, then `tests/host/uiSim --geom 320x240iR10 --scale 2 --script
   "<keys>" --out <png>` and show the PNG. `python3 tests/host/uiPrototypeTest.py` checks the profiles.
 - Use `tools/worktree.sh` for worktrees, and remove worktrees and `build/` trees when done.

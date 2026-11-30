@@ -61,12 +61,11 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 - **PR 4b (Quick on a Home key):** cherry-pick `7fa07ae1` onto `main`. It sits in the first-prototype range but is not
   prototype code: drop only its `uiPrototypeTest.py` hunk (PR 7) and, while `feature/gd88_bringup` is not in `main`, its
   `boards/gd88/board.c` and GD-88 `23-radios.md` hunks (PR 9d).
-- **PR 5 (menu tree):** cherry-pick step 3's commits (listed below) on top; strip what is under
-  `CONFIG_UI_THEME_PANELS` with `unifdef -UCONFIG_UI_THEME_PANELS` on the hunks that carry it (`/usr/bin/unifdef` is on
-  macOS), and keep the rest.
+- **PR 5 (menu tree):** cherry-pick step 3's commits (listed below) on top; strip what only a second theme
+  reads, now under the capabilities (step 11, `f581addc`), with `unifdef -D<capability>=0` for each of them on the
+  hunks that carry one (`/usr/bin/unifdef` is on macOS), and keep the rest.
 - **PRs 6 to 8:** from the final tree, by file area, each on top of the one before; the panels code is one directory
-  (`core/ui/themes/panels/`) plus guarded blocks in shared files, which `git diff` on a `CONFIG_UI_THEME_PANELS` grep
-  locates.
+  (`core/ui/themes/panels/`) plus blocks in shared files under the capabilities (`UI_THEME_KEYS`, `UI_THEME_MENU_GRID`, `UI_THEME_CHANGED`, `UI_THEME_EDIT_COLOR`, `UI_THEME_DISPLAY_OPTS`, `UI_THEME_GPS_CLOCK`, `UI_THEME_FIT`, `UI_THEME_EXPORTS`, `GFX_COVERAGE`), which a grep for them locates, and panels' switch entry in `core/config.h`.
 - **Catalog order:** never cherry-picked. Each re-cut PR that adds or moves a `TR()` ends with `python3 tools/i18n.py
   --sync`, which regenerates the order of `core/ui/lang/*.po` for that PR's code; `--check` then passes. That replaces
   `a259dc8d` (the order after panels' call lines) in PR 7.
@@ -157,6 +156,11 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
   `docs/spec/ui.md` 9.1 to 9.5 (framework parts), `docs/dev/ui-themes.md` (framework parts).
 - **Cost:** with one theme the op calls fold away; the split costs about 196 B on the DM-1701 maximal build (step 1
   measured +112 B DM-1701, −100 B MD-9600 default).
+- **Also (step 11, `7be8d843`):** the generic theme registry, so shared code names no theme: `UI_THEMES(X)` and
+  its `UI_THEME_REG_*` slots, each capability defined as 0 (`UI_THEME_KEYS`, `UI_THEME_MENU_GRID`, `UI_THEME_CHANGED`, `UI_THEME_EDIT_COLOR`, `UI_THEME_DISPLAY_OPTS`, `UI_THEME_GPS_CLOCK`, `UI_THEME_FIT`, `UI_THEME_EXPORTS`, `GFX_COVERAGE`) in `core/config.h`,
+  `ui_theme_t.name`, the theme list and Theme choices built from the registry (`ui_menus_init`, under
+  `CONFIG_UI_SETTINGS`: `6f446bf7`), the Makefile's `$(wildcard core/ui/themes/*/theme.mk)` and `UI_THEME_DIRS`, and
+  `docs/dev/ui-themes.md`'s Capabilities table. Panels' own entry goes in 7.
 - **Tests:** `uiThemeTest` (a theme with no op draws every frame as the reference; colors; own ops called; strip
   measured where drawn; list frame and out-of-bounds geometry under ASan; theme pick). Stack check on every board.
 - **Gallery:** none may change: say so, with `git status docs/ux/screens` clean after `ui-gallery`.
@@ -225,7 +229,7 @@ original look as a numbered list.
   log's long OK on radios without CONTEXT, Scan & Roam with no scan value, Settings > Power and the Find row, a row
   with exactly two values switches on OK), `5e2492b4` (rfoundry names Menu > Programming > Hardware) and
   `a0ad665f`'s original-look PNGs. The PR then numbers the Menu 1 to 9 with Programming at 9, not 9 free. Re-cut as
-  the rest: `unifdef -UCONFIG_UI_THEME_PANELS` leaves panels' icon changes (`panels_icons.h`, `tools/profile_icons.py`,
+  the rest: `unifdef -D<capability>=0` (as PR 5 above) leaves panels' icon changes (`panels_icons.h`, `tools/profile_icons.py`,
   `panelsIconsTest`) and `uiPrototypeTest.py`'s Display profile, Day/Night, Theme and grid-page cases for PR 7. It
   changes the original look on every radio: Menu 9, Scan & Roam, Settings' Power and Find rows, the two-value rows,
   and on the few-key radios Menu without Last caller. Press budgets: every path through Programming is one press
@@ -251,13 +255,14 @@ original look as a numbered list.
 - **Scope:** the theme and the shared code only it reads, in the full layout, plus the DM-32UV as its first default:
   - `core/ui/themes/panels/` (`panels.c`, `panels_int.h`, `panels_strip.c`, `panels_bar.c`, `panels_home.c`, `panels_list.c`, `theme.mk`) and `panels_icons.h` (full layout and its 24 px icons; the compact parts go in
     PR 8), `tools/profile_icons.py`.
-  - `core/ui/ui_theme.h` (panels parts: `UI_BAR_*`, options, `UI_THEME_SHARED` helpers), the guarded blocks in
+  - `core/ui/ui_theme.h` (`UI_BAR_*`, options, `UI_THEME_SHARED` helpers), the blocks under the capabilities in
     `ui_screens.c`, `ui_screens.h`, `ui_app.c`, `ui_menus.c`, `ui_dual.c`, `ui_svc_*.c`, `gfx.c`/`gfx.h`
     (`gfx_coverage_pixel`, `gfx_reserve_colors`, `gfx_text_title`).
   - The settings: `gui_flags` (offset 406) and `gui_theme` (407) in `core/settings/settings.h`,
     `docs/spec/settings-store.md`, `tests/host/settingsTest.c` offsets (`83ec470d`).
-  - The switch: `config/features.mk` (`UI_THEME_PANELS`, `UI_THEME_DEFAULT`, the size rule), `core/config.h`,
-    `Makefile`, `tests/hil/features.toml`.
+  - The switch: `config/features.mk` (`UI_THEME_PANELS`, `UI_THEME_DEFAULT`, the size rule), panels' entry in
+    `core/config.h` (its number, registry slot and capabilities set to 1), `core/ui/themes/panels/theme.mk` (its
+    directory and `PANELS_FIT`), `tests/hil/features.toml`.
   - The Theme row and the theme-dependent name-first default (the PR 5 exclusions), Day/Night, Display profile, GPS
     clock, the hint row's OK and Back flags (`SF_OK_ACTS`, `SF_BACK_ACTS`).
   - `boards/dm32/config.mk` (`CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)`, the fit rule of
@@ -382,8 +387,8 @@ confirmations (the Discussion's "Upstream issues found and fixed"), so they are 
   (#007018, #60E070), on the focused row too, in both layouts; `expect:ink` in `ui_sim.c`.
 - **Original look:** unchanged: the reference theme ignores the new flags and the rows keep their `UI_ITEM_WARN` and
   `UI_ITEM_TEMP`. But the flags are set, and the contact editor keeps the contact it opened with (`ct_orig`, 28 B of
-  RAM), in every build with the contact editor, panels or not: guard them with `CONFIG_UI_THEME_PANELS` in the re-cut,
-  or say in the PR why not.
+  RAM), in every build with the contact editor, panels or not: guarded since `d1d61410`, now by
+  `UI_THEME_CHANGED` (`f581addc`).
 - **Tests:** `uiPrototypeTest.py` (each row in red or green on 310 x 240, 160 x 128 and 220 x 176, Day and Night,
   focused or not; the original look's colors unchanged). The compact cases need PR 8's classes.
 - **Gallery:** the panels classes' confirmations, the channel editor's changed rows, Hardware options.
@@ -526,6 +531,25 @@ original look's classes in 5, `320x240iR10-panels` and `240x320i10x5` in 7, the 
 | `0dca74a3`, `9e9d61ad` | Short forms for nine settings labels, Message format's Automatic and Share channel to... (shared strings, every catalog) | 6 | unchanged (the original look's frames didn't change) |
 | `d211d33a`, `a00856d8` | Red destructive choices, green changed values | 8b | unchanged (the flags are set in every build: see 8b) |
 | `4c24bdce`, `4c5f91a0`, `f85281b1`, `2b50e533`, `8ec5ad58`, `145de6d9` | Gallery for the bar, lists, short forms and colors, by class | 7, 8, 8b | — |
+
+### Where step 11's commits go (`f581addc`..`6f446bf7`)
+
+Step 11 is the theme boundary cleanup (gui-plan.md step 11): shared code names no theme. Split by file area as the
+rest; `41561c1e` (fork-notes) stays fork-only.
+
+| Commit | What | PR | Original look |
+|---|---|---|---|
+| `f581addc` | Shared guards become capabilities named for what they keep; images byte-identical | 4 (the names, defined 0), with each block's PR (5, 7, 7b, 8, 8b) | unchanged |
+| `7be8d843` | The theme registry (`UI_THEMES`), capabilities default 0, `ui_theme_t.name`, Theme choices from the registry, `theme.mk` and the fit rule, generic comments | 4 (registry), 7 (panels' entry, `theme.mk`, `.name`) | unchanged |
+| `3a890844` (merge `dbede9ab`), `a3423fd6` | `panels.c` split into files by area; the host Makefile, catalogs' locations and docs follow | 7, 8 (compact parts) | — |
+| `6f446bf7` | `ui_menus_init` only with `CONFIG_UI_SETTINGS` (the no-UI_SETTINGS builds) | 4 | unchanged |
+
+## Follow-up PR after the series
+
+- **UI: the reference theme in its own folder.** Move the reference theme's ops and palettes from `ui_screens.c` to
+  `core/ui/themes/reference/`; `ui_screens.c` keeps shared code only. No behavior change: gallery pixel-identical,
+  `uiThemeTest`, sizes measured on every board (helpers that lose inlining without LTO stay put). Proposed in the
+  Discussion (question 12); the maintainers may prefer to make the move themselves.
 
 ## Side PRs that came up
 

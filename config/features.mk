@@ -594,7 +594,7 @@ CONFIG_DISPLAY_INSET_TOP ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_BOTTOM ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_LEFT ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_RIGHT ?= $(CONFIG_DISPLAY_INSET)
-# The panels theme draws only on a color panel it fits (PANELS_FIT, the Makefile: a drawable area of at least 158 x 127
+# The panels theme draws only on a color panel it fits (PANELS_FIT, its theme.mk: a drawable area of at least 158 x 127
 # inside the insets, 220 x 200 where only the full layout is built). On any other panel it is unsupported, as FONT_BIG
 # above: ci's maximal configuration leaves it off and the feature matrix says why (tools/boards.py reads this reason).
 # A board turns it on only where it fits, so a hand-set inset that leaves too little room builds without it; a
