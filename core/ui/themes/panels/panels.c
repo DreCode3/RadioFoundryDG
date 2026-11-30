@@ -3416,6 +3416,7 @@ const ui_theme_t ui_theme_panels = {
 	.palettes = panels_palettes,
 	.palette_count = sizeof panels_palettes / sizeof panels_palettes[0],
 	.id = UI_THEME_ID_PANELS,
+	.name = TRN(SET_VALUE_THEME_PANELS, "Panels"),
 	// Its talk line leads with a talkgroup's name ("USA · TG 3100"), so a radio that starts in it starts so
 	// Its bottom row names the soft keys, so it stays with Hint row off (only the hint line goes)
 	// A confirmation too long for its screen shows its whole text first: no text smaller than 8x16 here

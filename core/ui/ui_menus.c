@@ -92,7 +92,7 @@ _Static_assert(G_PROGRAMMING == UI_GROUP_PROGRAMMING, "Find opens Programming wi
 
 // ======================= Menu (the hub) =======================
 // Numbered 1 to 9 in the keypad's order (information-architecture.md 4), drawn as a list by the reference theme and as a
-// 3x3 grid by panels: each entry keeps its digit on every radio and build
+// 3x3 grid by a theme with UI_THEME_MENU_GRID: each entry keeps its digit on every radio and build
 
 enum { HUB_CONTACTS = 1, HUB_MESSAGES, HUB_CALL_LOG, HUB_ZONES, HUB_SCAN, HUB_LOCATION, HUB_CONNECTIONS, HUB_SETTINGS,
        HUB_PROGRAMMING, HUB_COUNT = HUB_PROGRAMMING };
@@ -4042,8 +4042,8 @@ enum { CT_NAME, CT_ID, CT_TYPE, CT_TS, CT_SAVE, CT_COUNT, CT_NONE = 0xFF };
 
 static contact_t ct;			// the contact being made
 #if UI_THEME_CHANGED
-// As the editor opened with it: a row whose value differs shows it changed. Only panels draws that (UI_ITEM_CHANGED),
-// so a build without it keeps no copy
+// As the editor opened with it: a row whose value differs shows it changed. Only a theme with UI_THEME_CHANGED marks
+// that (UI_ITEM_CHANGED), so a build without it keeps no copy
 static contact_t ct_orig;
 #define CT_CHANGED(e)	(e)
 #else
@@ -7122,19 +7122,20 @@ static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN
 };
 #endif
 #if UI_THEME_SELECT
-// The themes (UI_THEME_ID_*), each offered where the build has it and it fits the display (pick_offered)
-static const int16_t v_gui_theme[] = {
-	UI_THEME_ID_REFERENCE,
-#if CONFIG_UI_THEME_PANELS
-	UI_THEME_ID_PANELS,
-#endif
-};
-static const tr_id_t n_gui_theme[] = {
-	TRN(SET_VALUE_THEME_ORIGINAL, "Original"),
-#if CONFIG_UI_THEME_PANELS
-	TRN(SET_VALUE_THEME_PANELS, "Panels"),
-#endif
-};
+// The themes (UI_THEME_ID_*): the reference one, then the registered ones (UI_THEMES, core/config.h), each offered
+// where it fits the display (pick_offered). Their names are the descriptors' (ui_theme_t.name), copied at start
+#define THEME_ID(n, id)	id,
+static const int16_t v_gui_theme[] = { UI_THEME_ID_REFERENCE, UI_THEMES(THEME_ID) };
+static tr_id_t n_gui_theme[sizeof v_gui_theme / sizeof v_gui_theme[0]];
+
+void ui_menus_init(void)
+{
+	uint8_t k = 0;
+	n_gui_theme[k++] = ui_theme_reference.name;
+#define THEME_NAME(n, id)	n_gui_theme[k++] = ui_theme_##n.name;
+	UI_THEMES(THEME_NAME)
+	(void)k;
+}
 #endif
 static const int16_t v_updown[] = { 0, 1, 2 };
 static const tr_id_t n_updown[] = { TRN(SET_VALUE_UPDOWN_CHANNEL, "Channel"), TRN(WORD_ZONE, "Zone"),
@@ -7230,7 +7231,7 @@ static const char *const set_units[SU_COUNT] = { NULL, "%", " s", " ms" };
 
 // Settings > Display: the appearance rows of the theme in use (its options, ui_theme.h), Brightness and Backlight, then
 // Language and the Theme row where there is a choice, then the rest. Every row a task flow reaches is within its
-// press budget in both looks (docs/ux/task-flows.md, uiFlowTest and uiFlowTestPanels): the original look's Colors
+// press budget in both looks (docs/ux/task-flows.md and the uiFlowTest builds): the original look's Colors
 // first, Backlight fifth. Language comes above the Theme row where the screen shows one (set_hidden shows one of its
 // two places), else after Talkgroup name first as in a build with one theme. Its search words are "language" in
 // other languages, for a user who can't read the English

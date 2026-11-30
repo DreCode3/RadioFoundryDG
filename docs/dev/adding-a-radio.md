@@ -114,7 +114,7 @@ set `GFX_MIN_ROWS` to its height too, so the build leaves out what only a shorte
 compact layout, under 200 rows); a board that finds its panel at start-up leaves it out.
 
 Which looks a radio offers follows from its display. The panels theme fits a color drawable area of at least
-158 x 127, or 220 x 200 with `GFX_MIN_ROWS` 200 or more ([ui.md](../spec/ui.md) 9.6); the Makefile works this out
+158 x 127, or 220 x 200 with `GFX_MIN_ROWS` 200 or more ([ui.md](../spec/ui.md) 9.6); its `theme.mk` works this out
 as `PANELS_FIT` and makes `UI_THEME_PANELS` unsupported on a board whose `hardware.gallery` class and insets are
 smaller. On a board it fits, `config.mk` chooses: `CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)`
 builds it (not with a hand-set inset that leaves too little room), and `CONFIG_UI_THEME_DEFAULT ?= 1` keeps the

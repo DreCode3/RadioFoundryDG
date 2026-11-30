@@ -47,20 +47,15 @@ $(error unknown VARIANT=$(VARIANT): the variants are $(basename $(notdir $(wildc
 endif
 include config/variants/$(VARIANT).mk
 endif
-# Whether the panels theme fits the board's panel (panels_fits() in core/ui/themes/panels/panels.c): a drawable area
-# inside the insets of at least 158 x 127, or 220 x 200 (PANELS_FULL_W, UI_TALL_PX) on a board whose panel has at
-# least 200 rows (GFX_MIN_ROWS in its board.mk), which builds only the full layout. The panel is the board.toml's
-# hardware.gallery class. Defined before the board's config.mk, which turns the theme on only where it fits
-# (CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),...)), and worked out where it is used, once the board has set its
-# insets: one it hasn't set yet counts as CONFIG_DISPLAY_INSET, then 0 (config/features.mk's defaults)
+# The board's panel: its size from the board.toml's hardware.gallery class, and the fewest rows a build of it draws
+# (GFX_MIN_ROWS in its board.mk), for the rules that depend on them (config/features.mk, a theme's theme.mk)
 PANEL_W := $(shell sed -n 's/^gallery = "\([0-9][0-9]*\)x.*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
 PANEL_H := $(shell sed -n 's/^gallery = "[0-9][0-9]*x\([0-9][0-9]*\).*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
 PANEL_MIN_ROWS := $(shell sed -n 's/.*-DGFX_MIN_ROWS=\([0-9][0-9]*\).*/\1/p' boards/$(BOARD)/board.mk)
-panels_inset = $(or $(CONFIG_DISPLAY_INSET_$1),$(CONFIG_DISPLAY_INSET),0)
-PANELS_MIN := $(if $(shell test "0$(PANEL_MIN_ROWS)" -ge 200 && echo y),220 200,158 127)
-PANELS_FIT = $(shell test "0$(PANEL_W)" -ge $$(($(word 1,$(PANELS_MIN)) + $(call panels_inset,LEFT) + \
-	$(call panels_inset,RIGHT))) && test "0$(PANEL_H)" -ge $$(($(word 2,$(PANELS_MIN)) + $(call panels_inset,TOP) + \
-	$(call panels_inset,BOTTOM))) && echo y)
+# The UI's themes besides the reference one (core/ui/ui_theme.h): each theme's folder may have a theme.mk, read here,
+# before the board's config.mk, so a board can turn a theme on by a rule the theme states (where it fits). A theme.mk
+# adds the theme's directory to UI_THEME_DIRS where its switch is on, with a deferred +=, as its switch is set later
+include $(wildcard core/ui/themes/*/theme.mk)
 -include boards/$(BOARD)/config.mk
 # The platform's defaults, after the board's: ?= keeps the first value, so the board's wins
 -include platform/$(PLATFORM)/config.mk
@@ -102,9 +97,9 @@ TARGET := $(BUILD)/rfoundry_$(BOARD)$(OPTION_SUFFIX)
 # its board directory, boards/gd88b) sets CORE_BASE_DIRS empty in its board.mk
 CORE_BASE_DIRS ?= core/app core/radio core/ui core/input core/codeplug core/settings core/storage
 CORE_DIRS := $(CORE_BASE_DIRS)
-# The UI's themes besides the reference one (core/ui/ui_theme.h), each behind its switch, where the UI is built
-ifeq ($(CONFIG_UI_THEME_PANELS)$(filter core/ui,$(CORE_BASE_DIRS)),ycore/ui)
-CORE_DIRS += core/ui/themes/panels
+# The UI's themes besides the reference one (theme.mk above), each behind its switch, where the UI is built
+ifneq ($(filter core/ui,$(CORE_BASE_DIRS)),)
+CORE_DIRS += $(UI_THEME_DIRS)
 endif
 ifeq ($(CONFIG_DMR),y)
 CORE_DIRS += core/dmr/call core/dmr/ambe core/dmr/fec

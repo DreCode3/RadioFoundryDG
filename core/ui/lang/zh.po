@@ -409,6 +409,11 @@ msgctxt "QUICK_HINT_ALL_SETTINGS"
 msgid "{0 All settings  Hold OK save|0 Settings  Hold OK save}"
 msgstr "{0 所有设置  长按 OK 保存|0 设置  长按 OK 保存}"
 
+#: core/ui/themes/panels/panels.c
+msgctxt "SET_VALUE_THEME_PANELS"
+msgid "Panels"
+msgstr "分栏"
+
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"
 msgid "OK Menu  * Quick"
@@ -4090,16 +4095,6 @@ msgid "Emergency"
 msgstr "紧急呼叫"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_ORIGINAL"
-msgid "Original"
-msgstr "原版"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_PANELS"
-msgid "Panels"
-msgstr "分栏"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_UPDOWN_CHANNEL"
 msgid "Channel"
 msgstr "信道"
@@ -5948,6 +5943,11 @@ msgstr "此固件可能用于本电台的其他版本"
 msgctxt "DIAG_HINT"
 msgid "* more  Back"
 msgstr "* 更多  返回"
+
+#: core/ui/ui_screens.c
+msgctxt "SET_VALUE_THEME_ORIGINAL"
+msgid "Original"
+msgstr "原版"
 
 #: core/ui/ui_svc_storage.c
 msgctxt "STORE_ERR_CODEPLUG_WRITE"

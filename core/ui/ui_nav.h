@@ -120,6 +120,9 @@ typedef struct {
 void ui_menus_satellite_text(char *target, uint8_t line, void (*done)(void));
 void ui_satellite_passes_tick(void);
 #endif
+#if UI_THEME_SELECT
+void ui_menus_init(void);	// the Theme setting's choices from the registered themes, at start
+#endif
 
 // A filtered list's raw row and its label (NULL: empty); false stops the pass
 typedef bool (*ui_raw_fn)(uint16_t raw, const char *label, void *ctx);
@@ -146,7 +149,7 @@ typedef struct {
 		tr_id_t hint;			// TRN; TR_NONE: none
 		// SF_HINT_FN: the hint, built in the language in use. *keys comes in as the screen's (keys, with
 		// UI_KEYS_OK_ACTS from SF_OK_ACTS); it changes them where they follow the focused row (UI_HINT_KEYS,
-		// UI_HINT_OK_ACTS). NULL in a build without the panels theme
+		// UI_HINT_OK_ACTS). NULL in a build without UI_THEME_KEYS
 		const char *(*hint_fn)(uint16_t *keys);
 	};
 	tr_id_t empty;		// shown when count is 0 (TRN; TR_NONE: none)

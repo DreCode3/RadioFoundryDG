@@ -20,7 +20,7 @@
 ui_layout_t ui_layout;
 static const font_t *font_largest;	// the large text setting's font (large_font)
 
-// Colors carry meaning only (P5); every color cue also has a word. On 1 bpp panels everything is ink on paper
+// Colors carry meaning only (P5); every color cue also has a word. On 1 bpp displays everything is ink on paper
 // and pills are inverse video
 ui_colors_t ui_col;
 static uint8_t ui_palette;	// the palette in use: UI_THEME_* (what Settings > Display calls the theme)
@@ -178,7 +178,7 @@ UI_THEME_SHARED void ui_layout_regions(ui_layout_t *L, int strip_h, int hint_y)
 	int y = L->strip_h;
 	// Rows that are dropped when the display is short: the zone line, then the separator
 	int need = L->small->h + L->large->h + L->medium->h + L->small->h + 2 + L->small->h;
-	// ... and where the bottom row starts higher (panels' hint footer on two lines), the zone line also goes when the
+	// ... and where the bottom row starts higher (a theme's hint footer on two lines), the zone line also goes when the
 	// activity row would be left less than a line above it
 	bool zone = L->strip_h + need + L->small->h <= h && L->strip_h + need - 2 <= hint_y;
 	L->zone_y = zone ? y : -1;
@@ -211,7 +211,7 @@ UI_THEME_SHARED void ui_layout_fonts(ui_layout_t *L, bool theme_aa)
 	// keeps the narrow class's small font, so lists and labels keep their 24 characters a line, and has the rows for
 	// the larger channel and talk target fonts of the 160 px class. The 240 px class also needs UI_TALL_PX rows: a
 	// wide but short panel (220x176) has large pixels and the rows of the 160 px class, so it takes that class's fonts
-	// Anti-aliased fonts on color panels (CONFIG_FONT_AA, font.h); a mono panel keeps the bitmap ones
+	// Anti-aliased fonts on color displays (CONFIG_FONT_AA, font.h); a mono panel keeps the bitmap ones
 	bool aa = gfx_bpp() != 1;
 #if CONFIG_FONT_AA && defined(FONT_BOTH)
 	aa = aa && (font_aa_on || theme_aa);
@@ -1952,7 +1952,7 @@ void ui_draw_incoming_call(const radio_view_t *v, const ui_state_t *s, const cha
 	sb_u32(&b, v->t3.ring_src, 1);
 	const char *title = TR(TRUNK_TITLE_INCOMING_CALL, "Incoming private call");
 	const font_t *title_font = gfx_text_width(L->medium, title) <= w - 4 ? L->medium : L->small;
-	// Two lines where even the small font can't hold it on one (the panels theme's compact layout: 8x16)
+	// Two lines where even the small font can't hold it on one (a theme's compact layout: 8x16)
 	char title1[64];
 	const char *title2 = ui_wrap_line(title_font, title, w - 4, title1, sizeof title1);
 	int title_h = (*title2 ? 2 : 1) * title_font->h;
@@ -2228,7 +2228,7 @@ UI_THEME_SHARED const char *ui_dmr_call_why(const radio_dmr_view_t *d)
 	return !d->codec ? TR(WHY_NO_CODEC, "No codec: voice off") : NULL;
 }
 
-// Receiving and Transmitting: the call takes the screen below the status strip. compact: in the panels theme's compact
+// Receiving and Transmitting: the call takes the screen below the status strip. compact: in a theme's compact
 // frame, without the bottom row (the theme draws its bar) and with a talker alias too long cut at its end
 static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compact)
 {
@@ -2533,7 +2533,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 	case RS_TX_DENIED:
 #if UI_THEME_FIT
 		if (home_end_cut && two) {
-			// In the panels theme's frame neither line runs off the screen: each in 8x16 where the layout's
+			// In a theme's frame (UI_THEME_FIT) neither line runs off the screen: each in 8x16 where the layout's
 			// font is too wide for it (a repeater channel's reason fits that in every catalog). On the full
 			// layouts (the tall displays: 210 x 176 keeps its lines) a reason too wide even then wraps onto a line
 			// under it where the activity region has room for one, else over the head's line (the pill says NO
@@ -2555,7 +2555,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			break;
 		}
 		if (home_end_cut) {
-			// One line in the panels theme's frame (its compact layout): a reason too wide for it starts on
+			// One line in a theme's frame (its compact layout): a reason too wide for it starts on
 			// the details row, which gives way to it (home_deny_wrap), and what two lines don't hold is cut at
 			// its end, never in its middle
 			char lines[2][64];
@@ -2675,8 +2675,8 @@ UI_THEME_SHARED const char *ui_home_hint(const radio_view_t *v, const ui_state_t
 			HOME_KEYS(keys, UI_KEY_END_REPLY);
 			return TR(HOME_HINT_REPLY, "# caller  Back end reply");
 		}
-		// Not during a call the radio would play: its call line says so already (the panels theme draws this hint
-		// beside it; the reference theme's call screen has no hint row)
+		// Not during a call the radio would play: its call line says so already (a theme whose bar names the keys
+		// draws this hint beside it; the reference theme's call screen has no hint row)
 		if (!v->dmr.codec && !(UI_THEME_KEYS && v->state == RS_RX && v->dmr.active &&
 				       v->dmr.state == RDMR_RX)) {
 			UI_PUT_KEYS(keys, note);
@@ -2783,7 +2783,7 @@ UI_THEME_SHARED void ui_reference_home_body(const radio_view_t *v, const ui_stat
 		draw_home_large(v, s);
 	} else {
 #if UI_THEME_FIT
-		// In the panels theme's frame, where the activity region is one line (its compact layout), a refused
+		// In a theme's frame (UI_THEME_FIT), where the activity region is one line (its compact layout), a refused
 		// PTT's reason too wide for that line wraps onto two on the 160 px classes: the details row gives way to
 		// its first. The 210 px class keeps one line, cut at its end
 		home_deny_wrap = false;
@@ -3414,8 +3414,8 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 		lines--;
 	} else if (d->pane[0].rx && d->pane[1].rx && lines == 1
 #if UI_THEME_FIT
-		   // only a compact panels screen is too narrow for the long form: the reference theme's line always holds
-		   // it, so a build without panels doesn't pay for the pick
+		   // only a compact layout's screen is too narrow for the long form: the reference theme's line always
+		   // holds it, so a build without UI_THEME_FIT doesn't pay for the pick
 		   && dual_both(lf, w - inset, buf, sizeof buf)
 #endif
 		   ) {
@@ -3712,9 +3712,9 @@ static int reference_list_head(const radio_view_t *v, const ui_state_t *s, const
 	return theme_top(v, draw ? v->state : RS_IDLE, s, l->prefix, l->name, draw);
 }
 
-// With the panels theme in the build, noinline: its buffer stays out of list_top's frame. The stack check follows
-// list_top from a screen that only measures (ui_list_body_fits) on through the theme's head into the panels strip, one
-// of the UI task's deepest paths. Without that theme the path is not among them, and a function of its own would only
+// With UI_THEME_FIT, noinline: its buffer stays out of list_top's frame. The stack check follows list_top from a
+// screen that only measures (ui_list_body_fits) on through a theme's head into its own strip drawing, one
+// of the UI task's deepest paths. Without such a theme the path is not among them, and a function of its own would only
 // cost flash
 #if UI_THEME_FIT
 __attribute__((noinline))
@@ -4831,7 +4831,7 @@ void ui_draw_diag(const radio_view_t *v, uint32_t keys, int32_t enc_total, uint8
 		enc_total = -enc_total;
 	}
 	sb_u32(&b, (uint32_t)enc_total, 1);
-	// Wrapped where a narrow screen's small print can't hold a line (the panels theme's compact layout: 8x16)
+	// Wrapped where a narrow screen's small print can't hold a line (a theme's compact layout: 8x16)
 	y = wrap_text(f, buf, y, gfx_height() - f->h, true, ui_col.fg);
 
 	sb_init(&b, buf, sizeof buf);
@@ -4894,16 +4894,12 @@ bool ui_theme_use(const ui_theme_t *t)
 	return true;
 }
 
-// The themes this build has, and its default: the theme of its own where the build has one
+// The themes this build has: the reference one, then the registered ones (UI_THEMES, core/config.h)
+#define UI_THEME_ENTRY(n, id)	&ui_theme_##n,
 static const ui_theme_t *const ui_themes[] = {
 	&ui_theme_reference,
-#if CONFIG_UI_THEME_PANELS
-	&ui_theme_panels,
-#endif
+	UI_THEMES(UI_THEME_ENTRY)
 };
-// The build's default (CONFIG_UI_THEME_DEFAULT): its own theme where it has one, unless the board starts in another
-#define UI_THEME_ID_BUILD	(CONFIG_UI_THEME_DEFAULT ? CONFIG_UI_THEME_DEFAULT : \
-				 CONFIG_UI_THEME_PANELS ? UI_THEME_ID_PANELS : UI_THEME_ID_REFERENCE)
 
 static const ui_theme_t *theme_fitting(uint8_t id)
 {
@@ -4933,9 +4929,16 @@ bool ui_theme_starts_name_first(void)
 
 const ui_theme_t *ui_theme_pick(uint8_t id)
 {
-	const ui_theme_t *t = theme_fitting(id != UI_THEME_ID_DEFAULT ? id : UI_THEME_ID_BUILD);
-	if (t == NULL)
-		t = theme_fitting(UI_THEME_ID_BUILD);
+	const ui_theme_t *t = id != UI_THEME_ID_DEFAULT ? theme_fitting(id) : NULL;
+	if (t != NULL)
+		return t;
+	// The build's default: the board's (CONFIG_UI_THEME_DEFAULT), else the first registered theme that fits
+#if CONFIG_UI_THEME_DEFAULT
+	t = theme_fitting(CONFIG_UI_THEME_DEFAULT);
+#else
+	for (size_t i = 1; t == NULL && i < sizeof ui_themes / sizeof ui_themes[0]; i++)
+		t = theme_fitting(ui_themes[i]->id);
+#endif
 	return t != NULL ? t : &ui_theme_reference;
 }
 #endif
@@ -4944,6 +4947,9 @@ const ui_theme_t ui_theme_reference = {
 	.palettes = palettes,
 	.palette_count = sizeof palettes / sizeof palettes[0],
 	.id = UI_THEME_ID_REFERENCE,
+#if UI_THEME_SELECT
+	.name = TRN(SET_VALUE_THEME_ORIGINAL, "Original"),
+#endif
 	.options = UI_THEME_OPT_PALETTE | UI_THEME_OPT_ACCENT | UI_THEME_OPT_STRIP,
 	.ops = &reference_ops,
 };

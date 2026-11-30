@@ -407,6 +407,11 @@ msgctxt "QUICK_HINT_ALL_SETTINGS"
 msgid "{0 All settings  Hold OK save|0 Settings  Hold OK save}"
 msgstr "{0 Impostazioni  Tieni OK salva|0 Opzioni  Tieni OK salva}"
 
+#: core/ui/themes/panels/panels.c
+msgctxt "SET_VALUE_THEME_PANELS"
+msgid "Panels"
+msgstr "Pannelli"
+
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"
 msgid "OK Menu  * Quick"
@@ -4088,16 +4093,6 @@ msgid "Emergency"
 msgstr "Emergenza"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_ORIGINAL"
-msgid "Original"
-msgstr "Originale"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_PANELS"
-msgid "Panels"
-msgstr "Pannelli"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_UPDOWN_CHANNEL"
 msgid "Channel"
 msgstr "Canale"
@@ -5946,6 +5941,11 @@ msgstr "Firmware forse destinato a un'altra versione della radio"
 msgctxt "DIAG_HINT"
 msgid "* more  Back"
 msgstr "* altro  Indietro"
+
+#: core/ui/ui_screens.c
+msgctxt "SET_VALUE_THEME_ORIGINAL"
+msgid "Original"
+msgstr "Originale"
 
 #: core/ui/ui_svc_storage.c
 msgctxt "STORE_ERR_CODEPLUG_WRITE"

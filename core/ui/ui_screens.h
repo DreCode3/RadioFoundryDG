@@ -20,7 +20,7 @@
 #define UI_ENTRY_MHZ	3
 #define UI_QUICK_TILES	9
 #define UI_TALL_PX	200	// displays at least this high keep the whole status strip above a screen's title row
-#define UI_DENY_WRAP_W	160	// panels' compact layout at most this wide: a refused PTT's reason wraps onto two lines
+#define UI_DENY_WRAP_W	160	// a compact layout at most this wide: a refused PTT's reason wraps onto two lines
 #define UI_BANNER_TEXT	64	// two lines at the widest display class
 
 // Banners (information-architecture.md 3, "Banners and interruptions"): over any screen, no focus change
@@ -153,8 +153,8 @@ typedef struct {
 	uint32_t gps_utc_ymd;	// YYYYMMDD, 0 without a valid GPS date and time
 	uint32_t gps_utc_hms;	// HHMMSS
 #endif
-// The simulator's states for the panels theme's status icons
-#if CONFIG_UI_THEME_PANELS
+// The simulator's states for a theme's own status icons
+#if UI_THEME_SELECT
 #ifdef GFX_FIT_TRACE
 	bool gui_sim_recording, gui_sim_dstar, gui_sim_talkaround;
 	uint8_t gui_sim_bt;	// 0 off, 1 on, 2 connected
@@ -193,7 +193,7 @@ typedef struct {
 	int row_h;		// list row height
 #if UI_THEME_FIT
 	int free_y;		// with Hint row off, where a screen's rows may end: a theme whose bar stays and whose hint row's
-				// room is then free (the compact panels layout); 0: hint_y
+				// room is then free (a compact layout); 0: hint_y
 #endif
 } ui_layout_t;
 
@@ -208,7 +208,7 @@ enum { UI_USB_NET_OFF, UI_USB_NET_WAIT, UI_USB_NET_UP };
 // fix, silent included; with a fix, solid with its feed arm and two waves
 enum { UI_GPS_NONE, UI_GPS_OFF, UI_GPS_SEARCH, UI_GPS_FIX };
 
-// Colors carry meaning only (P5); every color cue also has a word. On 1 bpp panels everything is ink on paper and
+// Colors carry meaning only (P5); every color cue also has a word. On 1 bpp displays everything is ink on paper and
 // pills are inverse video
 typedef struct {
 	color_t bg, fg, dim, line, tx, rx, warn, idle, pill_fg, pill_dark_fg, focus, hint_bg, priv;
@@ -224,8 +224,8 @@ typedef struct {
 extern ui_colors_t ui_col;
 // Color theme on color displays (Settings > Display), the values of settings_t.theme. Night is shades of pure red
 // on black, for eyes adapted to the dark: it has no highlight color of its own choosing.
-// These numbers are the reference theme's palettes only. Another theme numbers its own palettes from 0 too (the panels
-// theme: UI_PALETTE_DAY and _NIGHT, ui_theme.h), so ui_theme_get() == UI_THEME_LIGHT is also true under panels Night:
+// These numbers are the reference theme's palettes only. Another theme numbers its own palettes from 0 too (one with
+// UI_PALETTE_DAY and _NIGHT, ui_theme.h), so ui_theme_get() == UI_THEME_LIGHT is also true under its Night:
 // shared code tests one of these only where the reference theme is in use, or asks the theme through an option
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_COUNT };
 // The palette of the theme in use (ui_theme.h): for the reference theme UI_THEME_*. After ui_layout_init; a value
@@ -259,8 +259,8 @@ int ui_draw_top(const radio_view_t *v, const ui_state_t *s, const char *prefix, 
 void ui_draw_title(const font_t *f, int x, int y, int max_w, const char *prefix, const char *name, color_t c);
 void ui_draw_hint(const char *text, bool toast);
 
-// What OK and Back do on a screen, as ids, never text: a theme whose soft key bar names the two keys' actions (the
-// panels theme's full layout) shows its own word for each. A screen declares them with its hint (ui_scr_def_t.keys,
+// What OK and Back do on a screen, as ids, never text: a theme whose soft key bar names the two keys' actions (a full
+// layout without a hint row) shows its own word for each. A screen declares them with its hint (ui_scr_def_t.keys,
 // SCR_KEYS; a hint_fn; ui_draw_bottom's keys): OK's in the low byte, Back's in the high one (UI_KEYS). Only a build with
 // such a theme has them (UI_THEME_KEYS): without one the macros below drop them unread
 #if UI_THEME_KEYS
@@ -314,14 +314,14 @@ void ui_draw_banner(const ui_state_t *s);
 #define UI_ITEM_EDIT	0x08u	// the row's inline editor is open
 #define UI_ITEM_INFO	0x10u	// a text line, not something to pick (never focused)
 #define UI_ITEM_PREVIEW	0x20u	// the label is the start of a longer text (a message): shortened at its end, not the middle
-// A theme with colors of its own for these (panels: bright red, bright green, kept on the focus) draws them in them; the
+// A theme with colors of its own for these (bright red, bright green, kept on the focus) draws them in them; the
 // reference theme draws the row as the flag it also has, if any (WARN on a destructive choice, TEMP on a changed channel
 // value)
 #define UI_ITEM_NEG	0x40u	// a choice that removes, discards or resets something
 #define UI_ITEM_CHANGED	0x80u	// a value changed from the one stored (an editor's), not saved yet
 
 #if UI_THEME_MENU_GRID
-// The panels theme's icon for a Menu or Settings entry, named for what it shows (its pictures: panels_icons.h)
+// A theme's icon for a Menu or Settings entry, named for what it shows (the pictures are the theme's)
 typedef enum {
 	UI_MENU_ICON_NONE, UI_MENU_ICON_AUDIO, UI_MENU_ICON_DISPLAY, UI_MENU_ICON_CALL, UI_MENU_ICON_PRIVACY,
 	UI_MENU_ICON_LOCATION, UI_MENU_ICON_CONNECTIONS, UI_MENU_ICON_KEYS, UI_MENU_ICON_LOCK, UI_MENU_ICON_RADIO,

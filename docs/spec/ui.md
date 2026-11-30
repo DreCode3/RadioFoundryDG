@@ -862,7 +862,8 @@ A theme is a `const ui_theme_t` (`ui_theme.h`). It owns no RAM: the colors and f
 | Field | What |
 |---|---|
 | `palettes`, `palette_count` | Its palettes, an array of `ui_colors_t` (the shared color tokens). At least one: `ui_theme_use` refuses a theme without any. A palette number out of range is the first |
-| `id` | Its number, `UI_THEME_ID_*`: 0 the build's default, 1 the reference theme, 2 panels. Stored in the settings (9.5), so a number never changes and a new theme takes the next one |
+| `id` | Its number, `UI_THEME_ID_*`: 0 the build's default, 1 the reference theme, 2 panels (`UI_THEME_ID_PANELS`, in its switch entry in `core/config.h`). Stored in the settings (9.5), so a number never changes and a new theme takes the next one |
+| `name` | `UI_THEME_SELECT` builds: its choice in Settings > Display > Theme (`TRN`); the choices are the registered themes' (`UI_THEMES`) |
 | `options` | The appearance options it honors, `UI_THEME_OPT_*` (9.4) |
 | `ops` | Its drawing ops, `ui_theme_ops_t` (9.3) |
 | `fits` | Whether it can draw on this display, after `gfx_init`. NULL: every display |
@@ -941,8 +942,8 @@ The names in the code are older than the Settings names: the palette row Colors 
 
 The theme is stored in `settings_t.gui_theme`, page 1 offset 407 ([settings-store.md](settings-store.md)), as its
 `UI_THEME_ID_*`. 0, also what an older record reads, is the build's default theme: `CONFIG_UI_THEME_DEFAULT` where
-the board sets it (1 the reference theme, 2 panels), else the build's own theme where it has one (panels), else the
-reference theme.
+the board sets it (1 the reference theme, 2 panels), else the first registered theme (`UI_THEMES`, `core/config.h`) that
+fits the display (panels where it is built), else the reference theme.
 
 - **Start.** The splash is always the reference theme's. Then `ui_app_init` reads `gui_theme` and `ui_theme_pick`
   returns the theme with that number where the build has it and it fits the display, else the build's default where
@@ -979,8 +980,8 @@ no colors for the panes.
 `panels_small` picks the layout from the measured size, so a board that finds its panel at start-up
 (`hal_display_t.width` and `height` set in its `init`) gets the right one. A board whose frame buffer has fewer than
 200 rows builds only the compact layout and its icons; a board that sets `GFX_MIN_ROWS` to 200 or more builds only the
-full one, and the theme then doesn't fit a display narrower than 220 or shorter than 200. The Makefile applies the
-same rule (`PANELS_FIT`) to the board's `hardware.gallery` class and the insets the build uses: on a panel the theme
+full one, and the theme then doesn't fit a display narrower than 220 or shorter than 200. The theme's `theme.mk` applies
+the same rule (`PANELS_FIT`) to the board's `hardware.gallery` class and the insets the build uses: on a panel the theme
 can't fit, `UI_THEME_PANELS` is `BOARD_UNSUPPORTED`, so ci's maximal build leaves it off and the feature matrix says
 why, and a board that turns it on from `PANELS_FIT` builds without it, its fonts and stack included.
 
@@ -1330,7 +1331,7 @@ tile's name in the title row, and the typed TX frequency in the hint row too.
 
 | Switch | Effect |
 |---|---|
-| `CONFIG_UI_THEME_PANELS` | The panels theme (`core/ui/themes/panels/`, added to `CORE_DIRS` by the Makefile), and the capabilities for the shared code it reads (`UI_THEME_KEYS` ... `GFX_COVERAGE`). Needs `CONFIG_UI_COLOR`. Unsupported where the board's panel can't fit it (9.6) |
+| `CONFIG_UI_THEME_PANELS` | The panels theme (`core/ui/themes/panels/`, added to `CORE_DIRS` by its `theme.mk`), and the capabilities for the shared code it reads (`UI_THEME_KEYS` ... `GFX_COVERAGE`). Needs `CONFIG_UI_COLOR`. Unsupported where the board's panel can't fit it (9.6) |
 | `UI_THEME_SELECT` | Derived in `core/config.h` from the theme switches: the build has more than one theme |
 | `CONFIG_UI_THEME_DEFAULT` | A value: the theme a new radio starts in (0 the build's own, 1 the reference theme, 2 panels) |
 | `FONT_AA_THEME_ONLY` | A board define (`MCU_DEFS`): its original look keeps the bitmap fonts while a theme of its own draws the anti-aliased ones, so the build links both sets (`font.h`) |
@@ -1338,8 +1339,8 @@ tile's name in the title row, and the typed TX frequency in the hint row too.
 With `CONFIG_UI_THEME_PANELS` off none of the panels theme's code is built: every definition only it uses is guarded by
 the same condition as its callers. The shared code it reads is guarded by what it is for, a capability on where a
 built theme needs it (`UI_THEME_KEYS`, `UI_THEME_MENU_GRID`, ... `GFX_COVERAGE`, in `core/config.h`;
-[ui-themes.md](../dev/ui-themes.md#capabilities)), so another theme can turn one on without panels. Shared behavior written alongside it (the menu tree, the settings rows, the text
-alternates, the fit helpers) is in every build and is not part of its cost. With the reference theme alone the ops table
+[ui-themes.md](../dev/ui-themes.md#capabilities)), so another theme can turn one on without panels.
+Shared behavior written alongside it (the menu tree, the settings rows, the text alternates, the fit helpers) is in every build and is not part of its cost. With the reference theme alone the ops table
 is folded away (direct calls in its place gave an image of byte-identical size); what the framework's split still costs
 is its structure, about 200 B against the code it replaced (measured on a maximal build). The panels theme costs about
 21.0 to 22.9 KB of flash with one layout and its icon set, and about 27.7 KB on a board that builds both layouts; on a

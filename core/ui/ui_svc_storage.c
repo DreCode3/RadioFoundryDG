@@ -332,7 +332,7 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 	case UI_SET_GPS_CLOCK:
 		return (SETTINGS_FIELD(gui_flags) & gui_flag(id)) != 0;
 #endif
-#if UI_THEME_SELECT	// the theme picker's: any build with more than one theme, the panels one or not
+#if UI_THEME_SELECT	// the theme picker's: any build with more than one theme
 	case UI_SET_GUI_THEME:
 		return SETTINGS_FIELD(gui_theme);
 #endif

@@ -242,7 +242,7 @@ static color_t raw_pixel(int x, int y)
 }
 
 #if CONFIG_FONT_AA
-// An anti-aliased edge pixel: coverage a (1 or 2 of 3) of fg over what is there. On 1 bpp panels ink from 2 up
+// An anti-aliased edge pixel: coverage a (1 or 2 of 3) of fg over what is there. On 1 bpp displays ink from 2 up
 static void edge_pixel(int x, int y, color_t fg, unsigned a)
 {
 	if (bpp == 1) {

@@ -124,35 +124,40 @@ hint row above them. `uiFlowTestPanels` checks the full bar on every screen thro
 ## Wiring a theme into the build
 
 1. Write `core/ui/themes/<name>/<name>.c`, with the SPDX header, the whole file under `#if CONFIG_UI_THEME_<NAME>`.
+   Its descriptor is `const ui_theme_t ui_theme_<name>`, with its Theme row name in `.name`
+   (`TRN(SET_VALUE_THEME_<NAME>, "...")`). Run `python3 tools/i18n.py --sync` and translate the name
+   ([Translating](translating.md)).
 2. Add the switch: its comment and default (`n`) in `config/features.mk`, the name in `FEATURES`, its dependency
-   check (a color theme needs `CONFIG_UI_COLOR`, as `UI_THEME_PANELS` does), and its default in `core/config.h`. Extend
-   `UI_THEME_SELECT`'s default there to `CONFIG_UI_THEME_PANELS || CONFIG_UI_THEME_<NAME>`.
-3. Add the directory to `CORE_DIRS` in the `Makefile`, as the panels line does.
-4. Give it the next number in the `UI_THEME_ID_*` enum (`ui_theme.h`). The number is stored in the settings (byte 407,
-   [settings-store.md](../spec/settings-store.md)): never reuse or reorder one. `CONFIG_UI_THEME_DEFAULT` then accepts
-   it for a board that starts in your theme.
-5. Declare `extern const ui_theme_t ui_theme_<name>;` in `ui_theme.h`, add it to `ui_themes[]` in `ui_screens.c`, and to
-   `v_gui_theme` and `n_gui_theme` in `ui_menus.c` with its Theme row name (`TRN(SET_VALUE_THEME_<NAME>, "...")`). Run
-   `python3 tools/i18n.py --sync` and translate the name ([Translating](translating.md)).
-6. Turn on the [capabilities](#capabilities) your theme reads: add `|| CONFIG_UI_THEME_<NAME>` to each one's
-   definition in `core/config.h`. The guards in the shared code stay as they are. The Theme choice itself
-   (`UI_SET_GUI_THEME`, byte 407) is read and saved under `UI_THEME_SELECT` (`ui_svc_storage.c`), so it needs no change;
-   `radioCoreTestThemeSelect` checks it with the panels theme off.
-7. If the theme can't draw on some panels, add a size rule beside the panels one (`PANELS_FIT` in the `Makefile`, and
-   its `BOARD_UNSUPPORTED` line in `config/features.mk`), so the board's `hardware.gallery` class and insets make the
-   switch `BOARD_UNSUPPORTED` where it can't fit (below), and turn it on in a board's `config.mk` only where it fits.
-8. Docs: a row in [build-config.md](../build-config.md) and in the User interface table of
+   check (a color theme needs `CONFIG_UI_COLOR`, as `UI_THEME_PANELS` does), and its entry in `core/config.h`, beside
+   the panels one: the switch's default, its number, and where it is built, its registry slot and the
+   [capabilities](#capabilities) it reads (step 3). Shared code names no theme.
+3. In that entry, give the theme the next free number, `#define UI_THEME_ID_<NAME> 3`. The number is stored in the
+   settings (byte 407, [settings-store.md](../spec/settings-store.md)): never reuse or reorder one, and
+   `CONFIG_UI_THEME_DEFAULT` accepts it for a board that starts in your theme. Under `#if CONFIG_UI_THEME_<NAME>`, take
+   the slot of that number, `#define UI_THEME_REG_3(X) X(<name>, UI_THEME_ID_<NAME>)`, and set `UI_THEME_SELECT` and
+   each capability the theme reads to 1, each under `#ifndef` as the panels entry does. The theme list, its `extern`,
+   the Theme setting's choices and the build's default then come from `UI_THEMES` (`ui_theme.h`, `ui_screens.c`,
+   `ui_menus.c`). A number past the slots `UI_THEMES` lists adds one there. The Theme choice itself
+   (`UI_SET_GUI_THEME`) is read and saved under `UI_THEME_SELECT` (`ui_svc_storage.c`); `radioCoreTestThemeSelect`
+   checks it with no theme of its own built.
+4. Add `core/ui/themes/<name>/theme.mk`, which the `Makefile` reads before the board's `config.mk`. It adds the
+   directory where the switch is on, with a deferred `+=`:
+   `UI_THEME_DIRS += $(if $(filter y,$(CONFIG_UI_THEME_<NAME>)),core/ui/themes/<name>)`.
+5. If the theme can't draw on some panels, state its size rule in its `theme.mk` (as panels' `PANELS_FIT`, from the
+   Makefile's `PANEL_W`, `PANEL_H` and `PANEL_MIN_ROWS`) and its `BOARD_UNSUPPORTED` line in `config/features.mk`, so
+   the board's `hardware.gallery` class and insets make the switch `BOARD_UNSUPPORTED` where it can't fit (below), and
+   turn it on in a board's `config.mk` only where it fits.
+6. Docs: a row in [build-config.md](../build-config.md) and in the User interface table of
    [feature-matrix.md](../feature-matrix.md), a `[feature.ui_theme_<name>]` entry in `tests/hil/features.toml`, the
    theme in [ui.md](../spec/ui.md) section 9, and its name in the Theme row of the user manual's settings reference.
 
 ## Capabilities
 
 The shared code keeps what only a theme of its own reads behind a capability, named for what it is for, never behind
-a theme's switch. Each is defined once in `core/config.h`, after `UI_THEME_SELECT`, and is on where a built theme
-needs it: today each one is `CONFIG_UI_THEME_PANELS`. A new theme turns on the ones it reads by adding
-`|| CONFIG_UI_THEME_<NAME>` to their definitions (step 6 above); a build without panels then pays only for those.
-The Display profile, Day/Night and GPS clock settings share their storage code (`ui_svc_storage.c`), kept under either
-of their two capabilities.
+a theme's switch. Each is defined once in `core/config.h`, off by default; a theme's switch entry there turns on the
+ones it reads where the theme is built (step 3 above), so a build pays only for what its themes read. The Display
+profile, Day/Night and GPS clock settings share their storage code (`ui_svc_storage.c`), kept under either of their
+two capabilities. Today the panels theme turns on all of them.
 
 | Capability | What it keeps |
 |---|---|
@@ -166,9 +171,10 @@ of their two capabilities.
 | `UI_THEME_EXPORTS` | The pieces of `ui_screens.c` a theme draws with, exported (`UI_THEME_SHARED`); `static` and inlined otherwise. `UI_THEME_FIT` exports them too, for `ui_fit_end` |
 | `GFX_COVERAGE` | The `gfx` primitives only an anti-aliased theme uses: `gfx_coverage_pixel`, `gfx_reserve_colors`, `gfx_text_title` |
 
-What names a theme stays on its own switch: its entry in `ui_themes[]` and the default theme, its `extern`, its value in
-the Theme setting's lists (`v_gui_theme`, `n_gui_theme`), the build files and the tests. Every capability needs
-`UI_THEME_SELECT` too, which a theme's switch turns on.
+A theme is named only in its own folder, its switch's entries (`config/features.mk`, `core/config.h`,
+[build-config.md](../build-config.md), [feature-matrix.md](../feature-matrix.md), `tests/hil/features.toml`), the
+boards' `config.mk` that turn it on, the tests and the tools. Every capability needs `UI_THEME_SELECT` too, which a
+theme's entry turns on.
 
 ## The cost rule
 
@@ -207,7 +213,7 @@ which class is in [feature-matrix.md](../feature-matrix.md) and each board's `ha
 5. **Fit text by words, not by font size.** Give a long label a shorter form in the shared string (`{Connections|Links}`),
    pick it by measuring, and shorten at the end only as the last step. Keep a minimum text size (8x16 in panels). A
    translation keeps the English's number of `{...}` groups (`tools/i18n.py` checks it); its forms may differ.
-6. **Mark where it can't draw.** The size rule (step 7 above) keeps the maximal build, the feature matrix and a board's
+6. **Mark where it can't draw.** The size rule (step 5 above) keeps the maximal build, the feature matrix and a board's
    default image honest for boards whose panel the theme can't fit.
 7. **Check every class you claim.** `tests/host/uiSim --geom <class> --script "<keys>" --out f.png` renders one screen;
    `uiSim --layout <class>` runs the layout check on every gallery screen of that class; `uiSim --ellipsis <class>`

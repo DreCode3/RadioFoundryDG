@@ -160,7 +160,7 @@ static void count_sats(uint8_t used[UI_GNSS_COUNT], uint8_t seen[UI_GNSS_COUNT])
 }
 
 // Where a page's rows end: the hint row's top, or with Hint row off the room above the bar a theme frees then
-// (ui_layout_t.free_y: the compact panels layout)
+// (ui_layout_t.free_y: a compact layout, UI_THEME_FIT)
 static int rows_end(void)
 {
 #if UI_THEME_FIT
@@ -171,7 +171,7 @@ static int rows_end(void)
 }
 
 #if UI_THEME_FIT
-// The compact panels layout is in use (the theme that frees the hint row's room, ui_layout_t.free_y): its 8x16 rows
+// A compact layout is in use (a theme that frees the hint row's room, ui_layout_t.free_y): its 8x16 rows
 // cut a translation too wide at its end. Elsewhere text is drawn as it always was
 static bool cut_to_fit(void)
 {
@@ -187,7 +187,7 @@ static int row_pitch(void)
 
 // "label  value" rows from y; false once the next would run into the hint row. The space between them narrows to the
 // list rows' gap (ui_row_text) where a whole space would push the value off the screen; a translation too wide even
-// then is cut at its end (the compact panels layout's 8x16 rows)
+// then is cut at its end (a compact layout's 8x16 rows)
 static bool row(int *y, const char *label, const char *value, color_t vc)
 {
 	const font_t *f = ui_layout.small;
@@ -254,7 +254,7 @@ static void draw_status(const ui_position_t *p, int y)
 	}
 	y += big->h + 1;
 #if UI_THEME_FIT
-	// Where Sats, Lat and Lon don't all fit (the compact panels layout's 8x16 rows), the position goes first
+	// Where Sats, Lat and Lon don't all fit (a compact layout's 8x16 rows), the position goes first
 	bool position_first = p->fix && (rows_end() - y) / row_pitch() < (grid ? 5 : 3);
 	if (position_first && !position_rows(&y, p, grid))
 		return;
@@ -508,7 +508,7 @@ static void draw_signal(const ui_position_t *p, int y)
 	int base = rows_end() - 2 - rows * t->h;
 	int hmax = base - y;
 #if UI_THEME_FIT
-	// The compact panels layout's numbers are 8x16: where they leave the bars too little room, a row of them goes
+	// A compact layout's numbers are 8x16: where they leave the bars too little room, a row of them goes
 	// (two rows taking turns become every other bar's number), then the other, before the bars
 	bool half = false;
 	while (hmax < 4 && rows > 0) {
@@ -562,7 +562,7 @@ static void draw_grid(const ui_position_t *p, int y)
 	const font_t *big = gfx_text_width(ui_layout.large, loc) <= w ? ui_layout.large : ui_layout.medium;
 #if UI_THEME_FIT
 	// The degrees, minutes and seconds only as a pair, the locator in the medium font where the large one leaves no
-	// room for it (the compact panels layout)
+	// room for it (a compact layout)
 	int pair = row_pitch() + ui_layout.small->h;
 	if (y + big->h + 2 + pair > rows_end())
 		big = ui_layout.medium;

@@ -228,7 +228,7 @@ on where a built theme needs it, today with `CONFIG_UI_THEME_PANELS` ([ui-themes
 | `CONFIG_DMR_DATA_TX_GUARD_MS` | 250 | the gap the data service leaves after our own transmission before it starts another that isn't a reply. A workaround for receivers that lose a packet sent right after ours ended; the cause is open (`docs/spec/dmr-data.md` 12.6.3). 0 turns it off |
 | `CONFIG_DISPLAY_INSET` | 0 (a board sets its own) | pixels hidden by the bezel or lens at each edge; the UI draws inside them. A board may set the top and bottom to 0 when only the sides are covered |
 | `CONFIG_DISPLAY_INSET_TOP` / `_BOTTOM` / `_LEFT` / `_RIGHT` | = `CONFIG_DISPLAY_INSET` | one edge |
-| `CONFIG_UI_THEME_DEFAULT` | 0 (a board may set its own) | the look a new radio (or a factory reset) starts in: 0 the build's own theme (panels where `CONFIG_UI_THEME_PANELS` is on), 1 the original look, 2 panels. A look that isn't built or doesn't fit the display falls back to the original. A board whose display fits panels but keeps the original look by default sets 1 |
+| `CONFIG_UI_THEME_DEFAULT` | 0 (a board may set its own) | the look a new radio (or a factory reset) starts in: 0 the first registered theme that fits the display (panels where `CONFIG_UI_THEME_PANELS` is on), 1 the original look, 2 panels. A look that isn't built or doesn't fit the display falls back to the original. A board whose display fits panels but keeps the original look by default sets 1 |
 
 ### Board build variables
 

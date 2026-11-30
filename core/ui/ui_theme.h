@@ -8,11 +8,13 @@
 #define UI_THEME_H
 
 #include "ui_screens.h"
+#include "i18n.h"		// tr_id_t, a theme's name
 
 // UI_THEME_SELECT (core/config.h): the build has more than one theme and the one in use is chosen at run time
 
 // A theme's number, as the settings store it: fixed, whichever themes a build has. 0 is the build's default theme
-enum { UI_THEME_ID_DEFAULT, UI_THEME_ID_REFERENCE, UI_THEME_ID_PANELS };
+// (a registered theme has its own from 2: UI_THEMES, core/config.h)
+enum { UI_THEME_ID_DEFAULT, UI_THEME_ID_REFERENCE };
 
 // The bottom row's text (ops->bottom). The list flags say what the row is under and what OK and Back do there, for a
 // theme that shows it; only a theme that names the keys' actions reads them, and ui_list_t.numbered exists only with
@@ -126,7 +128,7 @@ typedef struct ui_theme_ops {
 // ui_draw_list call the bottom op then too, with UI_BAR_NO_HINTS); only the hints go
 #define UI_THEME_OPT_SOFT_KEYS	0x80u
 // Not a row: a confirmation (SF_CONFIRM, ui_nav.h) whose text doesn't fit whole above its choices shows it on a page
-// of its own first, then the choices (a theme that never draws text smaller to fit it: the compact panels layout).
+// of its own first, then the choices (a theme that never draws text smaller to fit it, such as a compact layout).
 // Without it the choices under the cut text come first, and OK shows the same page before they take a key
 #define UI_THEME_OPT_BODY_FIRST	0x100u
 // The palettes of a theme with UI_THEME_OPT_DAY_NIGHT
@@ -136,13 +138,16 @@ typedef struct ui_theme {
 	const ui_colors_t *palettes;	// by palette (ui_theme_set), before ops->colors
 	uint8_t palette_count;		// at least 1: a palette number out of range is the first
 	uint8_t id;			// UI_THEME_ID_*
+#if UI_THEME_SELECT
+	tr_id_t name;			// its choice in Settings > Display > Theme (TRN)
+#endif
 	uint16_t options;		// UI_THEME_OPT_*
 	const ui_theme_ops_t *ops;
 	// Whether the theme can draw on this display (after gfx_init). NULL: on every display
 	bool (*fits)(void);
 #if UI_THEME_SELECT
 	// Whether its layout for this display shows what appearance option opt sets (after gfx_init): Settings > Display
-	// leaves out the row of one it never draws (the compact panels layout's GPS clock); the setting keeps its value.
+	// leaves out the row of one it never draws (a compact layout's GPS clock); the setting keeps its value.
 	// NULL: each of its options
 	bool (*shows)(uint16_t opt);
 #endif
@@ -163,14 +168,13 @@ typedef struct {
 				// they fall); the calls are then drawn caller first, in 8x16 where that fits more of them
 } ui_dual_style_t;
 #endif
-#if CONFIG_UI_THEME_PANELS
-// Rounded panels, Day and Night, the Commercial and Amateur Home layouts (themes/panels/panels.c)
-extern const ui_theme_t ui_theme_panels;
-#ifdef GFX_FIT_TRACE
-// The simulator's: the full panels layout's soft key bar as the last frame drew it, "left|right|middle" ("" where the
-// frame drew none)
+// The registered themes (UI_THEMES, core/config.h), each in core/ui/themes/<name>/
+#define UI_THEME_DECLARE(n, id)	extern const ui_theme_t ui_theme_##n;
+UI_THEMES(UI_THEME_DECLARE)
+#if UI_THEME_SELECT && defined(GFX_FIT_TRACE)
+// The simulator's: the soft key bar a theme whose bar names the keys drew in the last frame, "left|right|middle" (""
+// where the frame drew none)
 extern char ui_bar_seen[96];
-#endif
 #endif
 
 #if CONFIG_AIR

@@ -24,8 +24,8 @@
 #define GFX_MAX_ROWS	160u
 #endif
 // The fewest rows the build's panel can have: 0 where the board finds its panel at start-up and it may be any size up
-// to GFX_MAX_ROWS. A board with one panel size sets it, so code for shorter displays can be left out (the panels
-// theme's compact layout, under 200 rows)
+// to GFX_MAX_ROWS. A board with one panel size sets it, so code for shorter displays can be left out (a theme's
+// compact layout, under 200 rows)
 #ifndef GFX_MIN_ROWS
 #define GFX_MIN_ROWS	0u
 #endif
