@@ -913,7 +913,7 @@ every other one's. It never drives PE15. Its thresholds are unmeasured, so it is
 image can't drive leaves the receiver off rather than programming the wrong chip.
 
 Transmit needs a confirmed revision. On V4A / V5 nothing is asked: the hardware option is hidden. On V1-V4 the radio
-asks until a record is stored: Settings > Programming > Hardware > Board revision (warning color), the home screen
+asks until a record is stored: Menu > Programming > Hardware > Board revision (warning color), the home screen
 ("Set: Board revision", "Transmit waits for it", with the menu path as the hint) and PTT ("Can't transmit", the same
 line). Storing the revision the radio runs confirms it at once, without a restart; storing another one applies from
 the next start, and until then nothing transmits (the running revision is no longer confirmed, so the board refuses

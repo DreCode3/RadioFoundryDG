@@ -908,7 +908,7 @@ The tool sends the key only with `--dangerous`. With `--rx2` every request goes 
 ### 3.25 HWOPT
 
 The board's hardware options (`hal/hal_hwopt.h`): facts a person states because software can't always read them,
-such as a board revision. The board stores them outside the settings record. Settings > Programming > Hardware shows
+such as a board revision. The board stores them outside the settings record. Menu > Programming > Hardware shows
 the same list less the hidden ones; a radio without options has no such row and answers an empty list here.
 
 | Op | Name | Arguments | Reply after the status |

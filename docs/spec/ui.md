@@ -23,7 +23,7 @@ the code is laid out, who owns the data behind each screen, and how the UI is te
 | `ui_theme.h` | a look as a `const` descriptor (`ui_theme_t`): its palettes, its number, the appearance options it honors, whether it fits the display, and the drawing ops the shared entry points in `ui_screens.c` call; an op a theme leaves NULL is the reference theme's (`ui_theme_reference`, in `ui_screens.c`). Section 9 |
 | `themes/panels/panels.c` | the panels theme (`CONFIG_UI_THEME_PANELS`, 9.6 to 9.13): its palettes, metrics, ops and icon masks (`panels_icons.h`, from `tools/profile_icons.py`) |
 | `ui_app.c` | behavior without the RTOS: the navigation stack (9 deep), global keys, Home and Quick keys, filters, the call log, events, banners |
-| `ui_menus.c` | every list screen and the screen table `ui_scr[]`: Menu (`hub`), Actions, Compose, Contacts, Messages, the call log, Zones, Zone, the zone editor's (2.2), Channels, Channel, Scan, Location, Connections, Settings, a setting's pick list, Picker, Info, Confirm, Scan, Roaming |
+| `ui_menus.c` | every list screen and the screen table `ui_scr[]`: Menu (`hub`), Actions, Compose, Contacts, Messages, the call log, Zones, Zone, the zone editor's (2.2), Channels, Channel, Scan & Roam, Location, Connections, Settings, Programming, a setting's pick list, Picker, Info, Confirm, Scan, Roaming |
 | `ui_find.c` | type-to-find (T9 word starts, numbers, channel positions) |
 | `ui_svc.h`, `ui_svc_stub.c` | the thin interface to data other packages own, with weak "not in this build" stubs (section 4) |
 | `ui_svc_radio.c`, `ui_svc_data.c`, `ui_svc_storage.c` | the strong implementations on the radio core, the DMR data service and the settings store / codeplug editing |
@@ -50,7 +50,8 @@ fonts and row pitch. A board whose panel is found at start-up sets `hal_display_
 line ("No calls heard yet") is centered in the region. While a hardware option is pending (`board_hwopt_pending`: one
 the board asks for, or one waiting for a restart) the idle region says so first, in the warning color ("Set: Board
 revision", or "Restart to apply"), with "Transmit waits for it" under it where there is a second line, and the hint
-row gives the place to set it ("Settings>Programming>Hardware") or "Turn the radio off and on". PTT then shows the same
+row (in panels' full layout, a note at the foot of Home's pane, 9.11) gives the place to set it
+("Menu>Programming>Hardware") or "Turn the radio off and on". PTT then shows the same
 reason (`TXDENY_HWOPT`). Text that doesn't fit is shortened (an alternate, the name
 dropped, then an ellipsis), never drawn in a smaller font.
 
@@ -163,45 +164,47 @@ without its label, for the cursor's steps. With 1024 channels a key took 0.34 s 
 |---|---|---|
 | Home | `home` | start, long BACK from anywhere |
 | Quick settings | `quick` | QUICK (`*`), or long SELECT on a radio without a QUICK key |
-| Menu | `hub` | SELECT on Home, titled Menu: entries numbered in the keypad's order, the same in every theme (a numbered list in the reference theme, a 3x3 grid in panels, 9.12), 1 Contacts, 2 Messages, 3 Call log, 4 Zones, 5 Scan, 6 Location, 7 Connections, 8 Settings, 9 empty (0 Last caller on a radio without CONTEXT). Values beside the names, each with a shorter form or none where it doesn't fit: Messages the unread count ("2 new" / "2"), Zones the zone or VFO, Scan Scanning / On or Dual watch |
-| Scan | `scan-menu` | Menu 5: 1 Scan (On / Off / Dual watch; OK starts or stops it and goes Home, saying what scans), 2 Roaming |
+| Menu | `hub` | SELECT on Home, titled Menu: entries numbered in the keypad's order, the same in every theme and with the same digit on every radio and build (a numbered list in the reference theme, a grid in panels, 3x3 where it fits, 9.12), 1 Contacts, 2 Messages, 3 Call log, 4 Zones, 5 Scan & Roam, 6 Location, 7 Connections, 8 Settings, 9 Programming. Hint "1-9 open  Back". Values beside the names, each with a shorter form or none where it doesn't fit: Messages the unread count ("2 new" / "2"), Zones the zone or VFO. Scan & Roam shows no value: the status strip shows a scan |
+| Scan & Roam | `scan-menu` | Menu 5, titled Scan & Roam: 1 Scan (On / Off / Dual watch; OK starts or stops it and goes Home, saying what scans), 2 Roaming |
 | Location | `location` | Menu 6: 1 GPS status (`gps`, or Info's page without `CONFIG_GPS_SKY`), 2 APRS, 3 Satellite (`CONFIG_SATELLITE_TLE`), 4 Location settings (the settings group). An entry a build lacks is left out; the others keep their digits |
 | Connections | `connections` | Menu 7: 1 Hotspot, 2 USB network, 3 SFR (the group SFR status, SFR receive, SFR CW ID; without `CONFIG_SFR` the status page), 4 Data services (`CONFIG_DMR_ARS` or `CONFIG_DMR_IP_GATEWAY`), 5 PC and network (the settings group) |
 | Find | `find` | a digit on Home |
-| Actions | `actions` | CONTEXT (`#`) on a person, a talkgroup, the last caller, a message |
-| Call log | `recent` | Menu 3 |
-| Zones | `zones` | Menu 4, and Settings > Programming > Zones: the VFO, then every zone with its channel count, then "Create new zone" with `CONFIG_ZONE_EDIT` (2.2). OK goes to the zone, CONTEXT opens its channels (`zone`; long OK on a radio without CONTEXT) |
+| Actions | `actions` | CONTEXT (`#`) on a person, a talkgroup, the last caller, a message; long OK on a Call log row on a radio without CONTEXT |
+| Call log | `recent` | Menu 3: the calls heard, the last call first. OK (or PTT) talks to the focused call, CONTEXT opens its actions. On a radio without CONTEXT long OK opens them, as in Zones (information-architecture.md 7.5); with CONTEXT long OK still talks |
+| Zones | `zones` | Menu 4, and Menu > Programming > Zones: the VFO, then every zone with its channel count, then "Create new zone" with `CONFIG_ZONE_EDIT` (2.2). OK goes to the zone, CONTEXT opens its channels (`zone`; long OK on a radio without CONTEXT) |
 | Zone | `zone` | CONTEXT in Zones: the zone's channels in order, OK goes to one. With `CONFIG_ZONE_EDIT` also the zone's editor (2.2): "Add channel" first, "Zone options" last, CONTEXT on a channel opens Channel actions |
 | Channel actions | `zchannel` | CONTEXT (long OK without CONTEXT) on a channel in a zone's list (2.2) |
 | Add channel | `zpick` | "Add channel" in a zone's list: the stored channels the zone doesn't hold, T9 filtered (2.2) |
 | In zones | `chzones` | the channel editor's Zones row (2.1, `CONFIG_ZONE_EDIT`): every zone, "In" where it holds the channel. OK puts the channel in (at the end) or takes it out, at once, as the zone editor's changes (2.2) |
 | Zone options | `zoneedit` | "Zone options" in a zone's list: Rename, Copy as new zone, Share zone to... (with `CONFIG_ZONE_SHARE`), Delete zone (2.2) |
 | Delete zone | `zonedel` | Delete zone in Zone options: the confirmation, "No, keep it" first (P7) |
-| Channels | `channels` | Settings > Programming, the first row (not field use): every codeplug channel as number and name, in number order, filtered by T9. The value (also in a zone's list): RX frequency and talkgroup, "438.250 TG3100", or FM; beside a long name "438.250 3100", then "TG3100" (the name is never cut for it). The first row is "New from current", New channel from current settings (2.1). OK opens the channel (`channel`), CONTEXT goes to it |
+| Channels | `channels` | Menu > Programming, the first row (not field use): every codeplug channel as number and name, in number order, filtered by T9. The value (also in a zone's list): RX frequency and talkgroup, "438.250 TG3100", or FM; beside a long name "438.250 3100", then "TG3100" (the name is never cut for it). The first row is "New from current", New channel from current settings (2.1). OK opens the channel (`channel`), CONTEXT goes to it |
 | Channel | `channel` | OK in Channels: the channel's settings, editable (2.1). The last rows go to it (in the zone in use if it holds the channel, else the first zone that does; in none, "Not in any zone"), share it (with `CONFIG_ZONE_SHARE`), save, and save as a new channel |
 | Text entry | `text` | OK on a text row (a channel's name): keypad letters, 2.1 |
 | Unsaved changes | `discard` | BACK in the channel editor with unsaved changes (2.1), or in the contact editor (2.4); titled "Save as FM?" or "Save as DMR?" before a save that would remove a channel's own mode (2.1) |
 | New contact | `contactedit` | New contact in Contacts, Find's "Create contact 3100", or Save as contact in a station's or talkgroup's actions (`CONFIG_CONTACT_EDIT`): the contact editor (2.4) |
 | List picker | `chpick` | OK on a channel's TX contact or RX group list row, titled as that row: "None", then every stored contact or list, T9 filtered |
 | Talk target picker | `picker` | Titled Talkgroup / Contact. Long CONTEXT on a DMR channel (else "Talk target: DMR channels only"), TALK_TARGET (a side key set to it), Quick 8. Its last rows: "Type a number..." (Find) and "Select contact..." (Contacts, whose keys are the picker's) |
-| Diagnostics | `diag` | Settings > Programming |
+| Diagnostics | `diag` | Menu > Programming |
 | Share | `zone_share` | without `CONFIG_ZONE_EDIT`: CONTEXT in a zone's channels (`zone`): Share zone to..., Share channel to... ([zone-share.md](zone-share.md) 7). With the zone editor these are rows of Zone options and Channel actions (2.2) |
 | Share to | `zone_share_to` | a pick in Share, Channel actions, Zone options or the channel editor: the contacts, T9 filtered. Digits that make an ID add "Private ID 9991234" and "TG 9991234" after the contacts ("Not saved"), so a station that isn't a contact can be sent to. OK sends and returns to the zone's list (to the channel editor from there) |
 | Zone offers | `zone_offer` | CONTEXT on the offer's banner, or Messages > Zone offers (the last row, with the offered zone's or channel's name where it fits) while one waits; titled as that row, for a zone or a channel: the offer's text, then Import, Preview, Reject ([zone-share.md](zone-share.md) 5.2) |
 | Offer preview | `zone_offer_preview` | Preview in Zone offers: the offered channels, "Not in band" dimmed |
 | Add to zone | `zone_offer_zone` | Import of a one-channel offer: the zone it goes in |
-| Roaming | `roaming` | Menu > Scan 2: roaming on for this zone, roam now, lock to this site ([dmr-roaming.md](dmr-roaming.md) 6.2) |
-| Frequency trim | `freq-trim` | Settings > Programming > Frequency trim (radio-features.md 6.1): the trim in ppm (-10.0..+10.0) in large type, a slider under it from -10 to +10 (filled from 0 to the value; the -10 / 0 / +10 scale where there's room), then what it moves a carrier by at 440 MHz and at 144 MHz, in Hz ("At 440 MHz" where it fits beside -4400 Hz, else "@ 440 MHz"), and "+ to increase frequency" ("+ to increase freq" where the full line doesn't fit) above the hint where there's room. Up / Right / Down / Left (or the knob, one step a detent) step 0.1 ppm, 0.5 ppm a repeat while held, and are saved at once. A board that applies the trim when it tunes retunes once the value has held still for 400 ms
+| Roaming | `roaming` | Menu > Scan & Roam 2: roaming on for this zone, roam now, lock to this site ([dmr-roaming.md](dmr-roaming.md) 6.2) |
+| Frequency trim | `freq-trim` | Menu > Programming > Frequency trim (radio-features.md 6.1): the trim in ppm (-10.0..+10.0) in large type, a slider under it from -10 to +10 (filled from 0 to the value; the -10 / 0 / +10 scale where there's room), then what it moves a carrier by at 440 MHz and at 144 MHz, in Hz ("At 440 MHz" where it fits beside -4400 Hz, else "@ 440 MHz"), and "+ to increase frequency" ("+ to increase freq" where the full line doesn't fit) above the hint where there's room. Up / Right / Down / Left (or the knob, one step a detent) step 0.1 ppm, 0.5 ppm a repeat while held, and are saved at once. A board that applies the trim when it tunes retunes once the value has held still for 400 ms
 (radio-features.md 6.1), so a counter or a hotspot shows each step without a reception dropped at every press. # flips the sign; on 0 it starts a negative entry (a radio without CONTEXT gets a minus by stepping below 0, and typed digits keep it). Digits type the size in tenths as a calculator does (4 5 = 4.5 ppm), keeping the sign; a digit past 10.0 is refused ("Up to 10.0 ppm"); BACK takes the last digit back and with none left drops the entry; OK sets it. OK with nothing typed leaves the page |
-| DMR ID and name | `dmr-id` | Settings > Programming > DMR ID and name: the radio model above the rows DMR ID (`CONFIG_DMR`), Radio name, Boot 1 and Boot 2, from the codeplug. On DMR ID, digits type an ID as the channel editor's Own ID (2.1): the first digit replaces the shown one, a digit that would take it past `CODEPLUG_DMR_ID_MAX` (16776415) is refused, BACK takes the last digit back and with none typed leaves the ID as it was, OK writes it into the codeplug (with nothing typed, leaves it; 0 is refused: "IDs start at 1"). OK on a name row opens Text entry (2.1, `CONFIG_CHANNEL_EDIT`; without it "Typing: not in this build"); OK there writes the radio name (`codeplug_set_radio_name`) or the boot line (`codeplug_set_boot_text`) as a storage job (`ui_svc_name_set`), "Saved" |
+| DMR ID and name | `dmr-id` | Menu > Programming > DMR ID and name: the radio model above the rows DMR ID (`CONFIG_DMR`), Radio name, Boot 1 and Boot 2, from the codeplug. On DMR ID, digits type an ID as the channel editor's Own ID (2.1): the first digit replaces the shown one, a digit that would take it past `CODEPLUG_DMR_ID_MAX` (16776415) is refused, BACK takes the last digit back and with none typed leaves the ID as it was, OK writes it into the codeplug (with nothing typed, leaves it; 0 is refused: "IDs start at 1"). OK on a name row opens Text entry (2.1, `CONFIG_CHANNEL_EDIT`; without it "Typing: not in this build"); OK there writes the radio name (`codeplug_set_radio_name`) or the boot line (`codeplug_set_boot_text`) as a storage job (`ui_svc_name_set`), "Saved" |
 | Signaling tone steps | `sig-chain` | Settings > Tones & alerts > Signaling tones > Start / End / Idle steps (titled as its row): the event's ten steps, a row each ("Step 1", value "1570 Hz  40 ms", or "-" when its length is 0), above them "Length: n / 900 ms" or "Standard sound" with no step. OK on a step opens its frequency (digits type it, Up / Down / the knob step it by 10, 0 to 3400), OK takes it and opens the length (0 to 900 ms in steps of 10), OK saves both; a value off the steps or out of the range is refused with what fits, BACK leaves the step as it was. A step that was off starts at 40 ms. A length of 0 ends the chain ([radio-features.md](radio-features.md) 4.3) |
 | Data services | `data-services` | Menu > Connections 4 (`CONFIG_DMR_ARS` or `CONFIG_DMR_IP_GATEWAY`): the rows ARS server and IP gateway, each a DMR ID or Off, and above them "Saved in the codeplug" and the ARS state (Off, Registering, Registered, Refused, No answer). Digits type an ID as DMR ID and name's DMR ID; 0 is Off. OK sets it as a storage job, "Saved": the key goes into the codeplug's settings area when the area can be written, and the setting is saved as the radio's own ([codeplug-settings.md](codeplug-settings.md) 5.2). It isn't a codeplug write that asks about another firmware's codeplug. Only a key that is present and can't be updated refuses it: "Couldn't write the codeplug: not saved" |
-| Settings group | `group` | Settings 1-9 and Radio info, the pages Alert tones and Signaling tones (Tones & alerts), and Location settings, SFR and PC and network (their Menu entries). An on/off row flips on OK and shows the new state; a row with several values opens its pick list; a number opens its value editor in the row: the value between a left and a right marker in the theme's accent color (the row framed in it in the reference theme; on a monochrome display the inverted bar and `<value>`), Up / Down / the knob or the digits change it, OK keeps it, BACK leaves it. Radio info is read only: Battery, DMR ID, Radio name, About (the version), GPS, Codeplug, each OK opening the page behind it where there is one. The hint says what OK does on the focused row: "OK change" (on/off, a number), "OK choose" (a pick list), "OK save  Back cancel" (in the value editor), "OK open" (a row that opens a page), "OK save" (Save GPS position), and only "Back" on a Radio info value without a page |
-| Pick list | `pick` | OK on a settings row with several values: every value the row offers (a programmable key's: those its slot offers), titled as the row, the value in use focused and checked (`GLYPH_CHECK`). OK stores the focused one and goes back to the row, BACK leaves it as it was |
+| Settings | `settings` | Menu 8: 1 Display, 2 Tones & alerts, 3 Audio, 4 Call settings, 5 Receive & VFO, 6 Privacy, 7 Security & keypad lock, 8 Buttons, 9 Power, then Radio info (no digit; two Ups from the first row) and Find (0: opens Find, as the 0 key does). A list in the reference theme ("9 Power", "Radio info", "0 Find" at its end), a 3x2 grid of two pages in panels (9.12). Hint "1-9 open  0 find  Back" ("1-9 open  Back" where that doesn't fit). Settings > Display: the theme in use's appearance rows (9.5), Brightness, Backlight, Language and Theme, Large text, Hint row, Talkgroup name first. Settings > Power: Battery saver, Auto power off, Low battery warning (5-30 %, steps of 5), with the setting ids they had under Display, so stored values are unchanged; on a radio without a battery (`CAP_NO_BATTERY`) only Auto power off. Its tone stays in Tones & alerts > Alert tones (Battery tone) |
+| Programming | `group` | Menu 9, a settings group of its own (`UI_GROUP_PROGRAMMING`): Channels, Zones (`CONFIG_ZONE_EDIT`), VFO, DMR ID and name, Diagnostics, Backlight tests (`CONFIG_BACKLIGHT_TEST`), Crash log (`CONFIG_CRASH_SCREEN`), Frequency trim (`CONFIG_REF_TRIM`), RX past bands (`CONFIG_RX_EXT`), Hardware (a radio with hardware options), Factory reset last. Back goes to Menu with Programming focused. Find knows Programming by name and opens its rows under Menu 9. Without `CONFIG_UI_SETTINGS` it is `programming`, the pages that aren't settings (section 5) |
+| Settings group | `group` | Settings 1-9 and Radio info, the pages Alert tones and Signaling tones (Tones & alerts), and Location settings, SFR and PC and network (their Menu entries). An on/off row flips on OK and shows the new state. A list row whose values offered here are exactly two (counted at run time from the build and the board) switches to the other one on OK, in place, the same way: Display profile, Day/Night, Theme, FM broadcast step, USB address, SFR receive where it offers two. Language always opens its list. A row with more values opens its pick list; a number opens its value editor in the row: the value between a left and a right marker in the theme's accent color (the row framed in it in the reference theme; on a monochrome display the inverted bar and `<value>`), Up / Down / the knob or the digits change it, OK keeps it, BACK leaves it. Radio info is read only: Battery, DMR ID, Radio name, About (the version), GPS, Codeplug, each OK opening the page behind it where there is one. The hint says what OK does on the focused row: "OK change" (on/off, two values, a number), "OK choose" (a pick list), "OK save  Back cancel" (in the value editor), "OK open" (a row that opens a page), "OK save" (Save GPS position), and only "Back" on a Radio info value without a page |
+| Pick list | `pick` | OK on a settings row with more than two values offered: every value the row offers (a programmable key's: those its slot offers), titled as the row, the value in use focused and checked (`GLYPH_CHECK`). OK stores the focused one and goes back to the row, BACK leaves it as it was |
 | Language | `language` | Settings > Display > Language (its value is the language in use): every language the firmware has a catalog for, each in its own name ("English", "Español"), the one in use checked as in a pick list. OK switches at once and goes back; a language this image was built without is dimmed and OK says "Not in this build" (2.5) |
 | About | `about` | Settings > Radio info > About: a text page (`ui_draw_text_page`) in the smallest font, word-wrapped and never shortened, Up / Down / the knob scroll a line. `SF_NO_STRIP`: no status strip while the radio is idle (the owner's request); RX or TX draws it again, so the TX / RX pill still shows (P2) |
 | Message text | `message-read` | The Full message row, first in a message (`message`) whose text the screen shortens: the sender, the age and the whole text on a text page as About's (no dim labels: the sender wrote the colons). Whether the row is there is decided when the message opens, so the rows never shift under the cursor. PTT calls the sender |
-| Hardware | `hwopt` | Settings > Programming > Hardware, only on a radio with hardware options (`hal/hal_hwopt.h`, such as a board revision) the board didn't detect (`HWOPT_ST_HIDDEN` rows are left out, and with none left the row is too): each option with the stored choice, "Not set" in the warning color while the board asks for it (`HWOPT_ST_ASK`). OK shows the next choice (marked `*` until stored), long OK stores it; the toast says "Stored: restart to apply" when a restart is still due (a board without a state hook: whenever the option applies from the next start-up). The simulator has no options, so the gallery has no picture of it |
+| Hardware | `hwopt` | Menu > Programming > Hardware, only on a radio with hardware options (`hal/hal_hwopt.h`, such as a board revision) the board didn't detect (`HWOPT_ST_HIDDEN` rows are left out, and with none left the row is too): each option with the stored choice, "Not set" in the warning color while the board asks for it (`HWOPT_ST_ASK`). OK shows the next choice (marked `*` until stored), long OK stores it; the toast says "Stored: restart to apply" when a restart is still due (a board without a state hook: whenever the option applies from the next start-up). The simulator has no options, so the gallery has no picture of it |
 
 The gallery (section 7) shows every screen at every display class.
 
@@ -321,7 +324,7 @@ they show the change within a fraction of a second.
 | | 3 Share zone to... | with `CONFIG_ZONE_SHARE`: Share to (`zone_share_to`) for the whole zone (zone-share.md 7) |
 | | 4 Delete zone (3 without zone sharing) | asks first (`zonedel`): "Delete <name>? Channels stay." with "No, keep it" focused (P7). Yes deletes it and returns to Zones |
 
-- Channel actions and Edit channel replace their menu on the stack. The deepest path (Home, Menu, Settings,
+- Channel actions and Edit channel replace their menu on the stack. The deepest path (Home, Menu,
   Programming, Zones, the zone, Channel actions, the channel editor, text entry) fits the nine frames.
 - A zone holds at most `codeplug_zone_capacity()` channels (80, or 16 with the old layout) and a channel once; there
   are at most `CODEPLUG_ZONES_MAX` zones.
@@ -507,7 +510,7 @@ stored value stays, as the module is detected after start-up and its driver foll
 Small displays (under 200 px tall) merge a screen's title into the status strip: the state pill shows only when not
 idle, the bars, the GPS icon and the battery (icon and percent) give way, so the title is centered across the whole row; the lock
 and the unread count stay. Home shows the battery, and the low battery banner warns on any screen. On a radio without
-a battery, `CAP_NO_BATTERY`, the battery is drawn nowhere, and Settings > Display > Battery saver and Low battery
+a battery, `CAP_NO_BATTERY`, the battery is drawn nowhere, and Settings > Power > Battery saver and Low battery
 warning are left out of their lists. The Battery tool is not present; tools retain their assigned numbers. Only the name part of the title is
 shortened with a middle ellipsis (the prefix stays whole: "Quick COUNTY DMR", not "Quick ..tions").
 
@@ -597,7 +600,7 @@ link time. `ui_svc_features()` ORs the bits each package reports.
 | `ui_svc_privacy`, `ui_svc_monitor`, `ui_svc_vox` | radio core | `ui_svc_radio.c`: `radio_req_dmr_privacy` on the active privacy slot (else the first set one), `radio_req_monitor` as a latch, the `vox` setting (all / off) with `radio_view_t.vox_on` for the tile |
 | `ui_svc_emergency`, `ui_svc_feat_ext` | dmr-ext | weak seams: the EMERGENCY key action calls `ui_svc_emergency`, and dmr-ext reports `UI_FEAT_EMERGENCY` through its own strong `ui_svc_feat_ext`; without it the key says "Emergency isn't in this build" |
 | `ui_svc_scan`, `ui_svc_scan_skip`, `ui_svc_feat_radio`; scanning state from `radio_view_t.scan` | radio-features | `ui_svc_radio.c`: `radio_req_scan` (toggle, stop, nuisance) |
-| `ui_svc_roam` (`UI_FEAT_ROAMING`); roaming state from `radio_view_t.roam` (the Home chip, `ROAM` in the strip, Menu > Scan > Roaming, the "Moved to" toast) | radio core (CONFIG_DMR_ROAMING) | `ui_svc_radio.c`: `radio_req_roam` |
+| `ui_svc_roam` (`UI_FEAT_ROAMING`); roaming state from `radio_view_t.roam` (the Home chip, `ROAM` in the strip, Menu > Scan & Roam > Roaming, the "Moved to" toast) | radio core (CONFIG_DMR_ROAMING) | `ui_svc_radio.c`: `radio_req_roam` |
 | `hostlink_network_mode`, `board.netif->up`: the strip's USB word (`ui_state_t.usb_net`, polled in `ui_app_tick` so a change without a key press redraws): `IP` while USB is a network adapter, and right after it an up and a down arrow standing close (as U+21C5, a phone's data link mark) once the computer has brought the adapter up (the debug link's `usb.net_up`, [usb-network.md](usb-network.md) 1); after SCAN / ROAM / MON, which win while they last; not on screens that merge their title into the strip | host link and the board's netif (CONFIG_USB_NETWORK, CONFIG_HOSTLINK) | direct calls; Connections > USB network uses the first too |
 | `ui_svc_beep` | radio-features | `ui_svc_radio.c`: `radio_req_beep(BEEP_KEY)` on every press and long press |
 | `ui_svc_apply` (key tones, tone volume, TX timeout, backlight time, battery saver, talk permit tone, mic gain, reference trim, mic AGC, mic noise reduction) | radio-features | `ui_svc_radio.c`: `radio_set_settings`, at start-up and on each change; the reference trim goes to `radio_set_ref_trim` (radio-features.md 6.1); mic gain goes to `radio_set_mic_gain` (2 dB a step, 5 = the board's levels: the board's FM and DMR mic gain where it has `hal_radio_t.mic_gain`, else DMR scales the samples before the vocoder, with a peak limiter; radio-features.md 3.6); mic AGC and mic noise reduction to `ambeVoiceSetEncodeOptions` (tone frames always, plus each option that is on; `dmr-voice.md` 6), and with AGC on the mic gain is step 5 |
@@ -616,12 +619,12 @@ A request to save channel changes reports the reason when it cannot start: the V
 automatically, hotspot mode must end first, a stored channel must be selected, or another storage job must finish.
 The Home and Quick save keys and Actions > Save to channel use the same messages.
 
-Auto power off is the UI's: `ui_app_power_off_due()` turns true after Settings > Display > Auto power off without use
+Auto power off is the UI's: `ui_app_power_off_due()` turns true after Settings > Power > Auto power off without use
 (keys, RX, TX, scan and hotspot count as use), with a banner and beep one minute before; the housekeeping loop
 (core/app) then powers off as for the knob, except that if the power is still on 2 s after releasing the latch it
 latches again, cancels the radio core's power off (`radio_req_power_off_cancel`) and raises `UI_EV_POWER_OFF_FAILED`
 ("Couldn't switch off / Turn the knob off"). The low battery warning is the UI's too: a banner (and the low beep
-while the radio core's level is still OK) at Settings > Display > Low battery warning, repeated every 5 minutes, reset
+while the radio core's level is still OK) at Settings > Power > Low battery warning, repeated every 5 minutes, reset
 3 % above it.
 
 Inbound events go through `ui_notify()` (a ring of 4, safe from any task) or, for packages the UI polls, through
@@ -634,7 +637,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 
 | Switch | Default | Off |
 |---|---|---|
-| `CONFIG_UI_SETTINGS` | y | the Settings menu is left out (about 15 KB, `docs/feature-matrix.md`); settings keep their stored values and are set with qdmr; Menu's Settings entry says so above Programming's pages (Channels, Zones, VFO, Diagnostics), so they stay reachable, and Find finds no settings |
+| `CONFIG_UI_SETTINGS` | y | the Settings menu is left out (about 15 KB, `docs/feature-matrix.md`); settings keep their stored values and are set with qdmr; Menu 9 (Programming) lists the pages that aren't settings (Channels, Zones, VFO, Diagnostics), so they stay reachable, Menu's Settings entry only says "Set them with qdmr", and Find finds no settings |
 | `CONFIG_DIAG` | y | no diagnostics page (Programming's Diagnostics row says so) |
 | `CONFIG_FONT_XL` | n | the 16x32 font for 240 px and wider displays |
 | `CONFIG_FONT_AA` | n | the bitmap fonts (Spleen) on color panels; on, the sizes from 6x12 up are anti-aliased (JetBrains Mono Bold, coverage 0..3 a pixel, blended with what is under them; `gfx.c`). Mono radios leave it off. On a 4 bpp panel (every color board) the edge grays share the 16 palette entries with the screen's own colors; a screen that already uses many colors loses some of them, and some font sizes or colors can then be slightly harder to read |
@@ -720,7 +723,7 @@ draw the anti-aliased fonts (`CONFIG_FONT_AA`), and `240x320i10x5` and `320x240`
 | `offfailed` | the auto power off didn't cut the power (`UI_EV_POWER_OFF_FAILED`) |
 | `worst` | worst-case codeplug content from here on (`sim_worst`: 16-character names, 8-digit talkgroups, 7-digit IDs, channels 985-1024, 80-channel zones) |
 | `power:<n>` | the radio's power level index |
-| `expect:<key>=<value>` | check: `screen focus depth count zone pos vfo freq mode tx txid txpriv talk locked query banner toast power sq ts cc temporary writes checks sent text scanning privacy hearall monitor hotspot beeps radio_tot radio_backlight beep pttblock poweroff wake usbnet set<id>` (`wake` 1 when a banner or the emergency screen asked for the backlight since the last check, `beep` the last beep kind, `set<id>` a setting's stored value; `_` = space, `*` = anything) |
+| `expect:<key>=<value>` | check: `screen focus depth count zone pos vfo freq mode tx txid txpriv talk locked query banner toast power sq ts cc temporary writes checks sent text scanning privacy hearall monitor hotspot beeps radio_tot radio_backlight beep pttblock poweroff wake usbnet set<id> bar ink` (`wake` 1 when a banner or the emergency screen asked for the backlight since the last check, `beep` the last beep kind, `set<id>` a setting's stored value; `bar=Left\|Right\|middle` the panels full layout's soft key bar as drawn, each part empty where it has none, its groups two spaces apart written `__`; `ink=<text>@<rrggbb>` the color a text is drawn in, compared as RGB565 on a 16-bit display and through the palette on a 16-color one; `_` = space, `*` = anything) |
 
 `uiThemeTest`, `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` test the theme framework and the panels theme (9.15).
 The layout check (`uiSim --layout`) draws each class in the theme the class is set to (`sim_geom_t.panels`):
@@ -756,7 +759,7 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   2 presses); the VFO row is first, so entering it takes 4 (OK 4 Up OK). The test uses 4; the owner decides.
 - Power on radios with many levels: the Quick tile cycles three presets (low, the board's default, highest); the full
   list is in Settings.
-- Long BACK on Home no longer opens diagnostics (P3: one meaning per key); they are in Settings > Programming. The firmware boots
+- Long BACK on Home no longer opens diagnostics (P3: one meaning per key); they are in Menu > Programming. The firmware boots
   into Home.
 - The long-press and key-repeat times are stored in `settings_t` and handed to the input layer (`input_set_timing`,
   clamped to 200..3000 ms and 40..1000 ms); auto lock locks the keys after its time without a key press (counted on
@@ -881,7 +884,7 @@ function a theme stores in that field ([stack-check.md](../dev/stack-check.md)).
 | `layout` | Fonts for the display and the regions, into `ui_layout` | `reference_layout` | the reference fonts (anti-aliased), 8x16 at least; its strip and bottom row heights (9.7) |
 | `colors` | The theme's appearance options over the palette just copied (NULL: the palette as it is) | `reference_colors`: the highlight color | its colors outside the shared tokens, per palette |
 | `top` | The status strip and a title; returns where content starts. `draw` false only measures and must return the same y | `reference_top` | `panels_top` |
-| `bottom` | The bottom row: key hints or a toast, with the flags of 9.10 and Home's soft key label | `reference_bottom` | the hint row and the soft key bar |
+| `bottom` | The bottom row: key hints or a toast, with the flags of 9.10 (what OK and Back do in their upper 16 bits, `UI_BAR_KEYS`) and Home's soft key label | `reference_bottom` | the soft key bar: in the full layout labels that name OK's and Back's actions, in the compact one the hint row over OK and Back |
 | `banner` | A banner over the lower part of the screen | `reference_banner` | on the strip's color |
 | `home` | Home, the whole frame | `ui_reference_home` | 9.11 |
 | `home_dual` | Home while dual watch runs (`CONFIG_DUAL_WATCH`) | `reference_home_dual` | the shared panes and the calls heard in Home's frame |
@@ -908,7 +911,7 @@ with the shared `ui_row_edit` in the theme's accent color.
 | Rows' room | `ui_layout_t.free_y` (`CONFIG_UI_THEME_PANELS`): where a screen's rows may end with Hint row off, a theme whose bar stays and whose hint row's room is then free (panels' compact layout); 0 is `hint_y`. The GPS pages use it |
 | Fonts | The `layout` op sets `ui_layout`'s fonts (tiny, small, medium, large). `ui_layout_fonts(L, true)` gives the reference theme's fonts for the display class, anti-aliased where the build has them |
 | Metrics | The theme's own constants, read by its ops. The shared regions (`ui_layout_t`: strip height, Home's regions, the hint row's top) are set by `ui_layout_regions(L, strip_h, hint_y)` from the `layout` op |
-| Icons | The shared code names what an entry shows: `ui_item_t.icon`, a `UI_MENU_ICON_*` on each Menu entry and Settings group (`CONFIG_UI_THEME_PANELS`). The pictures are the theme's. Panels' are 2-bit coverage masks generated by `tools/profile_icons.py` into `panels_icons.h` and drawn by one blitter |
+| Icons | The shared code names what an entry shows: `ui_item_t.icon`, a `UI_MENU_ICON_*` on each Menu entry, Settings group and Settings' Find row (`CONFIG_UI_THEME_PANELS`). The pictures are the theme's. Panels' are 2-bit coverage masks generated by `tools/profile_icons.py` into `panels_icons.h` and drawn by one blitter |
 
 There is no shared metrics or icon-set type in the descriptor: a theme that wants its own metrics or icons draws with
 its own ops.
@@ -950,9 +953,10 @@ reference theme.
   Brightness and Backlight, then Language and Theme, then the rest: the order that keeps every task flow through the
   page within its press budget in both looks (Colors first, Backlight fifth, Language within the ninth row). Without a
   Theme row Language stays after Talkgroup name first (the table holds it in both places and `set_hidden` shows the one
-  above the Theme row only where that row shows). Its pick list offers only the themes that fit, with the one in use
-  checked. A pick stores the number and puts the theme in use at once, then applies Colors, Highlight color, Filled
-  status bar and Day/Night again, since the new theme honors other options.
+  above the Theme row only where that row shows). It offers only the themes that fit: with two, OK switches to the
+  other in place and the focus stays on the Theme row; with more, its pick list has the one in use checked. A change
+  stores the number and puts the theme in use at once, then applies Colors, Highlight color, Filled status bar and
+  Day/Night again, since the new theme honors other options.
 - **Talkgroup name first.** A radio that starts in a theme with `UI_THEME_OPT_NAME_FIRST` starts with the setting on:
   a new radio, one installed over another firmware's settings area or one with no usable settings flash
   (`ui_svc_settings_new`), gets it as a default
@@ -991,25 +995,46 @@ why, and a board that turns it on from `PANELS_FIT` builds without it, its fonts
 | Icons | 24 px canvas, 20 px of ink | 20 px canvas, 16 px of ink (0.8x) |
 | Panes from the screen's edges | 4 | 2 |
 | Soft key bar; gap above it; labels from its ends | 32; 2; 11 | 18; 1; 6 |
-| Text from the screen's edges (titles, hint row, Home's lines) | 15 | 6 |
+| Text from the screen's edges (titles, Home's lines and notes; the compact hint row) | 15 | 6 |
 | Title padding above, below | 3, 3 | 1, 0 |
-| Row height (one for every list); gap between row panels | 26; 2 | 18; 1 |
-| Rows from the screen's edges; text from a row's left edge | 7; 10 | 3; 8 |
+| List row pitch; gap between row panels | 28 (24 on a narrow screen, 35 with Large text); 2 (1 at 24) | 18; 1 |
+| Rows from the screen's edges; text from a row's left edge | 7 (2 on a narrow screen); 10 | 3; 8 |
 | Home's channel pane above the bar | 3 | 2 |
 | Home's mode bar | 24 | none |
 | Focus accent bar | 4 wide | 4 wide |
 
-On a 310 x 240 drawable area the full layout shows 5 list rows above the hint row; on 220 x 310, 7. The compact
-layout shows 3 on 158 x 127 and on 160 x 128, and 4 on 160 x 128 when the hint row has nothing to show (9.10).
+The full layout has no hint row: a list's rows end above the soft key bar (`ui_layout.hint_y` is the bar's top, so
+the screens the shared code draws gain the row too). Its row pitch is not the metrics table's: 28 px where a row holds
+22 characters of 12x24 (`PANELS_ROW_CHARS_FULL`), else 24 px (a narrow screen, where most rows take 9x18), and
+35 px with Large text, for 16x32 labels (`panels_row_pitch`). On a 310 x 240 drawable area that is 5 rows (4 with
+Large text); on 220 x 310, 8. The compact layout shows 3 on 158 x 127 and on 160 x 128, and 4 on 160 x 128 when the
+hint row has nothing to show (9.10).
 
 ### 9.8 Text
 
 - **No text smaller than 8x16** in the panels theme. Its `layout` op raises the tiny font to the small one, so the
   screens the shared code draws follow. The compact layout's fonts are all 8x16 but Home's channel name (12x24). A
   label too long for its room takes a shorter alternate or is shortened, never drawn in a smaller font.
-- **List font.** Rows use the small font (9x18 where the build has `CONFIG_FONT_BIG`) where a row holds 31 of its
-  characters, else 8x16 for the whole list, labels and values, with the row height unchanged (a 220 px wide screen).
-  Grid tiles, the hint row and the "n/N" badge are always 8x16.
+- **The font rule** (the owner's): never smaller than the original look's font for the same element on that display,
+  and slightly larger where it fits. On the 240 px class the original look draws lists, labels, the hint row and
+  Quick's names in 9x18 (8x16 without `CONFIG_FONT_BIG`) and Quick's values and titles in 12x24.
+- **List font, full layout.** The rows on screen take one font: 12x24 where every visible row's label and value fit it
+  (their short forms first), else all of them in the small font (9x18 where the build has `CONFIG_FONT_BIG`). A screen
+  never mixes the two. It is decided for the rows drawn together (`panels_rows_font`), so a list goes back to 12x24
+  once the long row has scrolled off. Large text: 16x32 labels where every visible row's fits, else 12x24, again one
+  font for the screen, with 12x24 values. Grid labels (Menu, Settings) are in the small font; Quick has 9x18 names and
+  12x24 values (9.13). The "n/N" badge stays 8x16. The bar's fonts are in 9.10.
+- **List font, compact layout.** Every text is 8x16 (above), grid tiles and the hint row included.
+- **The 9x18 gap.** A 9x18 row keeps the usual gap between label and value (half a character and a pixel) where a
+  short form gives it room, else 3 px, so a 220 px row holds one more character (`panels_row_gap`, `panels_row_pair`).
+- **Numbers stay whole.** A full layout row too narrow for its label and value keeps a number whole whatever its unit
+  (a frequency, an ID, TG 3100, 60 s) or a value of up to four characters (On, Auto), and shortens the label at its
+  end. A longer value that is not a number (a name typed into the codeplug) is shortened at its end, keeping four
+  characters (`panels_row_cut`).
+- **Trailing-word drops are shared.** Where one visible row must drop a value's trailing word to keep the rest whole
+  beside its label (`{146.940 FM|146.940}`, `{14m ago|14m}`), every visible row whose value has such a form drops it
+  (`panels_tail_forms`). Only drops of a trailing word are shared; other short forms (a shorter unit, no value) stay
+  each row's own.
 - **Text alternates.** A string may offer the same text at falling lengths, `TEXT_ALT_OPEN` "long" `TEXT_ALT_NEXT`
   "short" ... `TEXT_ALT_CLOSE` (`font.h`), written `{long|short}` in the catalogs. Drawing and measuring use the
   first; `gfx_text_fit` uses the longest that fits. A theme that needs another choice walks the forms with
@@ -1020,9 +1045,15 @@ layout shows 3 on 158 x 127 and on 160 x 128, and 4 on 160 x 128 when the hint r
   `{Keys locked: hold * to unlock|Locked: hold * to unlock|Hold * to unlock}`. A toast or sentence of three forms or
   more keeps its shortest for where two lines of the first don't fit (the compact bar). `tools/i18n.py` checks that a
   translation has as many `{...}` groups as the English; the number of forms in a group is not checked.
-- **Shortening.** The full layout shortens with `gfx_text_fit` (a middle ellipsis for names, as elsewhere). The
-  compact layout shortens a title, a list label and a hint group at its end (`ui_fit_end`). The hint row is cut at
-  its end on the full layout too (9.10).
+- **Short forms** in the shared strings, taken where the long form doesn't fit (in both looks; Find still matches every
+  word of either form): Timeout warning tone / Timeout warning, DMR monitor at start / Monitor at start, Answer radio
+  checks / Answer checks, Talkgroup name first / TG name first, Dual watch talk back / Dual watch reply, Answer GPS
+  requests / Answer GPS, USB network at start / Network at start, Roaming's Roam in this zone / Roam in zone and Lock
+  to this site / Lock to site, Message format's Automatic / Auto, "Share channel to..." / "Share channel". Panels' own:
+  the soft key words (9.10).
+- **Shortening.** The full layout shortens titles with `gfx_text_fit` (a middle ellipsis for names, as elsewhere) and
+  a list row at its end (above). The compact layout shortens a title, a list label and a hint group at its end
+  (`ui_fit_end`). The bar's middle drops whole groups (9.10).
 
 ### 9.9 Panels status strip
 
@@ -1053,16 +1084,56 @@ has no mode word, because Home's mode bar shows the mode; this is the one differ
 
 ### 9.10 Panels bottom row: the soft key bar and the hint row
 
-- **The soft key bar** is a rounded pane on every screen with exactly two labels, one over each soft key, in the
-  largest font that fits both (the compact bar's in 8x16; where either label is Chinese, both in 8x16, the CJK
-  glyphs' height). Left: OK where the hint declares OK, in a numbered list, and on Quick; Menu on Home wherever OK
-  opens the menu (`ui_home_ok_menu`). Right: Back where the hint declares it, under any list and on Quick; on Home,
-  the right soft key's assigned function where the board's Back key is a Home soft key (`board_t.home_keys`,
-  Settings > Buttons; blank for Nothing), else Back where Home's hint declares it.
+The soft key bar is a rounded pane at the foot of every screen, with a label over each soft key. The full layout's
+labels name what OK and Back do, and it has no hint row. The compact layout keeps its 8x16 hint row above an "OK |
+Back" bar.
+
+- **What OK and Back do, as ids.** A screen declares them (`ui_key_t` in `ui_screens.h`; OK's in the low byte,
+  Back's in the high one, `UI_KEYS`): `SCR_KEYS(ok, back)` in its definition (`ui_scr_def_t.keys`), a `hint_fn` for
+  the focused row (`UI_HINT_KEYS`: Change on a settings row, Save and Cancel in its value editor), the keys argument
+  of `ui_draw_bottom` or `ui_draw_hint_keys` on a screen that draws itself, and `ui_home_hint` on Home. They reach the
+  `bottom` op in the upper 16 bits of its flags (`UI_BAR_KEYS`, read back with `UI_BAR_KEYS_OF`, `UI_KEYS_OK` and
+  `UI_KEYS_BACK`). The keys exist only with `CONFIG_UI_THEME_PANELS`; `ui_scr_def_t.keys` takes a padding slot where
+  `tr_id_t` is 2 bytes, so it costs no flash there. Nothing compares text.
 - **A hint declares its keys by structure.** A hint is groups two spaces apart (`ui_hint_split`); a group that starts
-  with "OK" (which no catalog translates) is the OK key's, one that starts with `HINT_BACK` the Back key's. Nothing
-  compares text a translation chose, so the bar and the hint row are the same in every language; `uiPrototypeTest`
-  checks that every catalog keeps the groups and keys of each hint whose key names it a hint (`*HINT*`).
+  with "OK" (which no catalog translates) is the OK key's, one that starts with `HINT_BACK` the Back key's. The full
+  bar's middle and the compact hint row both take their groups apart this way, so they are the same in every
+  language. `uiPrototypeTest` checks that every catalog keeps the groups and keys of each hint whose key names it a
+  hint (`*HINT*`), and `tools/i18n.py --check` rejects a translated hint that merges or drops the English's OK group
+  or Back group.
+
+**Full layout** (`panels_bar_full`):
+
+- **The labels.** The left label is what OK does: Select, Change, Open, Talk, Save, Go, Send, Add, Use, Edit, Next,
+  Done, Set, Tune, Watch, Track, Stop, Acknowledge or Keep, and Menu on Home where OK opens the menu
+  (`ui_home_ok_menu`). Select is for choosing in lists, menus and confirmations; Change is on every settings row that
+  sets a value. The right label is what Back does: Back, Cancel, Delete, Keep editing, Hide, Undo, End reply, Stop
+  scan, Monitor off or Default. On Home it is the right soft key's assigned function where the board's Back key is a
+  Home soft key with one (`board_t.home_keys`, Settings > Buttons; blank for Nothing), else what Back does there
+  (`ui_home_soft_key_back`: the key left at Default does Back's own job). `UI_KEY_NONE` draws no label. The words
+  are the theme's own `KEY_*` translation keys (`panels_key_words`), picked by id.
+- **Label fonts.** Both labels in 16x32, else in 12x24 where 16x32 doesn't fit or 12x24 keeps more of the middle;
+  then, at 12x24 only, a label's shorter form (Keep editing / Resume, Acknowledge / Confirm, Monitor off / Stop);
+  then the right label is cut at its end. Chinese labels are both in 8x16, the CJK glyphs' height.
+- **The middle** shows the hint's other groups ("0-9 find", "# more", "Hold OK save", "PTT talk"), never its OK or
+  Back group, and not the first group of Home's idle hint (the Menu label says it). It takes the longest form of the
+  hint whose groups fit whole, in 12x24, else in the small font (9x18 where the build has it; never 8x16 for Latin
+  text; Chinese at its own 16 px), and drops the last groups whole where they still don't fit. It is centered on the
+  bar where that is clear of the labels, else between them.
+- **Grids** (Menu, Settings, Quick) show their title in the middle instead, Settings with its page ("Settings 1/2"),
+  Hint row on or off: the title alone where the page doesn't fit beside it, nothing where the title doesn't fit whole.
+- **Hint row off** (`UI_BAR_NO_HINTS`) hides the middle. The labels stay, and lists don't gain a row. A screen that
+  draws its hint itself (text entry, emergency, the hotspot screen) passes no such flag and keeps its middle.
+- `ui_layout.hint_y` is the bar's top, so the screens the shared code draws (confirmations, readers, Volume,
+  Satellite, GPS, Emergency, text entry, Frequency trim) gain the hint row's room and show their hints in the middle.
+  The full layout's two-line hint footer and its wrap are gone. Home's notes go in its pane (9.11).
+
+**Compact layout** (`panels_bar_rows`):
+
+- **The labels** are "OK" and "Back" in 8x16 (both in 8x16 for Chinese too). Left: OK where the hint declares OK, in
+  a numbered list, and on Quick; Menu on Home wherever OK opens the menu. Right: Back where the hint declares it,
+  under any list and on Quick; on Home the right soft key's assigned function where the board's Back key is a Home
+  soft key (blank for Nothing), else Back where Home's hint declares it.
 - **The hint row** (8x16, above the bar, with Settings > Display > Hint row on) shows only what the bar can't: the
   other keys' groups (#, \*, the digits, PTT, Up and Down, a key held), sentences, and OK and Back groups where they
   aren't the usual jobs. In a list OK opens or picks the focused row and Back leaves, so a plain "OK open", "OK
@@ -1076,21 +1147,22 @@ has no mode word, because Home's mode bar shows the mode; this is the one differ
   - `UI_BAR_NO_HINTS`: Hint row off. The bar stays with its two labels and only the hint row goes.
 - The row takes the longest form that fits, from the title's left edge or across the panes' width where it needs
   that, and its last groups go whole while it doesn't fit. A row with one group left that is still too wide is drawn
-  across the screen where that holds it. On the full layout a row too wide even so takes two lines, both from one left
-  edge, with Home's pane ending above the first. Anything still too wide is cut at its end, never in its middle, on
-  either layout. At the full layout's least height (200 to 202 px) Home's zone line gives way to the second line. A
-  screen that draws its hint itself (text entry, emergency, the
-  hotspot screen) keeps it with Hint row off. In the compact layout a list takes the hint row's height for one more row
-  when the row has nothing to show (Hint row off, or a hint the bar says whole); the full layout keeps the row's room
-  either way. The flags of the list being drawn or measured are in `ui_list_bar`, set by `ui_draw_list` and
-  `ui_list_body_fits` before the head and the cells.
+  across the screen where that holds it, else cut at its end, never in its middle. A screen that draws its hint itself
+  keeps it with Hint row off. A list takes the hint row's height for one more row when the row has nothing to show
+  (Hint row off, or a hint the bar says whole). The flags of the list being drawn or measured are in `ui_list_bar`,
+  set by `ui_draw_list` and `ui_list_body_fits` before the head and the cells.
+- **`UI_BAR_ALERT`**: the hint is an instruction on a screen in an alarm color (the emergency screen). The compact
+  layout draws its hint row on a pane of the background color in the body text's ink, as readable as body text (about
+  12.5:1 Day, 15.9:1 Night); the full layout has no hint row, and the reference theme draws its own bottom row and
+  ignores the flag.
+
+**Both layouts:**
+
 - **Keys locked.** Home's bar shows the unlock sentence instead of two labels, centered, in the largest font one of
   its forms fits, Hint row on or off. Every form but the shortest is tried first; the compact bar ends at "Hold \* to
   unlock".
-- **Toasts** are centered on the bar's pane, on two lines where one doesn't hold them.
-- **`UI_BAR_ALERT`**: the hint is an instruction on a screen in an alarm color (the emergency screen). Panels draws its
-  hint row on a pane of the background color in the body text's ink, as readable as body text (about 12.5:1 Day,
-  15.9:1 Night); the reference theme draws its own bottom row and ignores the flag.
+- **Toasts** are centered on the bar's pane, on two lines where one doesn't hold them. In the full layout a two-line
+  toast lies over the last row and hides it whole: it is a cover (section 2).
 
 The `UI_BAR_*` list flags, `ui_list_t.kind`, `numbered`, `ok_acts`, `back_acts` and `ui_item_t.icon` exist only in a
 build with `CONFIG_UI_THEME_PANELS`, the only theme that reads them; a build without it neither sets nor tests them.
@@ -1131,12 +1203,20 @@ lines, on the full layouts and the compact layout's 160 px classes: there, in 8x
 second line, whose own content gives way while the refusal shows ("Try again on a" / "DMR channel"), and only what two
 lines don't hold is cut, at its end; 210 x 176 keeps one line, cut at its end). Large text draws the target larger and leaves out the details, and Amateur's
 main line takes the size Commercial's already uses; the zone and the foot's lines keep their size, so a Commercial
-channel with no target line looks the same with it on. Where the pane is short (the hint row above the bar) the main
+channel with no target line looks the same with it on. Where the pane is short (a note at its foot, below) the main
 line loses quarters of enlargement first, then the target, the zone and the foot's first line take the small font,
-then the details and the zone go, before anything overlaps. The pane ends above the hint row where the bar has one,
-and above the knob's volume bar while it shows.
+then the details and the zone go, before anything overlaps. The full layout has no hint row, so the pane runs down to
+the bar.
 
-The compact layout has no mode bar (the strip has the mode word) and no hint line on Home. Its foot lines take room
+**Notes.** Where Home's hint is a note (`UI_KEYS_NOTE`: a refused PTT's fix, a pending hardware option's path
+"Menu>Programming>Hardware", No codec) rather than keys' groups, the full layout draws it in a line at the foot of
+Home's pane in the original look's hint font (the small font: 9x18, 8x16 without `CONFIG_FONT_BIG`), centered, in the
+warning color (`panels_home_note`). Where one line doesn't hold it, it takes two, broken at a space or after a `>` of
+a menu path, the second cut at its end. What is above stays clear of it, and the bar then has its labels and no
+middle.
+
+The compact layout has no mode bar (the strip has the mode word) and no hint line on Home; its pane ends above the
+hint row while the knob's volume bar shows there. Its foot lines take room
 only while they have something to say, and then over the target and details, which go, so both profiles fit whole.
 
 Dual watch uses the shared two-pane view (`ui_home_dual_body`) in Home's frame: the panes inset, a refused PTT's
@@ -1171,16 +1251,32 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
   doesn't fit). Where a list has more entries than its screen (or a header or body takes rows), the title's row
   shows the focused entry's position, "n/N", drawn before the cells so its colors get their palette entries first on
   a 16-color display.
-- **Menu** (`UI_LIST_HUB`) is a 3x3 grid in the keypad's order (1 2 3 across, `ui_list_geom_t.across`; slot 9 empty),
-  **Settings' first level** (`UI_LIST_MENU`) two columns of three (1 2 3 down). Each is three tiles high a page, with
-  one column split for the whole list; Up and Down follow the numbers, then turn the page. Full layout: a Menu tile has
-  its icon with its digit and value beside it and its label under it; a Settings tile has two lines right of its icon
-  (the digit and the label, which wraps at a space). A tile that keeps room for 11 characters of 8x16 keeps the full
-  margins (5 px from the edges, 3 px apart); a narrower screen takes 2 px margins, a Menu value that doesn't fit beside
-  the digit goes on a third line, and a Settings tile puts the icon and digit above a label of up to two lines. Zones'
-  tile shows no value, since Home shows the zone.
-- **Compact grids:** a Menu or Settings tile has its icon and digit, a Quick tile its value; the title row names the
-  focused tile, with a Menu tile's value or a Quick value its tile cut.
+- **Menu** (`UI_LIST_HUB`) is a grid in the keypad's order (1 2 3 across, `ui_list_geom_t.across`), 9 Programming in
+  its last slot; **Settings' first level** (`UI_LIST_MENU`) two columns filled down (1 2 3, then 4 5 6), a page at a
+  time. Settings has two pages: 1-6, then 7, 8, 9 down the left column and Radio info and 0 Find on the right. Up and
+  Down follow the numbers, then turn the page.
+- **Full layout grids** take the title row's and the hint row's room (their title is in the bar's middle, 9.10), with
+  labels in the small font (9x18 where the build has it). The Menu is three columns where the screen holds three of
+  nine characters each, each column as wide as its widest word needs ("Programming" whole on one line) and a share of
+  the rest; else two columns (220 px wide: the 220 x 310 class shows it in 2 columns of 5 rows, and the digits still
+  open their entries). A Menu tile has its icon with its digit and value over its label, wrapped at spaces. Settings
+  is 3x2 with two lines right of each tile's icon (the digit and the label, which wraps at a space) where a tile is
+  wide enough for that (310 x 240), else as many rows as hold the icon and digit over two lines of label. Zones' tile
+  shows no value, since Home shows the zone.
+- **Compact grids:** a 3x3 Menu, Settings in two columns of three. A Menu or Settings tile has its icon and digit, a
+  Quick tile its value; the title row names the focused tile, with a Menu tile's value or a Quick value its tile cut.
+  A tile that keeps room for 11 characters of 8x16 keeps the full margins (5 px from the edges, 3 px apart); a
+  narrower screen takes 2 px margins.
+- **Red and green rows** (panels only, full and compact layouts, kept on the focused row). A choice that removes,
+  discards or resets something (`UI_ITEM_NEG`: Yes, discard; Yes, delete; Yes, reset; Remove from zone; Delete zone;
+  Start new over another firmware's codeplug; Reject a zone offer) is drawn in bright red, #CC0000 Day and #FF6060
+  Night. A value an editor changed and hasn't stored (`UI_ITEM_CHANGED`: the channel editor, the contact editor,
+  Menu > Programming > Hardware) is drawn in bright green, #007018 Day (5.1:1 on the ground, 4.5 on a row, 3.8 on the
+  focus) and #60E070 Night (10.8, 8.7, 5.4). The colors are the theme's own, per palette (`panels_extra_colors`); a
+  dimmed row keeps its dim. The amber `UI_ITEM_WARN` and `UI_ITEM_TEMP` still mark unread messages, calls to us and the
+  channel in use. The reference theme ignores both new flags, so its rows keep their warning colors and draw as
+  before.
+- **A two-line toast** in the full layout lies over the last row and hides it whole (9.10).
 - **A long value** on a compact row whose shortest form leaves the label no room for a letter and an ellipsis is cut
   at its end, leaving the label the first word of its shortest form (at most half the row), so the label is never
   covered (`panels_value_fit`).
@@ -1218,12 +1314,15 @@ the reference hints ("Release PTT to stop", `ui_reference_home`).
 
 ### 9.13 Panels Quick settings
 
-Three rows of three rounded tiles in the list style. Full layout: each tile has its name in whole words (Brightness,
-Color code, Bandwidth, TX frequency where the shared tile names are short; else the theme's shorter form,
-"TG/Contact" and "DMR monitor"; else the tile's own shorter word) and then its digit and value, between arrows while it
-edits; a value too long for that line takes a third line where the tile has the height. A typed TX frequency shows in
-its tile ("146.5____", or only the typed digits where the places don't fit) and in the hint row. Compact layout: the
-value alone, the focused tile's name in the title row.
+Three rows of three rounded tiles in the list style. Full layout: the tiles take the title row's room and the bar's
+middle has the title ("Quick"); three columns where a tile holds 9 characters of its name's font, else two (a narrow
+screen). Each tile has its name in the small font (9x18 where the build has it) in whole words (Brightness, Color
+code, Bandwidth, TX frequency where the shared tile names are short; else the theme's shorter form, "TG/Contact" and
+"DMR monitor"; else the tile's own shorter word), then its digit and its value in 12x24 (the small font where 12x24
+doesn't hold it, else shortened at its end), between arrows while it edits. The bar says Change and Back, Done and
+Back while a tile edits, Set and Delete while a TX frequency is typed. A typed TX frequency shows in its tile
+("146.5____", or only the typed digits where the places don't fit). Compact layout: the value alone, the focused
+tile's name in the title row, and the typed TX frequency in the hint row too.
 
 ### 9.14 Build switches and costs
 
@@ -1241,16 +1340,19 @@ is folded away (direct calls in its place gave an image of byte-identical size);
 is its structure, about 200 B against the code it replaced (measured on a maximal build). The panels theme costs about
 21.0 to 22.9 KB of flash with one layout and its icon set, and about 27.7 KB on a board that builds both layouts; on a
 board whose original look keeps the bitmap fonts, the anti-aliased fonts panels draws add about 17.4 KB. Figures from
-`tools/ci.sh` image sizes (Nov 2026); the cost on each radio is in [feature-matrix.md](../feature-matrix.md).
+`tools/ci.sh` image sizes (Nov 2026), measured before the full layout's action-naming bar and before glyphs shared
+their rows (`font_row`, which made the font data smaller); they are stale until the next full CI measures them again.
+The cost on each radio is in [feature-matrix.md](../feature-matrix.md).
 
 ### 9.15 Tests
 
 | Test | Checks |
 |---|---|
 | `uiThemeTest` (`UI_THEME_SELECT` with themes of the test's own) | A theme with no op draws eight sample frames pixel for pixel as the reference theme does; a palette without a colors op stays as it is; a theme's own ops are the ones called; a strip of its own is measured where it is drawn; `ui_draw_list` scrolls and places a two-column geometry, also one out of bounds (under AddressSanitizer); a theme without a palette is refused; the theme picked for each display and its fallbacks |
-| `uiThemeTestPanels` (with `CONFIG_UI_THEME_PANELS`, `GFX_FIT_TRACE`) | The same, plus the panels theme's frames by structure (every text drawn and shortened is seen): the scroll position before the cells, the soft key bar's two labels whole inside the pane, no text under 8x16, a crowded strip without overlaps, Quick's typed TX frequency, the rows and grids at 310 x 240 and 220 px wide, the compact layout against the full one (rows with and without the hint row, Home, a call, the reference Home body, grids, the sliding row), dual watch's calls heard on each display (2, 3 or 2, 2, 1 and 1 rows, the panes' offsets at 310 x 240) and Commercial naming a caller, the bottom row's flags of a measured list, and Talkgroup name first by the theme a radio starts in |
+| `uiThemeTestPanels` (with `CONFIG_UI_THEME_PANELS`, `GFX_FIT_TRACE`) | The same, plus the panels theme's frames by structure (every text drawn and shortened is seen): the scroll position before the cells, the soft key bar's two labels whole inside the pane, no text under 8x16, a crowded strip without overlaps, Quick's typed TX frequency, the rows and grids at 310 x 240 and 220 px wide, the compact layout against the full one (rows with and without the hint row, Home, a call, the reference Home body, grids, the sliding row), dual watch's calls heard on each display (2, 3 or 2, 2, 1 and 1 rows, the panes' offsets at 310 x 240) and Commercial naming a caller, the bottom row's flags of a measured list, the full layout's bar (its labels' fonts and short forms, the middle's groups and fonts), grids and rows, one long row taking the screen's rows to 9x18 and back to 12x24 once it has scrolled off, and Talkgroup name first by the theme a radio starts in |
 | `uiThemeTestPanelsOriginal` (`CONFIG_UI_THEME_DEFAULT=1`, `GFX_MIN_ROWS=320`, `FONT_AA_THEME_ONLY`) | The original theme as the build's default, name first off, no compact layout, each theme's own font set |
-| `uiFlowTestPanels` (with `CONFIG_UI_THEME_PANELS`) | The task flows through Settings > Display and their press budgets, with the K map, on ten display classes (the five panels classes, and `320x240`, `240x320`, `220x176`, `160x128` and `160x120i5`) in the look each class starts in and, where the Theme row offers the other look, in that one too, picked through the Theme row before the flow (`160x120i5` runs in the original look only). A flow that reaches a row of the other look's (Colors in panels) runs in that look only. It checks where each flow ends and what it sets (the original look's text is `uiFlowTest`'s). It also runs each confirmation of task-flows.md's table: its pages one by one, the choices drawn and focused in turn, the exact count and the outcome, and a choice reached by queued keys |
-| `uiPrototypeTest.py` | The panels theme at 310 x 240 (`320x240iR10`) through `uiSim`: Home's call lines (P25, NXDN, a DMR call not played, data sent, the DMR transmit states, DTMF, a private call), readable contrast (`expect:contrast`) of the typed frequency trim and the emergency instructions, the SFR and trunked Home's bar, compact confirmations, compact GPS pages, the GPS clock row by layout, long values and dual watch lines in translation, both profiles and palettes, the strip's marks, icons inside their tiles in the ink, the hint row's rule, every catalog keeping the groups and keys of each hint whose key names it a hint (`*HINT*`), Chinese bar labels at their height (`uiSimZh`), Hint row off, the clock's ranking and its move to the mode bar, the settings rows across a restart, dual watch's calls heard in every panels class, and `expect:layout=0` on many of its frames. `run-ui` also runs `uiSimFr` scripts for French words the panels theme picks by key |
+| `uiFlowTestPanels` (with `CONFIG_UI_THEME_PANELS`) | The task flows through Settings > Display and their press budgets, with the K map, on ten display classes (the five panels classes, and `320x240`, `240x320`, `220x176`, `160x128` and `160x120i5`) in the look each class starts in and, where the Theme row offers the other look, in that one too, picked through the Theme row before the flow (`160x120i5` runs in the original look only). A flow that reaches a row of the other look's (Colors in panels) runs in that look only. It checks where each flow ends and what it sets (the original look's text is `uiFlowTest`'s). It also runs each confirmation of task-flows.md's table: its pages one by one, the choices drawn and focused in turn, the exact count and the outcome, and a choice reached by queued keys. On `320x240iR10-panels` and `240x320i10x5` it checks the full layout's bar on every screen of its table (`expect:bar`, with Hint row off and Large text too), that every list screen declares OK's or Back's action (`SCR_KEYS`), and a two-line toast over the last row |
+| `uiPrototypeTest.py` | The panels theme at 310 x 240 (`320x240iR10`) through `uiSim`: Home's call lines (P25, NXDN, a DMR call not played, data sent, the DMR transmit states, DTMF, a private call), readable contrast (`expect:contrast`) of the typed frequency trim and the emergency instructions, the SFR and trunked Home's bar, compact confirmations, compact GPS pages, the GPS clock row by layout, long values and dual watch lines in translation, both profiles and palettes, the strip's marks, icons inside their tiles in the ink, the hint row's rule, every catalog keeping the groups and keys of each hint whose key names it a hint (`*HINT*`), Chinese bar labels at their height (`uiSimZh`), Hint row off, the clock's ranking and its move to the mode bar, the settings rows across a restart, red and green rows (`expect:ink`: 310 x 240, 160 x 128 and 220 x 176, Day and Night, focused or not, the original look unchanged), two-value rows (Display profile, Day/Night, Theme) switching in place, the Settings grid's two pages, dual watch's calls heard in every panels class, and `expect:layout=0` on many of its frames. `run-ui` also runs `uiSimFr` scripts for French words the panels theme picks by key |
+| `fontRowsTest` | Every font's glyphs read through `font_row`, borrowed rows included, hash to the `NAME_ROWS_FNV` the converter computed from the rows before it stored them |
 | `uiSim --layout` (the layout check, section 7) | Every gallery class in the theme the class is set to (`sim_geom_t.panels`): `240x320i10x5` and the `-panels` classes in panels, the others in the reference theme |
 | The gallery | `docs/ux/screens/<class>/`: `240x320i10x5` (the full layout, 220 x 310), `160x128-panels`, `160x128iL2T1-panels` (158 x 127), `220x176iR10-panels` (210 x 176, compact) and `320x240iR10-panels` (the full layout, 310 x 240; `docs/ux/profile-samples/` holds four renders of it, of which only `menu.png` is a gallery frame). The gallery's palette pages (`__light`, `__high_contrast`) are the reference theme's palettes, so in a panels class they show the Day palette; `__night` also sets Day/Night, so there it shows the Night palette |
