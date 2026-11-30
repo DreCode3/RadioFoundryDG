@@ -951,6 +951,8 @@ resources spent on diminishing returns):
      GD-88 maximal 9,908 B free, DM-32 maximal 9,204 B free. The post's and the PR plan's sizes wait for the next full
      CI.
 
+   - Full CI at `d1d61410` (step 10 with its docs): 802 firmware configurations on 10 boards pass with zero warnings; the checks step failed only on `reuse lint` flagging an untracked Finder `.DS_Store` in the main checkout (ignored locally in `.git/info/exclude`; `reuse lint` then passes). GD-88 default 796,272 B, maximal 9,928 B free; DM-32 default 799,928 B, maximal 9,224 B free; DM-1701 maximal 7,520 B, MD-UV380 6,292 B free. The owner's own post draft (outside the repo, `RF Forum Post (updated).md`) carries these figures.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
