@@ -2893,6 +2893,28 @@ static const font_t *panels_row_font(const ui_item_t *it, bool focus, int w)
 	return panels_row_fits(vf, it->label, value, room) ? vf : ui_layout.small;
 }
 
+// How many of a value's forms after its first only drop trailing words, up to max: each one a non-empty start of the
+// form before it, ending where a word of it ended ({146.940 FM|146.940}, {14m ago|14m}). The rows of a screen share
+// only those (panels_rows_font); another shorter form (a shorter unit, the frequency left out before the mode, no value
+// at all) stays the row's own. noinline: its buffers stay out of its callers' frames
+static int __attribute__((noinline)) panels_tail_forms(const char *value, int max)
+{
+	char prev[sizeof ((ui_item_t *)0)->value], cur[sizeof prev];
+	bool more = value[0] != 0;
+	int n = 0;
+	if (more)
+		gfx_text_alt(value, 0, prev, sizeof prev, &more);
+	while (more && n < max) {
+		gfx_text_alt(value, n + 1, cur, sizeof cur, &more);
+		size_t len = strlen(cur);
+		if (len == 0 || strncmp(prev, cur, len) != 0 || prev[len] != ' ')
+			break;
+		memcpy(prev, cur, len + 1);
+		n++;
+	}
+	return n;
+}
+
 // The first of a row's value forms ({146.940 FM|146.940}) that fits room beside one of its label's forms, a gap apart:
 // the label in lf, the value in vf. 0 where even its last doesn't (the row is cut, panels_row_cut's, and asks nothing
 // of the others)
@@ -2914,9 +2936,9 @@ static int panels_value_need(const font_t *lf, const font_t *vf, const ui_item_t
 }
 
 // The full layout's rows on screen take one font, the smallest any of them needs (panels_row_font), so a list never
-// mixes 12x24 and 9x18 rows (decided Nov 29); and one form of their values, the shortest any of them needs to keep its
-// whole value beside its label (panels_page_value), so where one row drops a trailing word of its value (a frequency's
-// mode, a unit, a chip) every row does. Their entries from top as ui_draw_list will draw them, rows of them, in cells w
+// mixes 12x24 and 9x18 rows (decided Nov 29); and where one row drops a trailing word of its value to keep the rest
+// whole beside its label (a frequency's mode, a unit), every row whose value has that word drops it (panels_page_value,
+// panels_tail_forms). Their entries from top as ui_draw_list will draw them, rows of them, in cells w
 // wide. noinline: its entry stays off the list's frame
 static uint8_t panels_page_value;	// the value form of the full layout's rows being drawn (from panels_rows_font)
 static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t *l, int rows, int w)
@@ -2944,6 +2966,7 @@ static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t 
 		for (int k = 0; k < 2; k++) {
 			const font_t *vf = k ? sf : &font_aa_12x24;
 			int n = panels_value_need(vf, vf, &it, room - (it.num ? 2 * vf->w : 0), panels_row_gap(vf));
+			n = n ? panels_tail_forms(it.value, n) : 0;
 			need[k] = n > need[k] ? n : need[k];
 		}
 	}
@@ -2964,11 +2987,15 @@ static void panels_row_full(const ui_cell_t *c, const ui_item_t *it, color_t fg,
 	bool edit = c->focus && (it->flags & UI_ITEM_EDIT);
 	const char *value = edit ? "" : it->value;
 	char form[sizeof it->value];
-	if (panels_page_value && value[0] && !(it->flags & UI_ITEM_PREVIEW)) {
-		// The value form the page's rows share (panels_rows_font)
+	int tail = panels_page_value && value[0] && !(it->flags & UI_ITEM_PREVIEW) ?
+		panels_tail_forms(value, panels_page_value) : 0;
+	if (tail) {
+		// The page's rows without the trailing word (panels_rows_font), where that form is whole beside the label;
+		// else the row's own forms
 		bool more;
-		gfx_text_alt(value, panels_page_value, form, sizeof form, &more);
-		value = form;
+		gfx_text_alt(value, tail, form, sizeof form, &more);
+		if (panels_row_fits(vf, it->label, form, right - x - (it->num ? 2 * f->w : 0)))
+			value = form;
 	}
 	int ty = c->y + (c->h - f->h) / 2, vy = ty + f->ascent - vf->ascent;
 	if (it->num) {

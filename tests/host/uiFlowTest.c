@@ -3088,6 +3088,15 @@ static int check_toast_cover(void)
 		failed++;
 	}
 #endif
+	// Only a trailing word goes from every row together. A channel row that leaves its frequency out to fit (keeping
+	// the mode), or the zone in use that leaves out its channel count for "Here", leaves the other rows their own
+	sim_reset(sim_geom_find("320x240iR10"), SIM_MAP_K);
+	if (!sim_run("ok 9 ok expect:shows=147.060_FM expect:layout=0", err, sizeof err) ||
+	    (sim_reset(sim_geom_find("320x240iR10"), SIM_MAP_K),
+	     !sim_run("ok 4 expect:shows=Here expect:shows=12_channels expect:layout=0", err, sizeof err))) {
+		printf("FAIL a value's shorter form taken from another row: %s\n", err);
+		failed++;
+	}
 #if CONFIG_ZONE_SHARE
 	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
 	if (!sim_run("zoneoffer:9991234 ctx rows 9 expect:toast=No_item 1 expect:zs_imports=0 wait:3000 1 "
