@@ -21,6 +21,14 @@ I'd like feedback from the maintainers before I open pull requests. On my fork I
 
 The framework is the part I'd most like to get the maintainers' feedback on, because everything in RFDF builds on it.
 
+## The code
+
+The work is on my fork, [DreCode3/RadioFoundryDG](https://github.com/DreCode3/RadioFoundryDG), on the branch [`feat/gd88-gui`](https://github.com/DreCode3/RadioFoundryDG/tree/feat/gd88-gui). Every commit hash in this post refers to that branch.
+
+- **All changes against `main`:** [compare view](https://github.com/radiofoundry/radiofoundry/compare/main...DreCode3:RadioFoundryDG:feat/gd88-gui). It also shows `feature/gd88_bringup`, because the branch is built on it (see [Dependency on `feature/gd88_bringup`](#dependency-on-feature-gd88_bringup)).
+- **Where to start reading:** [`docs/dev/ui-themes.md`](https://github.com/DreCode3/RadioFoundryDG/blob/feat/gd88-gui/docs/dev/ui-themes.md) explains how a theme is built, [`core/ui/ui_theme.h`](https://github.com/DreCode3/RadioFoundryDG/blob/feat/gd88-gui/core/ui/ui_theme.h) holds the descriptor, and [`core/ui/themes/panels/`](https://github.com/DreCode3/RadioFoundryDG/tree/feat/gd88-gui/core/ui/themes/panels) holds the Panels theme. [`docs/ux/panels-theme.md`](https://github.com/DreCode3/RadioFoundryDG/blob/feat/gd88-gui/docs/ux/panels-theme.md) gives the design rationale.
+- **Fork-only material:** `fork-notes/` (plans, review reports, tools) and the fork section of `CLAUDE.md` stay out of the pull requests.
+
 ## The problem
 
 Before this work, a second theme meant `#if` branches across `core/ui`: the first version of the GD-88 profiles added about 110 of them in 12 files. Every further theme would multiply them, and every screen change would have to be made once per look. The pieces a framework needs already existed: `ui_colors_t` is a set of color tokens, `ui_layout_t` holds the fonts and regions, and Dark, Light, High contrast and Night are palettes.
