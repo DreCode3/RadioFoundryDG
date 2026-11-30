@@ -2346,7 +2346,9 @@ void ui_app_init(void)
 #endif
 	memset(&ui_st, 0, sizeof ui_st);
 #if UI_THEME_SELECT
+#if CONFIG_UI_SETTINGS
 	ui_menus_init();
+#endif
 	// The stored theme, where this display fits it, once the splash (always the reference theme's) is up. 0, as a
 	// radio starts and as older settings read: the build's default theme
 	int32_t theme_id = ui_svc_setting_get(UI_SET_GUI_THEME);

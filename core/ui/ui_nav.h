@@ -120,7 +120,7 @@ typedef struct {
 void ui_menus_satellite_text(char *target, uint8_t line, void (*done)(void));
 void ui_satellite_passes_tick(void);
 #endif
-#if UI_THEME_SELECT
+#if UI_THEME_SELECT && CONFIG_UI_SETTINGS
 void ui_menus_init(void);	// the Theme setting's choices from the registered themes, at start
 #endif
 
