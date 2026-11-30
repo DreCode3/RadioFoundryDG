@@ -970,10 +970,11 @@ run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOrigina
 	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme ok long:back gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null
 	# Picking a value checks which settings rows show only as far as the list's redraw needs, and once more up to the row
 	# picked from where the theme changed (its appearance rows above it): no other scan of the group. The Theme row
-	# switches the two looks in place on OK, with the same one pass up to it
-	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=217" --out /dev/null
+	# switches the two looks in place on OK, with the same one pass up to it. The full panels layout reads the rows on
+	# its screen once more before it draws them, for the one font they share (217 and 745 without that read)
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=238" --out /dev/null
 	./uiSim --geom 160x128-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=208" --out /dev/null
-	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme setchecks:0 ok expect:focus=Theme expect:setchecks=745" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme setchecks:0 ok expect:focus=Theme expect:setchecks=782" --out /dev/null
 	python3 uiPrototypeTest.py
 	python3 uiLiveTest.py
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run

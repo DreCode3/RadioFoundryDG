@@ -1437,6 +1437,45 @@ static void test_panels_tiles(bool narrow)
 	CHECK(g.rows == (narrow ? 8 : 5) && g.pitch == (narrow ? 24 : 28) && g.font == &font_aa_12x24);
 }
 
+// Rows of the full layout: 12x24 where every row on the screen fits it; one row too long for it (its label and value
+// side by side) takes every row on the screen to 9x18, so a list never mixes the two (decided Nov 29)
+static uint16_t long_row = 0xFFFF;
+static void rows_item(uint16_t i, ui_item_t *it)
+{
+	snprintf(it->label, sizeof it->label, i == long_row ? "A label of many words here" : "Row %u", (unsigned)i);
+	strcpy(it->value, i == long_row ? "Long value" : "On");
+}
+
+static void test_panels_rows_one_font(void)
+{
+	base();
+	uint16_t top = 0;
+	for (int k = 0; k < 2; k++) {
+		long_row = k ? 3 : 0xFFFF;
+		ui_list_t l = list(12, 0, &top);
+		l.item = rows_item;
+		top = 0;
+		ui_draw_list(&view, &state, &l);
+		int rows = 0, h = k ? ui_layout.small->h : 24;
+		for (int i = 0; i < ntexts; i++) {
+			if (strncmp(texts[i].s, "Row ", 4) == 0 || strcmp(texts[i].s, "On") == 0) {
+				rows++;
+				CHECK(texts[i].h == h);
+			}
+		}
+		CHECK(rows >= 8);	// the rows on screen, label and value each
+		// The long row scrolled off: the screen's rows take 12x24 again
+		if (k) {
+			l.focus = 11;
+			ui_draw_list(&view, &state, &l);
+			int r = find_text("Row 11");
+			CHECK(r >= 0 && texts[r].h == 24 && find_text("A label of many words here") < 0);
+		}
+	}
+	long_row = 0xFFFF;
+	base();
+}
+
 // Text that falls back to 8x16 on the narrow screen where its larger font doesn't hold it whole: the keys-locked
 // sentence in the bar, Amateur Home's details row
 static void test_panels_narrow_text(bool narrow)
@@ -1986,6 +2025,7 @@ static void test_panels_frames(void)
 	test_panels_quick_entry(false);
 	test_panels_geometry();
 	test_panels_tiles(false);
+	test_panels_rows_one_font();
 	test_panels_narrow_text(false);
 	test_panels_badge_room();
 	// The 240 x 320 panel behind a bezel that hides 10 px left and right and 5 top and bottom: 220 x 310

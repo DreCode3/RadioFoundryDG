@@ -2552,6 +2552,9 @@ static void __attribute__((noinline)) panels_grid_full(const ui_list_t *l, int y
 	panels_grid_pages = (uint8_t)((l->count + per - 1u) / per);
 }
 
+static const font_t *panels_page_font;	// the font of the full layout's rows being drawn (panels_list_geom)
+static const font_t *panels_rows_font(const ui_list_t *l, int rows, int w);
+
 static void panels_list_geom(const ui_list_t *l, int y, int y_end, ui_list_geom_t *g)
 {
 	g->y = (int16_t)y;
@@ -2573,6 +2576,7 @@ static void panels_list_geom(const ui_list_t *l, int y, int y_end, ui_list_geom_
 		g->pitch = (int16_t)panels_row_pitch();
 		g->col_w[0] = (int16_t)(gfx_width() - 2 * g->x);
 		g->col_w[1] = g->col_w[2] = 0;
+		panels_page_font = panels_rows_font(l, g->rows, g->col_w[0]);
 		return;
 	}
 	int cols = l->kind == UI_LIST_HUB ? 3 : l->kind == UI_LIST_MENU ? 2 : 1;
@@ -2806,26 +2810,59 @@ static void __attribute__((noinline)) panels_row_cut(const font_t *f, const font
 	}
 }
 
-// A full layout row: its digit, label and value in 12x24 where they fit (each in the longest of its forms that does),
-// else in the small font (9x18 where the build has it), else the label whole and the value shortened (panels_row_cut).
-// Large text: the label in 16x32 where it fits beside the value, else 12x24, the value in 12x24 on the label's
-// baseline. A message's preview (UI_ITEM_PREVIEW) is shortened at its end; an open value editor takes the row's font
+// The font a full layout row of width w takes on its own: 12x24 where its digit, label and value fit it (each in the
+// longest of its forms that does), else the small font (9x18 where the build has it); with Large text 16x32 for the
+// label where it fits beside the value in 12x24, else 12x24. An open value editor's value with its markers
+static const font_t *panels_row_font(const ui_item_t *it, bool focus, int w)
+{
+	const font_t *vf = &font_aa_12x24;
+	int room = w - panels_m()->text_x - 5 - (it->num ? 2 * vf->w : 0);
+	bool edit = focus && (it->flags & UI_ITEM_EDIT);
+	const char *value = edit ? "" : it->value;
+	if (edit)
+		room -= gfx_text_width(vf, it->value) + 2 * vf->w;
+	if (panels_large)
+		return panels_row_fits(vf, it->label, value, room) && panels_row_fits(FONT_AA_LARGEST, it->label, "",
+			room - (value[0] ? gfx_text_width(vf, value) + vf->w : 0)) ? FONT_AA_LARGEST : vf;
+	return panels_row_fits(vf, it->label, value, room) ? vf : ui_layout.small;
+}
+
+// The full layout's rows on screen take one font, the smallest any of them needs (panels_row_font), so a list never
+// mixes 12x24 and 9x18 rows (decided Nov 29): their entries from top as ui_draw_list will draw them, rows of them, in
+// cells w wide. noinline: its entry stays off the list's frame
+static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t *l, int rows, int w)
+{
+	uint16_t top = l->top != NULL ? *l->top : 0;
+	if (l->focus < top)
+		top = l->focus;
+	if (l->focus >= top + rows)
+		top = (uint16_t)(l->focus - rows + 1);
+	if (top + rows > l->count)
+		top = (uint16_t)(l->count > rows ? l->count - rows : 0);
+	const font_t *f = panels_large ? FONT_AA_LARGEST : &font_aa_12x24;
+	ui_item_t it;
+	for (uint16_t i = top; i < l->count && i < top + rows; i++) {
+		memset(&it, 0, sizeof it);
+		l->item(i, &it);
+		const font_t *rf = panels_row_font(&it, i == l->focus && !(it.flags & UI_ITEM_INFO), w);
+		if (rf->h < f->h)
+			f = rf;
+	}
+	return f;
+}
+
+// A full layout row in its page's font (panels_rows_font): its digit, label and value, each in the longest of its
+// forms that fits, else the label whole and the value shortened (panels_row_cut). Large text: the labels in 16x32
+// where every row's fits, else 12x24, the values in 12x24 on the labels' baseline. A message's preview
+// (UI_ITEM_PREVIEW) is shortened at its end; an open value editor takes the row's font
 static void panels_row_full(const ui_cell_t *c, const ui_item_t *it, color_t fg, color_t vfg)
 {
 	const panels_metrics_t *m = panels_m();
-	const font_t *vf = &font_aa_12x24, *f = vf;
+	const font_t *f = panels_page_font != NULL ? panels_page_font : &font_aa_12x24;
+	const font_t *vf = f == ui_layout.small ? f : &font_aa_12x24;
 	int x = c->x + m->text_x, right = c->x + c->w - 5;
-	int numw = it->num ? 2 * vf->w : 0;
 	bool edit = c->focus && (it->flags & UI_ITEM_EDIT);
 	const char *value = edit ? "" : it->value;
-	int vw_edit = edit ? gfx_text_width(vf, it->value) + 2 * vf->w : 0;
-	if (panels_large) {
-		f = panels_row_fits(vf, it->label, value, right - x - numw - vw_edit) &&
-			panels_row_fits(FONT_AA_LARGEST, it->label, "", right - x - numw - vw_edit -
-			(value[0] ? gfx_text_width(vf, value) + vf->w : 0)) ? FONT_AA_LARGEST : vf;
-	} else if (!panels_row_fits(vf, it->label, value, right - x - numw - vw_edit)) {
-		f = vf = ui_layout.small;
-	}
 	int ty = c->y + (c->h - f->h) / 2, vy = ty + f->ascent - vf->ascent;
 	if (it->num) {
 		char n[3] = { it->num, ' ', 0 };
