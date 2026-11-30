@@ -32,7 +32,7 @@
 
 ## 在 DMR 上很难连上我的热点或某个中继
 
-RadioFoundry 使用电台的原厂频率校准，而热点对频率非常敏感。如果电台频率略有偏差，在支持的电台上调整 设置 > 写频 > 频率微调。请先测量误差，最好用校准过的 SDR、频率计或热点的 BER 测试，然后以相反的符号输入。 [详情](../../docs/user/17-settings.md#programming-key-9)
+RadioFoundry 使用电台的原厂频率校准，而热点对频率非常敏感。如果电台频率略有偏差，在支持的电台上调整 菜单 > 写频 > 频率微调。请先测量误差，最好用校准过的 SDR、频率计或热点的 BER 测试，然后以相反的符号输入。 [详情](../../docs/user/17-settings.md#programming-menu-key-9)
 
 ## RadioFoundry 支持数据模式吗？
 
@@ -68,4 +68,4 @@ RadioFoundry 使用电台的原厂频率校准，而热点对频率非常敏感�
 
 ## 电台自己重启了
 
-查看 设置 > 高级 > 崩溃日志，并将其内容与支持信息一起附在报告中。 [详情](../../docs/user/17-settings.md#crash-log)
+查看 菜单 > 写频 > 崩溃日志，并将其内容与支持信息一起附在报告中。 [详情](../../docs/user/17-settings.md#crash-log)

@@ -5,7 +5,7 @@
 DMR text messages, call alert and radio check work on DMR channels. APRS text messages can also be sent over FM on
 builds with an AFSK transmit path. The [Radio reference](23-radios.md) says which radios have each path verified.
 None of them needs the codec. DMR sending needs a DMR channel you may transmit on and your DMR ID; APRS sending
-needs a valid callsign in **Settings > Programming > DMR ID and name**, an amateur APRS frequency and a board with AFSK transmit.
+needs a valid callsign in **Menu > Programming > DMR ID and name**, an amateur APRS frequency and a board with AFSK transmit.
 
 ## Receiving a message
 

@@ -48,7 +48,7 @@ Three ways: Menu, 4 (Zones), where the VFO is the first row; a side key set to V
 
 ## I have trouble reaching my hotspot or one particular repeater on DMR
 
-RadioFoundry uses your radio's factory frequency calibration, and hotspots are very sensitive to frequency. If your radio is a little off, set Settings > Programming > Frequency trim, on radios that have it. Measure the error first, best with a calibrated SDR, a frequency counter or a hotspot's BER test, and enter it with the sign reversed. [More](../../docs/user/17-settings.md#programming-key-9)
+RadioFoundry uses your radio's factory frequency calibration, and hotspots are very sensitive to frequency. If your radio is a little off, set Menu > Programming > Frequency trim, on radios that have it. Measure the error first, best with a calibrated SDR, a frequency counter or a hotspot's BER test, and enter it with the sign reversed. [More](../../docs/user/17-settings.md#programming-menu-key-9)
 
 ## Does RadioFoundry do data modes?
 
@@ -84,4 +84,4 @@ The radio found another firmware's data where RadioFoundry keeps its settings, a
 
 ## The radio restarted by itself
 
-Look at Settings > Programming > Crash log, and include its lines in your report together with the support info. [More](../../docs/user/17-settings.md#crash-log)
+Look at Menu > Programming > Crash log, and include its lines in your report together with the support info. [More](../../docs/user/17-settings.md#crash-log)

@@ -67,7 +67,7 @@ Keys are named by their job. [Key roles](23-radios.md#key-roles) shows which key
 | Change zone | **Previous zone** / **Next zone**, or **OK**, **4**, pick a zone |
 | Quick settings | **\*** |
 | Open Menu | **OK** |
-| Act on the last caller | **#** |
+| Act on the last caller | **#**, or on a radio without it, hold **OK** on the call in the call log |
 | Call log | **OK**, **3** |
 | Talk to another talkgroup or ID | Hold **#** |
 | Choose who to talk to | **Talk target** (DMR), or **\***, **8** |

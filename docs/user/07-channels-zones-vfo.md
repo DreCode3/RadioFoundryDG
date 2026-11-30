@@ -120,7 +120,7 @@ At most 6 offers an hour are shown, one at a time. The format is in [zone-share.
 
 ## Every channel
 
-**Settings > Programming > Channels** (**OK**, **8**, **9**, **OK**) lists every channel in the codeplug by number and name, whichever zones hold it. Each
+**Menu > Programming > Channels** (**OK**, **9**, **OK**) lists every channel in the codeplug by number and name, whichever zones hold it. Each
 row ends with the RX frequency and the talkgroup (DMR) or FM. A long name stays whole and the row shortens the rest:
 "TG" goes first, then the frequency. The channel you are on is marked. Type letters to filter the list.
 
@@ -154,7 +154,7 @@ Focus a row and press **OK**:
 
 <img src="../ux/screens/160x120i5/channel_power.png" width="200" alt="Picking the power level with the knob">
 
-A changed row is marked until you save. **Hold OK** anywhere on the page to save, or pick the **Save** row. The radio
+A changed row is marked until you save, and in the Panels look its value is drawn in bright green. **Hold OK** anywhere on the page to save, or pick the **Save** row. The radio
 writes the channel in the background and says "Saved channel 3". **Back** with unsaved changes asks whether to
 discard them; the answer starts on "No, keep editing". Saving any channel drops the quick-settings changes on the
 channel you are on: the radio reloads it from the codeplug.
@@ -187,7 +187,7 @@ name.
 
 ### New channel from current settings
 
-**Settings > Programming > Channels**, then the first row, **New from current**. It opens an unsaved copy of the channel you are on, with any
+**Menu > Programming > Channels**, then the first row, **New from current**. It opens an unsaved copy of the channel you are on, with any
 quick-settings changes, or of the VFO, at the lowest free channel number. The name gets " 2" added (from the VFO, the
 frequency). Change what differs, then hold **OK** to save it. A new channel is in no zone yet: add it to one with **Add channel** in the
 zone's list ([Editing a zone](#editing-a-zone)), or use **Copy here** there to make the copy and add it in one step.

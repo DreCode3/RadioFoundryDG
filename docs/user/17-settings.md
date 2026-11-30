@@ -3,8 +3,9 @@
 # Settings
 
 Open Settings with **OK**, **8**, or with **\***, **0**. Settings are grouped by what they are for. A number key opens
-a group directly; **Radio info**, after group 9, has no number and **Up** reaches it from the top. **0** opens Find,
-which also reaches each setting by name (the same as typing its first letters on Home).
+a group directly; **Radio info**, after group 9, has no number, and two presses of **Up** from the top reach it.
+**0**, or the **Find** row at the end, opens Find, which also reaches each setting by name (the same as typing its
+first letters on Home). What changes the codeplug or the radio itself is in **Menu > Programming** ([below](#programming-menu-key-9)).
 
 <img src="../ux/screens/160x120i5/settings.png" width="200" alt="Settings">
 <img src="../ux/screens/160x120i5/settings_display.png" width="200" alt="Settings, Display">
@@ -14,7 +15,10 @@ which also reaches each setting by name (the same as typing its first letters on
 Each row shows its current value. A page's title is the row that opened it.
 
 - An on/off setting changes with **OK**, and the row shows the new state.
-- A setting with several values opens a pick list on **OK**, with a check mark on the value in use. Choose with **Up**
+- A setting that offers two values on this radio, such as **Display profile**, **Day/Night** or **Theme**, switches
+  to the other value with **OK**, as an on/off setting does. **Language** always opens its list, even with two
+  languages.
+- A setting with more values opens a pick list on **OK**, with a check mark on the value in use. Choose with **Up**
   or **Down** (or the channel knob), then **OK** to take it or **Back** to leave it as it was.
 - A number setting opens a value editor on **OK**: the value between two markers, in the look's highlight color.
   Change the value with **Up** and **Down** (or the channel knob), or type it with the number keys, press **OK** to
@@ -36,7 +40,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 
 ## Reference
 
-Settings has nine numbered groups, then **Radio info**. Some groups have a page of their own for a set of related rows:
+Settings has nine numbered groups, then **Radio info** and **Find**. Some groups have a page of their own for a set of related rows:
 **Tones & alerts** has **Alert tones** and **Signaling tones**. The location, repeater and computer link settings are
 where those features are: **Menu > Location > Location settings**, **Menu > Connections > SFR** and **Menu >
 Connections > PC and network** (below).
@@ -64,11 +68,8 @@ after **Talkgroup name first**.
 | Language | English, Español, Italiano, Français, 中文 | English, or the Radio language picked in the web installer | The language of the menus and messages. A factory reset goes back to that default. The list shows every language RadioFoundry has; one that isn't in your firmware is dimmed. Pick it when you install with the web flasher to get it ([Installing](02-installing.md)). Chinese is off by default and needs a 16 px line ([Radio Reference](23-radios.md)). Names, callsigns and the standard radio abbreviations (TG, CC, VFO) stay as they are. Above Theme on a radio that offers more than one look | Works |
 | Theme | Original, Panels | The look the radio starts in, which depends on the radio ([each radio's look](23-radios.md#each-radios-look)) | The look of every screen. Shown only on a radio that offers both looks for its display | Works |
 | Large text | On, Off | Off | In the Original look, Home shows just the status line, the channel and the talk target in large text. In the Panels look, Home shows the talk target larger and leaves out the details line, and Amateur's channel name grows to the size Commercial uses ([Home in the Panels look](06-home-screen.md#home-in-the-panels-look)) | Works |
-| Hint row | On, Off | On | Shows the line of key hints at the bottom of the screen. In the Panels look the bar with the labels of the two soft keys always stays, and this setting shows or hides the line above it, which lists the other keys | Works |
+| Hint row | On, Off | On | Shows the line of key hints at the bottom of the screen. In the Panels look on a screen at least 220 pixels wide and 200 pixels high, the bottom bar's labels for **OK** and **Back** always stay, and this setting shows or hides the hints for the other keys between them ([Keys and navigation](05-keys-and-navigation.md)). On a smaller screen, the Panels look's bar labeled **OK** and **Back** stays, and this setting shows or hides the hint row above it | Works |
 | Talkgroup name first | On, Off | On when the radio starts in the Panels look (a new radio or after a factory reset), else Off | Home's talk line leads with the talkgroup's name ("World TG 91") instead of its number ("TG 91 World"), because the name is what fits on a small screen. It works in both looks. A side key set to **TG name / number** switches it too. On radios with DMR | Works |
-| Battery saver | On, Off | Off | On an idle FM channel the receiver sleeps between short listening windows ([Battery and power](16-battery-and-power.md)) | Works |
-| Auto power off | Off, 30 min, 1 h, 2 h | Off | Switch off after this time without use ([Battery and power](16-battery-and-power.md#auto-power-off)) | Works |
-| Low battery warning | 5 to 30 %, steps of 5 | 15 % | Warn when the battery falls to this level ([Battery and power](16-battery-and-power.md)) | Works |
 
 ### Tones & alerts (key 2)
 
@@ -184,9 +185,43 @@ need the key held, or Emergency, which needs a 1.5 s hold. Left at
 Default they show what they do on Home (Previous zone, Next zone). The key settings are also in the codeplug, so a codeplug
 written to the radio can set them, and a change here is written to the codeplug.
 
-### Programming (key 9)
+### Power (key 9)
 
-What changes the codeplug or the radio itself. **Factory reset** is the last row.
+How the radio uses its battery. On a radio without a battery, only **Auto power off** is listed. The low battery tone
+is in **Tones & alerts > Alert tones**.
+
+| Setting | Values | Default | What it does | Status |
+|---|---|---|---|---|
+| Battery saver | On, Off | Off | On an idle FM channel the receiver sleeps between short listening windows ([Battery and power](16-battery-and-power.md)) | Works |
+| Auto power off | Off, 30 min, 1 h, 2 h | Off | Switch off after this time without use ([Battery and power](16-battery-and-power.md#auto-power-off)) | Works |
+| Low battery warning | 5 to 30 %, steps of 5 | 15 % | Warn when the battery falls to this level ([Battery and power](16-battery-and-power.md)) | Works |
+
+### Radio info (after 9, no key)
+
+Read only: each row shows a value, and **OK** opens the page behind a row that has one. From the top of Settings,
+press **Up** twice to reach it, because **Find** is the last row.
+
+| Row | Shows | OK opens |
+|---|---|---|
+| Battery | The charge in percent and the voltage. Not on radios without a battery | |
+| DMR ID | Your DMR ID, or "Not set". Change it in **Menu > Programming > DMR ID and name** | |
+| Radio name | The radio name in the codeplug | |
+| About | The firmware version | One line each: Firmware ("RadioFoundry"), Release (the release name, such as v26.11; not shown for a build between releases), Build (the commit it was built from), Date (the commit's date, or the build's for a build with local changes) and Radio (the radio model). Then the support info a bug report needs ([Support info](../spec/support-info.md)): Source (where the firmware was built: CI build for RadioFoundry's own builds, Build service, Pull request, a local build or a fork), Image (the start of the firmware's fingerprint, which shows whether it is one of our release images; it reads "checking" for a second or two after the page opens), and the radio's chips: MCU, Flash, Display, DMR chip, RF chip, Hardware and any hardware options. A photo of these lines, or the web site's **Download support info** on the Support page, goes with a bug report. Then RadioFoundry's license (MIT), its maintainers, where its contributors are listed, and the license of each other part: the third-party libraries and the AMBE+2 codec. The codec shows as "stock": it comes from your radio's own firmware and isn't part of RadioFoundry. The page is text in small print, with nothing cut short and no status bar. The status bar comes back during a call. **Up**, **Down** or the knob scroll a page longer than the screen |
+| GPS | None (no GPS on this radio), Off, Searching or Fix | **Menu > Location > GPS status** |
+| Codeplug | | Where the channels come from (built-in or from the CPS), the number of zones and channels |
+
+<img src="../ux/screens/160x120i5/settings_radio_info.png" width="200" alt="Settings, Radio info">
+<img src="../ux/screens/160x120i5/about.png" width="200" alt="Settings > Radio info > About">
+
+### Find (key 0)
+
+The last row of Settings opens [Find](05-keys-and-navigation.md#find), as **0** does. Type a setting's name with the
+number keys, and **OK** opens it where it lives.
+
+### Programming (Menu, key 9)
+
+**Menu > Programming** (**OK**, **9**) holds what changes the codeplug or the radio itself. **Factory reset** is the
+last row.
 
 | Item | What it does |
 |---|---|
@@ -202,24 +237,7 @@ What changes the codeplug or the radio itself. **Factory reset** is the last row
 | Hardware | Only on radios that need it: facts about the radio the firmware can't detect, such as a board revision (one the radio detects isn't listed). **OK** steps through the choices, holding **OK** stores the one shown. "Not set" shows in the warning color until one is stored, and the radio won't transmit until then. A choice other than the one the radio runs applies from the next start-up |
 | Factory reset | Puts every setting back to its default ([below](#factory-reset)) |
 
-<img src="../ux/screens/160x120i5/settings_programming.png" width="200" alt="Settings, Programming">
-
-### Radio info (after 9, no key)
-
-Read only: each row shows a value, and **OK** opens the page behind a row that has one. Reach it with **Up** from the
-top of Settings.
-
-| Row | Shows | OK opens |
-|---|---|---|
-| Battery | The charge in percent and the voltage. Not on radios without a battery | |
-| DMR ID | Your DMR ID, or "Not set". Change it in **Settings > Programming > DMR ID and name** | |
-| Radio name | The radio name in the codeplug | |
-| About | The firmware version | One line each: Firmware ("RadioFoundry"), Release (the release name, such as v26.11; not shown for a build between releases), Build (the commit it was built from), Date (the commit's date, or the build's for a build with local changes) and Radio (the radio model). Then the support info a bug report needs ([Support info](../spec/support-info.md)): Source (where the firmware was built: CI build for RadioFoundry's own builds, Build service, Pull request, a local build or a fork), Image (the start of the firmware's fingerprint, which shows whether it is one of our release images; it reads "checking" for a second or two after the page opens), and the radio's chips: MCU, Flash, Display, DMR chip, RF chip, Hardware and any hardware options. A photo of these lines, or the web site's **Download support info** on the Support page, goes with a bug report. Then RadioFoundry's license (MIT), its maintainers, where its contributors are listed, and the license of each other part: the third-party libraries and the AMBE+2 codec. The codec shows as "stock": it comes from your radio's own firmware and isn't part of RadioFoundry. The page is text in small print, with nothing cut short and no status bar. The status bar comes back during a call. **Up**, **Down** or the knob scroll a page longer than the screen |
-| GPS | None (no GPS on this radio), Off, Searching or Fix | **Menu > Location > GPS status** |
-| Codeplug | | Where the channels come from (built-in or from the CPS), the number of zones and channels |
-
-<img src="../ux/screens/160x120i5/settings_radio_info.png" width="200" alt="Settings, Radio info">
-<img src="../ux/screens/160x120i5/about.png" width="200" alt="Settings > Radio info > About">
+<img src="../ux/screens/160x120i5/settings_programming.png" width="200" alt="Menu, Programming">
 
 ### Location settings (Menu > Location, key 4)
 
@@ -318,7 +336,7 @@ sound** (the permit beep at the start, the call end beep at the end and when idl
 
 ## Factory reset
 
-**Settings > Programming > Factory reset** asks "Reset all settings to factory defaults? Channels stay. This can't be
+**Menu > Programming > Factory reset** asks "Reset all settings to factory defaults? Channels stay. This can't be
 undone." The focus starts on "No, keep settings". Focus "Yes, reset" and press **OK**.
 
 <img src="../ux/screens/160x120i5/factory_reset.png" width="200" alt="Factory reset confirmation">
@@ -329,12 +347,12 @@ position), erases RadioFoundry's own data area, and restarts the radio. The code
 ## Crash log
 
 When the firmware crashes, the radio keeps a short record of where and why, and restarts. A radio that stops
-responding for about 3 seconds counts as a crash too: the record says "Hang". **Settings > Programming >
+responding for about 3 seconds counts as a crash too: the record says "Hang". **Menu > Programming >
 Crash log** shows the record: what happened, how many crashes in a row, how long the radio ran and the firmware
 build. Without a record it says "No crash recorded." Switching the radio off may lose the record: look before you
 turn it off.
 
-<img src="../ux/screens/160x120i5/crash_log.png" width="200" alt="Settings > Programming > Crash log">
+<img src="../ux/screens/160x120i5/crash_log.png" width="200" alt="Menu > Programming > Crash log">
 
 | Item | What it does |
 |---|---|
@@ -366,8 +384,8 @@ A few settings exist in the radio but not yet on the menu:
 - the SFR idle beacon.
 
 Developers change them over the debug link (`tools/rfoundry_debug.py radio set ...`, `data settings ...`,
-`data ip-settings ...`, `snmp ...`). The radio keeps them. The roaming survey and beacon settings are in **Menu > Scan >
+`data ip-settings ...`, `snmp ...`). The radio keeps them. The roaming survey and beacon settings are in **Menu > Scan & Roam >
 Roaming** ([DMR](09-dmr.md#roaming)).
 
 A build without the Settings menu (`CONFIG_UI_SETTINGS=n`) shows "Set them with qdmr" instead, and keeps the stored
-values.
+values. **Menu > Programming** then lists only its pages that aren't settings.

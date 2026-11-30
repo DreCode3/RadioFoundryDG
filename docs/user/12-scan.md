@@ -8,7 +8,7 @@ Which radios have scan and dual watch verified is in the [Radio reference](23-ra
 
 | Start | Stop |
 |---|---|
-| **OK**, **5** (Scan), **1** (Scan) | **Back** on Home |
+| **OK**, **5** (Scan & Roam), **1** (Scan) | **Back** on Home |
 | A side key set to **Scan** (Settings > Buttons) | The same key again |
 
 On a channel the radio scans the current zone ("Scanning this zone"). In the VFO it sweeps the band the VFO frequency

@@ -17,9 +17,14 @@ Each key does the same kind of thing on every screen.
    channel's talk target.
 
 The bottom line of most screens is the hint row. It shows what the nearest keys do there. What **Back** does is at
-its right end, above the **Back** key. In the Panels look the bottom bar names the two soft keys, **OK** on the left
-and **Back** on the right, and the line above it shows the hints for the other keys. **Settings > Display > Hint row**
-hides that line; the bar stays.
+its right end, above the **Back** key. **Settings > Display > Hint row** hides it.
+
+In the Panels look on a screen at least 220 pixels wide and 200 pixels high, a bottom bar takes the place of the hint
+row. Its left label says what **OK** does on that screen, such as **Select**, **Change**, **Open** or **Save**, and its
+right label says what **Back** does, such as **Back**, **Cancel** or **Undo**. The hints for the other keys (**#**,
+the number keys, **PTT**, a key you hold) sit between the two labels. **Settings > Display > Hint row** hides those
+hints, and the two labels stay. On a smaller screen the Panels look keeps a hint row above a bar labeled **OK** and
+**Back**, and Hint row hides that row.
 
 Menus initially select the first available item. You can still move to a dimmed item and press **OK** to see why
 it is unavailable. **Back** restores your previous menu selection.
@@ -60,11 +65,10 @@ The Home screen is the base. Every other screen is at most three levels away fro
 ```
 Home
  |-- *            Quick settings
- |-- OK           Menu, numbered like the keypad (a list, or a 3x3 grid in the Panels look):
+ |-- OK           Menu, numbered like the keypad (a list, or a grid in the Panels look):
  |                    1 Contacts      2 Messages      3 Call log
- |                    4 Zones         5 Scan          6 Location
- |                    7 Connections   8 Settings      9 (empty)
- |                    (a radio without # gets 0 Last caller at the top)
+ |                    4 Zones         5 Scan & Roam   6 Location
+ |                    7 Connections   8 Settings      9 Programming
  |-- #            Actions for the last caller
  |-- hold #       Talk target picker (DMR)
  |-- 0-9          Find
@@ -75,35 +79,47 @@ Home
 |---|---|
 | 1 Contacts | Talkgroups and people, type to find ([DMR](09-dmr.md#contacts)) |
 | 2 Messages | Messages, newest first; a zone or channel another radio offers, while the offer waits (**Zone offers**) |
-| 3 Call log | Stations heard and calls made, newest first |
+| 3 Call log | Stations heard and calls made, newest first. **OK** on a row talks to that station. On a radio without **#**, holding **OK** on a row opens that call's actions, as **#** does on other radios |
 | 4 Zones | The VFO and the zones; a zone's channels with **#** ([Zones](07-channels-zones-vfo.md)) |
-| 5 Scan | 1 Scan on or off ([Scan](12-scan.md)), 2 Roaming ([DMR](09-dmr.md#roaming)) |
+| 5 Scan & Roam | 1 Scan on or off ([Scan](12-scan.md)), 2 Roaming ([DMR](09-dmr.md#roaming)) |
 | 6 Location | 1 GPS status, 2 APRS ([APRS](13-aprs.md)), 3 Satellite (where built, [Satellite](18-satellite.md)), 4 Location settings |
 | 7 Connections | 1 Hotspot ([Hotspot](14-hotspot.md)), 2 USB network ([USB network](15-usb-network.md)), 3 SFR, 4 Data services (where built), 5 PC and network |
-| 8 Settings | Nine groups and Radio info ([Settings](17-settings.md)). Channels, zone editing, Diagnostics and Factory reset are in **Settings > Programming** |
+| 8 Settings | Nine groups, Radio info and Find ([Settings](17-settings.md)) |
+| 9 Programming | Channels, zone editing, the VFO, DMR ID and name, Diagnostics, Crash log, Hardware and Factory reset ([Programming](17-settings.md#programming-menu-key-9)) |
 
-Menu's entries show what they hold, such as the number of unread messages or a scan that runs. In the Original look,
-Zones also shows the zone in use. Where a value doesn't fit beside the name, it is shortened or left out.
+Menu's entries show what they hold, such as the number of unread messages. In the Original look, Zones also shows the
+zone in use. Scan & Roam shows nothing there, because the status bar shows a running scan. Where a value doesn't fit beside the name, it is shortened or left out.
 
-In numbered lists (Menu, Scan, Location, Connections, Settings, actions, quick settings) a number key picks the row
+In numbered lists (Menu, Scan & Roam, Location, Connections, Settings, actions, quick settings) a number key picks the row
 with that number directly. For example, **OK**, **7** opens Connections. An entry a radio doesn't have is left out, and
 the others keep their numbers.
 
 In the Panels look, list rows are rounded panels of one height, and the highlighted row is filled, with a bar in the
-accent color at its left end. Menu is a 3 x 3 grid of tiles laid out like the number keys, and the first level of
-Settings shows two columns of three tiles. **Up** and **Down** follow the numbers, then move to the next page. Where a
-list has more entries than fit, the title shows the highlighted entry's position, for example **3/12**. All eight Menu
-entries fit on one page, and **8** opens Settings directly. **OK** opens the highlighted item, and **Back** returns to
-the previous screen.
+accent color at its left end. Menu is a 3 x 3 grid of tiles laid out like the number keys, or two columns on a tall screen
+220 pixels wide. Settings shows two pages of tiles in two columns of three, with groups 1 to 6 on the first page. The
+second page has 7, 8 and 9 on the left and **Radio info** and **0 Find** on the right. **Up** and **Down** follow the numbers,
+then move to the next page. Where a list has more entries than fit, the title shows the highlighted entry's position,
+for example **3/12**. All nine Menu entries fit on one page, and each number key opens its entry directly. **OK** opens
+the highlighted item, and **Back** returns to the previous screen.
 
-<img src="../ux/profile-samples/menu.png" width="310" alt="Menu as a 3 x 3 grid of tiles in the order of the number keys">
-<img src="../ux/profile-samples/settings-night.png" width="310" alt="First page of Settings in the Night palette">
+<img src="../ux/profile-samples/menu.png" width="310" alt="Menu as a 3 x 3 grid of tiles in the order of the number keys, with Open, Menu and Back in the bottom bar">
+<img src="../ux/profile-samples/settings-night.png" width="310" alt="First page of Settings in the Night palette, with Open, Settings 1/2 and Back in the bottom bar">
 
-Each Menu and Settings tile has an icon. The status bar at the top is the same as on Home, and the bottom bar shows the
-labels of the two soft keys: **OK** on the left and **Back** on the right. On a small screen (under 220 pixels wide or under 200 pixels high),
-the tiles show their icon and number, and the title names the highlighted tile. A list there can show one more row when
+Each Menu and Settings tile has an icon. The status bar at the top is the same as on Home. On a larger screen the grid has
+no title row, so the middle of the bottom bar names it, with the page in Settings (**Settings 1/2**), whether Hint row is on or off.
+The bar's labels are **Open** on the left and **Back** on the right. On a small screen (under 220 pixels wide or under 200 pixels high),
+the bar keeps the labels **OK** and **Back**, the tiles show their icon and number, and the title names the highlighted tile. A list there can show one more row when
 the hint row is off or has nothing to show, and the highlighted row slides sideways to show a name that is too long
 for it.
+
+On a larger screen, Panels' lists keep their title row. Their rows use large type where every row on the screen fits
+it, and otherwise all of them use smaller type, so a screen never mixes the two. **Settings > Display > Large text**
+makes the row names larger still. A row too narrow for its name and value keeps a number whole, such as a frequency,
+an ID or a time, and shortens the name at its end instead.
+
+In the Panels look, a choice that discards, deletes or resets something, such as **Yes, delete**, **Remove from
+zone** or **Reject**, is drawn in bright red, also while it is highlighted. A value you changed in an editor and
+haven't saved yet is drawn in bright green. The Original look keeps its colors.
 
 In the Panels look, a question whose text doesn't fit above its choices (Factory reset, Start new for another
 firmware's codeplug, deleting a zone, unsaved changes, a zone offer, sending a crash report) first shows its whole
@@ -137,7 +153,7 @@ this order:
    **OK** opens the VFO on it. The VFO's mode, power and tones stay as they were.
 3. Channels in the zone, contacts and talkgroups, zones, places (Menu's entries, such as Contacts and Location) and
    settings whose names match the keys as letters (up to three settings, the ones you can change before Radio
-   info's values). Settings, **0** opens Find too.
+   info's values). In Settings, **0** opens Find too, as does the **Find** row after Radio info.
 4. Contacts whose DMR ID starts with the number, from three digits on.
 5. The number itself, as a talkgroup ("Use TG 3100", "not saved") and as a private call ("Private call 3100").
 6. "Create contact 3100" when no contact has that ID. **OK** opens New contact ([Contacts](09-dmr.md#contacts)).
@@ -189,7 +205,8 @@ side keys (no keypad, no Back key) never locks by itself: nothing could unlock i
 
 ## Toasts and banners
 
-Short messages ("toasts") appear in the hint row for about two seconds. A toast shows the result of an action, or why
-something isn't available. A long toast takes a second line above the hint row and isn't cut short. Banners announce
+Short messages ("toasts") appear for about two seconds in the hint row, or in the bottom bar where the Panels look has
+no hint row. A toast shows the result of an action, or why something isn't available. A long toast takes a second line
+above it and isn't cut short. Banners announce
 events (a message, a call alert, a radio check result) for eight seconds. While a
 banner about a message or a call alert is up, **#** opens what it is about. **Back** on Home hides it.

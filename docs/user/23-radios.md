@@ -292,7 +292,7 @@ repeater or duplex hotspot, and programming. The VHF image is untested. Installi
 
 > **Check your frequency.** Two MD-380s measured 2 to 2.5 kHz high on receive and transmit, enough that an MMDVM
 > hotspot never decoded them. Confirm yours against an external reference (a frequency counter, a service monitor, or a
-> hotspot's MMDVMCal BER test), then correct it with **Settings > Programming > Frequency trim**: enter the error with the
+> hotspot's MMDVMCal BER test), then correct it with **Menu > Programming > Frequency trim**: enter the error with the
 > sign reversed (2 kHz high at 448.7 MHz: -4.5 ppm). With that the first radio decodes on the hotspot at BER under 0.1 %.
 
 ### Installing on the MD-380
@@ -387,7 +387,7 @@ Follow [Installing](02-installing.md) with these values.
 |---|---|
 | Stock firmware file | Any supported TYT or Retevis file: 18.11, 18.16, 19.06, 19.26, 19.74, 219.60 or 219.74 ([the list](../spec/codec-mduv380.md#stock-files)). It gives the bootloader key and the voice codec; the codec is the same in all of them, so any of them works on any of these radios |
 | Bootloader keys | Hold **PTT** and the side key just above it (SK1) while you turn the radio on |
-| Images | Two: 5 W (the MD-UV380, MD-UV390 and RT3S) and 10 W (the MD-UV390 Plus). rfoundry takes `--option POWER=10w`. **Pick by the label on the radio or its box**: the two versions swap the transmitter's band select and the backlight pins, and the radio can't yet tell them apart reliably, so a wrong image isn't caught. Settings > Programming > Diagnostics may show "This firmware may be for another version of this radio" when a byte in the radio's flash suggests the other version. That byte is wrong on some 5 W radios, so the radio still transmits: check the label |
+| Images | Two: 5 W (the MD-UV380, MD-UV390 and RT3S) and 10 W (the MD-UV390 Plus). rfoundry takes `--option POWER=10w`. **Pick by the label on the radio or its box**: the two versions swap the transmitter's band select and the backlight pins, and the radio can't yet tell them apart reliably, so a wrong image isn't caught. Menu > Programming > Diagnostics may show "This firmware may be for another version of this radio" when a byte in the radio's flash suggests the other version. That byte is wrong on some 5 W radios, so the radio still transmits: check the label |
 | Bootloader USB device (Zadig) | "Digital Radio in USB mode" (0483:DF11), [driver steps](02-installing.md#windows-the-bootloader-driver) (assumed the same as the DM-1701's) |
 | Board name | `mduv380` |
 
@@ -480,7 +480,7 @@ Five levels, L-, L, M, M+, H, from the radio's factory calibration. The radio is
 ### DM-32UV battery
 
 The percentage is linear from 6.4 V (0 %) to 8.2 V (100 %). There are no voltage thresholds: only the percentage
-warning (**Settings > Display > Low battery warning**) applies, and a low battery never stops a transmission.
+warning (**Settings > Power > Low battery warning**) applies, and a low battery never stops a transmission.
 
 ### DM-32UV power switch
 
@@ -492,7 +492,7 @@ The volume control works on the audio amplifier directly. RadioFoundry doesn't r
 A 240 x 320 color screen. RadioFoundry uses its full resolution, with smooth (anti-aliased) bold text one size larger than on other 240 x 320 radios.
 The radio starts in the Panels look, with the [Commercial and Amateur display profiles](06-home-screen.md#home-in-the-panels-look).
 To use the Original look, select it in [Settings > Display > Theme](17-settings.md#display-key-1). On this narrower
-screen the Menu's Connections tile reads **Links**, and lists show 7 rows.
+screen the Menu shows its nine tiles in two columns, and lists show 8 rows.
 
 ### What the DM-32UV lacks
 
@@ -541,7 +541,7 @@ after `909E.` name the hardware.
 | D66 | FD6818 transceiver and LO (2021 to 2023) | Testing: the same image, untested on this hardware |
 | D6T | FD6818 transceiver, AT1141 LO (2021 to 2023) | Testing: the same image, untested on this hardware |
 
-One image runs on every batch: it reads which RF chips the radio has when it starts. Settings > Programming > Diagnostics shows them
+One image runs on every batch: it reads which RF chips the radio has when it starts. Menu > Programming > Diagnostics shows them
 (`rf` line). If you install it on a D64, D66 or D6T, a report of what works and what doesn't helps the project.
 
 The radio programming utility reads the code from the radio before it writes, and asks for it when only the factory
@@ -603,7 +603,7 @@ haven't been measured. A channel without a power in the codeplug uses L. The rad
 RadioFoundry can read its power calibration.
 
 The radio runs from a 13.8 V supply and has no battery. The status line shows no battery icon or percentage, Settings > Radio info
-has no Battery row, and Settings > Display has no Battery saver or Low battery warning. RadioFoundry doesn't read the supply
+has no Battery row, and Settings > Power has only Auto power off. RadioFoundry doesn't read the supply
 voltage, so nothing warns about it.
 
 ### DB25-D PRO display
@@ -782,7 +782,7 @@ boards have not. On one V4A/V5 (V26.xx) radio DMR transmit drops out ([#750](htt
 so receive or transmit may not work on these boards. SFR is not supported yet.
 
 The radio detects a V4A/V5 board by itself. It can't tell a V1-V3 board from a V4, so on those it asks once: the home
-screen says "Set: Board revision" and the radio won't transmit until you set it under Settings > Programming > Hardware >
+screen says "Set: Board revision" and the radio won't transmit until you set it under Menu > Programming > Hardware >
 Board revision. Receiving works meanwhile. The installers do it for you when they can read the original firmware's
 version (V06.xx is V1-V3, V16.xx is V4), and otherwise ask for it right after the installation. Not sure? Pick V1-V3:
 if the radio then hears nothing on a channel it should hear, pick V4. A revision other than the one the radio runs

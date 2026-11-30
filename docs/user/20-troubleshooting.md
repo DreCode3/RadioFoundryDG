@@ -72,7 +72,7 @@ Some settings are "not kept" by design today: see the Status column in [Settings
 
 ## Diagnostics
 
-**Settings > Programming > Diagnostics** (**OK**, **8**, **9**, then the Diagnostics row) shows raw readings for bench checks: keys, receiver levels, the DMR
+**Menu > Programming > Diagnostics** (**OK**, **9**, then the Diagnostics row) shows raw readings for bench checks: keys, receiver levels, the DMR
 modem's state and counters, battery, the board's own lines. **\*** pages through them. **Back** leaves.
 
 On some radios the firmware reads a marker that tells hardware versions apart. When the marker suggests another
@@ -96,7 +96,7 @@ Open an issue in the [project repository](https://github.com/radiofoundry/radiof
 model, what you did, what you expected and what happened. A screenshot helps: `tools/rfoundry_debug.py screenshot -o
 screen.png` saves one over USB.
 
-If the radio restarted by itself, look at **Settings > Programming > Crash log** ([Settings](17-settings.md#crash-log))
+If the radio restarted by itself, look at **Menu > Programming > Crash log** ([Settings](17-settings.md#crash-log))
 and copy its lines into the issue. Developers get the whole record with `tools/rfoundry_debug.py crash`.
 
 For gaps in received digital speech, include the mode, signal strength and whether they occur throughout the call or

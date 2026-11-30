@@ -120,7 +120,8 @@ window ("Reply ended").
 
 ## Calling back later
 
-On Home, **#** opens the actions for the current or last caller. A digit picks an action.
+On Home, **#** opens the actions for the current or last caller. On a radio without **#**, hold **OK** on the call in
+the [call log](#call-log). A digit picks an action.
 
 <img src="../ux/screens/160x120i5/caller_actions.png" width="200" alt="Actions for the last caller">
 
@@ -150,7 +151,7 @@ and starts empty after a restart.
 <img src="../ux/screens/160x120i5/recent.png" width="200" alt="Call log">
 
 **PTT** talks to the focused entry (the talkgroup a station was heard on). **OK** uses it for now. Holding **OK** makes
-it permanent. **#** opens its actions.
+it permanent. **#** opens its actions. On a radio without **#**, holding **OK** opens its actions instead.
 
 ## Contacts
 
@@ -379,7 +380,7 @@ On a system of DMR repeaters that carry the same talkgroups at different sites, 
 repeater by itself when the one it's on gets weak. You turn roaming on per zone.
 
 1. Put the repeater channels of one system in a zone, each set to the same contact.
-2. Pick one of them, then open **Menu > Scan > Roaming** and turn on **Roam in this zone**.
+2. Pick one of them, then open **Menu > Scan & Roam > Roaming** and turn on **Roam in this zone**.
 
 While idle, the radio watches the signal of the repeater it's on. When the signal stays below the threshold, the radio
 listens to the zone's other sites and moves to the strongest one it can hear. It never moves during a call, a scan or

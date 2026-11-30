@@ -32,7 +32,7 @@ De tres formas: Menú, 4 (Zonas), donde el VFO es la primera fila; una tecla lat
 
 ## Me cuesta acceder a mi hotspot o a un repetidor concreto en DMR
 
-RadioFoundry usa la calibración de frecuencia de fábrica de tu radio, y los hotspots son muy sensibles a la frecuencia. Si tu radio está un poco desviada, ajusta Ajustes > Programación > Ajuste de frecuencia, en las radios que lo tienen. Mide antes el error, mejor con un SDR calibrado, un frecuencímetro o la prueba BER de un hotspot, e introdúcelo con el signo cambiado. [Más](../../docs/user/17-settings.md#programming-key-9)
+RadioFoundry usa la calibración de frecuencia de fábrica de tu radio, y los hotspots son muy sensibles a la frecuencia. Si tu radio está un poco desviada, ajusta Menú > Programación > Ajuste de frecuencia, en las radios que lo tienen. Mide antes el error, mejor con un SDR calibrado, un frecuencímetro o la prueba BER de un hotspot, e introdúcelo con el signo cambiado. [Más](../../docs/user/17-settings.md#programming-menu-key-9)
 
 ## ¿RadioFoundry hace modos de datos?
 
@@ -68,4 +68,4 @@ La radio encontró datos de otro firmware donde RadioFoundry guarda sus ajustes,
 
 ## La radio se reinició sola
 
-Mira Ajustes > Programación > Log de fallos e incluye sus líneas en tu informe junto con la información de soporte. [Más](../../docs/user/17-settings.md#crash-log)
+Mira Menú > Programación > Log de fallos e incluye sus líneas en tu informe junto con la información de soporte. [Más](../../docs/user/17-settings.md#crash-log)

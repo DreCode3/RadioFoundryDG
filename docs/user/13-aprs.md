@@ -19,7 +19,7 @@ room. The [Radio reference](23-radios.md) lists them and says where APRS is veri
 ## Before you start
 
 - You need an amateur radio license. APRS sends only on amateur frequencies, and the radio refuses others.
-- Your callsign is the first word of the radio name (Settings > Programming > DMR ID and name, or the codeplug's radio name). Without a
+- Your callsign is the first word of the radio name (Menu > Programming > DMR ID and name, or the codeplug's radio name). Without a
   valid callsign nothing is sent, and the APRS page says why.
 - Sending is off until you turn it on. "Send position now" works at any time.
 
