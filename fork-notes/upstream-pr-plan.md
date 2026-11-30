@@ -6,7 +6,9 @@
 How `feat/gd88-gui` splits into reviewable pull requests for `radiofoundry/radiofoundry`, after the Discussion post
 ([discussion-ui-themes.md](discussion-ui-themes.md)) has the maintainers' answers. Facts as of Nov 29, 2026 (branch
 at `88506560`; the review fixes placed through Codex's eighth round; figures from the full CI at `88506560` unless a
-row names another commit); the design is in [gui-plan.md](gui-plan.md).
+row names another commit). Step 10, the owner's GD-88 device feedback (`9097cd7d`..`4923449d`), is placed in [Where
+step 10's commits go](#where-step-10s-commits-go-9097cd7d4923449d); its sizes are from the commits' own builds until
+the next full CI. The design is in [gui-plan.md](gui-plan.md).
 
 ## Rules that shape the split
 
@@ -80,6 +82,7 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 | 1b | `refactor/hal-board-queries` | `HAL: three board queries out of line` | — |
 | 2 | `tools/i18n-stride-16` | `i18n: an offset every 16 strings in the language tables` | — |
 | 3 | `refactor/ui-settings-row-20b` | `UI: a Settings row descriptor takes 20 bytes` | — |
+| 3b | `refactor/ui-font-shared-rows` | `UI: fonts store rows another glyph already has only once` | — |
 | 4 | `refactor/ui-theme-descriptor` | `UI: the reference look behind a theme descriptor` | — |
 | 4b | `feat/ui-home-key-quick` | `UI: a Home key can open Quick settings` | — |
 | 5 | `feat/ui-menu-tree` | `UI: a keypad-numbered Menu and Settings grouped by topic` | 3, 4, 4b |
@@ -87,14 +90,16 @@ From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.m
 | 7 | `feat/ui-theme-panels` | `UI: the panels theme` | 4, 4b, 5, 6 |
 | 7b | `fix/ui-confirm-read-first` | `UI: a confirmation's text is read before its choices act` | 7 |
 | 8 | `feat/ui-panels-compact` | `UI: the panels theme's compact layout for small screens` | 7b |
+| 8b | `feat/ui-panels-red-green` | `UI: panels draws destructive choices in red and changed values in green` | 8 |
 | 9a | `feat/md380-panels-theme` | `MD-380: the panels theme in Settings > Display > Theme` | 8 |
 | 9b | `feat/db25d-panels-theme` | `DB25-D PRO: the panels theme in Settings > Display > Theme` | 8 |
 | 9c | `feat/mduv380-panels-off` | `MD-UV380: the panels theme stays out of the default image` | 8 |
 | 9d | `feat/gd88-panels-theme` | `GD-88: the panels theme by default` | 1, 4b, 8, `feature/gd88_bringup` |
 | 10 | `tools/ui-live-sim` (optional) | `Tools: the UI simulator in a browser` | 7 |
 
-PR 1b needs nothing and can go first: `278bdd95` moves `board_band_count`, `board_in_band` and `board_has_gps` from `static inline` in `hal/board.h` to one definition each in `core/app/board_query.c` (944 B less on the C-SKY radios' maximal builds, about 930 B on their defaults; the Arm maximal builds, which use LTO, 16 to 32 B more); tests: the host suite and `boardBandTest`. PR 4b needs none of 1 to 4, and PR 7b goes between 7 and 8. They are numbered 4b and 7b so that the later numbers
-stay the ones the external review (`reports/codex-review/`) uses.
+PR 1b needs nothing and can go first: `278bdd95` moves `board_band_count`, `board_in_band` and `board_has_gps` from `static inline` in `hal/board.h` to one definition each in `core/app/board_query.c` (944 B less on the C-SKY radios' maximal builds, about 930 B on their defaults; the Arm maximal builds, which use LTO, 16 to 32 B more); tests: the host suite and `boardBandTest`. PR 4b needs none of 1 to 4, and PR 7b goes between 7 and 8. They are numbered 4b and 7b, and step 10's 3b and 8b, so
+that the later numbers stay the ones the external review (`reports/codex-review/`) uses. PR 3b needs nothing and
+changes no frame; PR 8b goes after 8, since it marks rows on both layouts.
 
 The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` class shows the theme its radio starts in.
 
@@ -125,6 +130,23 @@ The DM-32UV default goes in PR 7 (below), since the gallery's `240x320i10x5` cla
 - **Why:** 400 B, no visible change.
 - **Tests:** `uiFlowTest`, the gallery unchanged.
 - **Gallery:** none. **Translations:** none.
+
+### 3b. UI: fonts store rows another glyph already has only once
+
+- **Scope:** `3a21428f`, `53b28fbd` (step 10). A glyph whose rows match a run of an earlier glyph's (an accented
+  letter and its base, the stems of l, i and !, the bowls of b, d, p and q) borrows that run: bit 7 of its row count,
+  then three bytes a run, then the rows no run covers. `font_row()` reads a row, following a borrowed one;
+  `tools/fontconv.py` finds the runs and `--reencode` rewrites an existing `.inc` without the font's source; the ten
+  fonts re-encoded that way. Files: `core/ui/font.h`, `fonts.c`, `gfx.c`, `core/ui/fonts/*.inc`, `tools/fontconv.py`,
+  the host Makefile, `tests/host/fontRowsTest.c` and the three tests that read glyphs. Stands alone: no theme, no
+  menu, no frame changes, so it can go first with the other space PRs.
+- **Why:** font data from 37,381 to 22,027 B (anti-aliased) and 18,321 to 9,617 B (bitmap). Flash freed on the
+  maximal builds, both commits: GD-88 and DM-32 15,208 B, DM-1701 3,956 B, MD-UV380 3,988 B; GD-88 default 15,232 B.
+  No RAM, no stack (GD-88 UI 220 B free maximal, 204 B default, unchanged). Measured by the commits' own builds;
+  the next full CI gives the PR's figures.
+- **Tests:** `fontRowsTest` (`font_row` against each `.inc`'s `NAME_ROWS_FNV` on every font), the host suite;
+  2,969 simulator frames identical before and after (`fork-notes/tools/snapshot.py`; upstream: the gallery unchanged).
+- **Original look:** unchanged, pixel for pixel. **Gallery:** none. **Translations:** none.
 
 ### 4. UI: the reference look behind a theme descriptor
 
@@ -199,6 +221,15 @@ original look as a numbered list.
   240x320.
 - **Translations:** every catalog updated on the branch (1176 `msgctxt` entries in each catalog at `88506560`). Open
   for native speakers: Italian "Opzioni" (Settings, kept to fit the tile), French and Chinese wording.
+- **Step 10 (owner's device feedback):** `f6d52299` (Programming becomes Menu 9, Last caller leaves Menu for the call
+  log's long OK on radios without CONTEXT, Scan & Roam with no scan value, Settings > Power and the Find row, a row
+  with exactly two values switches on OK), `5e2492b4` (rfoundry names Menu > Programming > Hardware) and
+  `a0ad665f`'s original-look PNGs. The PR then numbers the Menu 1 to 9 with Programming at 9, not 9 free. Re-cut as
+  the rest: `unifdef -UCONFIG_UI_THEME_PANELS` leaves panels' icon changes (`panels_icons.h`, `tools/profile_icons.py`,
+  `panelsIconsTest`) and `uiPrototypeTest.py`'s Display profile, Day/Night, Theme and grid-page cases for PR 7. It
+  changes the original look on every radio: Menu 9, Scan & Roam, Settings' Power and Find rows, the two-value rows,
+  and on the few-key radios Menu without Last caller. Press budgets: every path through Programming is one press
+  shorter, Radio info one longer (task-flows.md).
 
 ### 6. UI: short forms and whole words for narrow screens
 
@@ -269,6 +300,14 @@ original look as a numbered list.
 - **Translations:** the panels labels (`SET_VALUE_THEME_*`, `SET_LABEL_DAY_NIGHT`, `SET_LABEL_GUI_PROFILE` with
   `{Display profile|Profile}`, Quick's whole words, the month names of the GPS clock) are in every catalog; native
   review open as in PR 6.
+- **Step 10:** the full layout's bar that names OK's and Back's actions, its lists and grids: `3eb06b3d` (the
+  `i18n.py --check` hint-group rule and the two Chinese hints), `70f5764d` (the screens' keys as ids), `fc495a73`
+  (Home's assigned key), `fae3c68f` (the bar, 12x24 lists, the grids' titles, the `KEY_*` words; its
+  `check_toast_cover` goes in 7b, which brings the cover and the `rows` token it uses), `435b5fef`, `1aa3dee2`,
+  `efc3676b`, `6b7e8af5`, `91eeb2d6`, `4923449d` (one font a screen, whole numbers, the 9x18 gap, shared
+  trailing-word drops, the stack fix), and the full classes' PNGs of `4c24bdce`, `4c5f91a0`, `f85281b1`, `2b50e533`,
+  `145de6d9`. The compact layout and the original look draw exactly as before. Cost: the owner accepted step 10's
+  GD-88 default +5.3 KB (Nov 29, before the font PR 3b); the PR's figure comes from the next full CI.
 - **Alternative:** if the maintainers want the DM-32UV default apart, it becomes PR 7a (`feat/dm32-panels-default`),
   and PR 7's gallery shows the full layout in `320x240iR10-panels` and the profile samples until then.
 
@@ -333,6 +372,22 @@ confirmations (the Discussion's "Upstream issues found and fixed"), so they are 
   Settings, Settings > Display and a long list at 158 x 127.
 - **Translations:** `{Keys locked: hold * to unlock|Locked: hold * to unlock|Hold * to unlock}` in every catalog
   (from PR 6). New: "A and B receiving", with es, it, fr and zh short forms written, native review open.
+
+### 8b. UI: panels draws destructive choices in red and changed values in green
+
+- **Scope:** `d211d33a`, `a00856d8` (step 10) and their PNGs in `a0ad665f` and `8ec5ad58`. Two list item flags in
+  `ui_screens.h`: `UI_ITEM_NEG` on Yes, discard; Yes, delete; Yes, reset; Remove from zone; Delete zone; Start new;
+  a zone offer's Reject, and `UI_ITEM_CHANGED` on a value the channel editor, the contact editor or Programming >
+  Hardware changed and hasn't stored. Panels draws them bright red (Day #CC0000, Night #FF6060) and bright green
+  (#007018, #60E070), on the focused row too, in both layouts; `expect:ink` in `ui_sim.c`.
+- **Original look:** unchanged: the reference theme ignores the new flags and the rows keep their `UI_ITEM_WARN` and
+  `UI_ITEM_TEMP`. But the flags are set, and the contact editor keeps the contact it opened with (`ct_orig`, 28 B of
+  RAM), in every build with the contact editor, panels or not: guard them with `CONFIG_UI_THEME_PANELS` in the re-cut,
+  or say in the PR why not.
+- **Tests:** `uiPrototypeTest.py` (each row in red or green on 310 x 240, 160 x 128 and 220 x 176, Day and Night,
+  focused or not; the original look's colors unchanged). The compact cases need PR 8's classes.
+- **Gallery:** the panels classes' confirmations, the channel editor's changed rows, Hardware options.
+  **Translations:** none.
 
 ### 9. Per radio
 
@@ -449,6 +504,28 @@ class goes in PR 8, which adds those classes.
 | `f80a4fd9`, `48778a93`, `8eb27970` | Add to zone imports into the zone picked (`expect:zs_into` in `ui_sim.c`, `uiPrototypeTest.py`), the service hands `zone_import_channel` that zone (`uiSvcZoneTest`, zones 0, 1 and 2), and zone-share.md on Add to zone opened twice for one offer (R7-03): with `7f1ba105`; `uiSvcZoneTest`'s part with `ed62414c`'s, also in 7b | 7b |
 | `b2704049` | task-flows.md and ui.md: a full-layout confirmation pages where its text doesn't fit, with the classes measured (R7-07), and ui.md's measure at the draw only (`7d7121bf`): the full layout's paging (panels' `BODY_FIRST`) in 8, the measure at the draw with `7d7121bf` in 7b | 7b, 8 |
 | `887a80c4` | ui.md and task-flows.md: the general fit rule, each measured example labeled by fixture and language (R8-05): split as `b2704049`; its Discussion part stays fork-only | 7b, 8 |
+
+### Where step 10's commits go (`9097cd7d`..`4923449d`)
+
+Step 10 is the owner's GD-88 device feedback (gui-plan.md step 10). Each product commit goes with the PR whose code it
+changes, split by file area as the rest of the re-cut; a gallery commit's PNGs go with their code, by class (the
+original look's classes in 5, `320x240iR10-panels` and `240x320i10x5` in 7, the compact classes in 8). The
+`fork-notes:` commits (`a2a8e792`, `cb44f34c`, `afba6d43`, `c9d17358`, `936bd2f3`, `59b6f880`) stay fork-only.
+
+| Commit | What | PR | Original look |
+|---|---|---|---|
+| `f6d52299` | Programming is Menu 9, Last caller into the call log (long OK on radios without CONTEXT), Scan & Roam, Settings > Power and Find, two values switch on OK; panels' icons and grid-page cases in 7 | 5, 7 | changes |
+| `5e2492b4` | rfoundry's hardware warnings name Menu > Programming > Hardware | 5 | — |
+| `a0ad665f` | Gallery for the above and for the red choices, by class | 5, 7, 8, 8b | changes (5) |
+| `3a21428f`, `53b28fbd` | Fonts store shared rows once (`font_row`, `fontconv.py --reencode`, `fontRowsTest`) | 3b | unchanged |
+| `3eb06b3d` | `i18n.py --check`: a translated hint keeps the English's OK and Back groups; two Chinese hints split again; the KEY role in translating.md | 7 | unchanged |
+| `70f5764d`, `fc495a73` | Screens declare OK's and Back's actions as ids (`SCR_KEYS`, hint_fn keys, `UI_BAR_KEYS`); Home's assigned key does Back's job | 7 | unchanged |
+| `9b2a7c3e` | A confirmation's page gets its hint and keys in a frame of its own (the reader's `confirm_draw`) | 7b | unchanged |
+| `fae3c68f` | The full layout's bar (labels from the keys, `KEY_*` words, the middle, grid titles), 12x24 lists, the grids; `check_toast_cover` in 7b | 7, 7b | unchanged |
+| `435b5fef`, `1aa3dee2`, `efc3676b`, `6b7e8af5`, `91eeb2d6`, `4923449d` | One font a screen, whole numbers, the 9x18 gap, trailing-word drops shared, the row scan off the list's frame (GD-88 UI stack 204 B free) | 7 | unchanged |
+| `0dca74a3`, `9e9d61ad` | Short forms for nine settings labels, Message format's Automatic and Share channel to... (shared strings, every catalog) | 6 | unchanged (the original look's frames didn't change) |
+| `d211d33a`, `a00856d8` | Red destructive choices, green changed values | 8b | unchanged (the flags are set in every build: see 8b) |
+| `4c24bdce`, `4c5f91a0`, `f85281b1`, `2b50e533`, `8ec5ad58`, `145de6d9` | Gallery for the bar, lists, short forms and colors, by class | 7, 8, 8b | — |
 
 ## Side PRs that came up
 
