@@ -110,7 +110,7 @@ static void hub_item(uint16_t i, ui_item_t *it)
 		return;
 	str_copy(it->label, sizeof it->label, tr(names[i]));
 	item_num(it, (uint16_t)(i + 1u));
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 	static const uint8_t icons[HUB_COUNT] = {
 		UI_MENU_ICON_CONTACTS, UI_MENU_ICON_MESSAGES, UI_MENU_ICON_RECENT, UI_MENU_ICON_ZONES, UI_MENU_ICON_SCAN,
 		UI_MENU_ICON_LOCATION, UI_MENU_ICON_CONNECTIONS, UI_MENU_ICON_SETTINGS, UI_MENU_ICON_ADVANCED,
@@ -4041,7 +4041,7 @@ enum { CT_NAME, CT_ID, CT_TYPE, CT_TS, CT_SAVE, CT_COUNT, CT_NONE = 0xFF };
 #define CT_PRIVATE_MAX	((uint32_t)CODEPLUG_DMR_ID_MAX)
 
 static contact_t ct;			// the contact being made
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_CHANGED
 // As the editor opened with it: a row whose value differs shows it changed. Only panels draws that (UI_ITEM_CHANGED),
 // so a build without it keeps no copy
 static contact_t ct_orig;
@@ -4069,7 +4069,7 @@ void ui_new_contact(const ui_target_t *t)
 		sb_u32(&b, t->id, 1);	// "TG 3100", "9991234": a name to save with, or to type over
 	}
 	ct_edit = CT_NONE;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_CHANGED
 	ct_orig = ct;
 #endif
 	ui_push(SCR_CONTACT_EDIT, 0);
@@ -5505,7 +5505,7 @@ static void trim_draw(void)
 	const font_t *big = L->large, *unit = L->medium;
 	int nw = gfx_text_width(big, buf), uw = gfx_text_width(unit, " ppm");
 	int x = (w - nw - uw) / 2;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_EDIT_COLOR
 	gfx_text(big, x, y, buf, trim_typing ? ui_col.edit : ui_col.fg);	// the theme's accent: readable on its ground
 #else
 	gfx_text(big, x, y, buf, trim_typing ? ui_col.focus : ui_col.fg);
@@ -6603,12 +6603,12 @@ static uint16_t menu_count(const menu_entry_t *m, uint16_t n)
 static uint16_t menu_last;	// the highest number of the menu on screen, found on each count (before the hint)
 
 // The hint names the last number ("1-5 open"), from the keys and the translated rest
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 static bool scan_menu_switches(void);
 #endif
 static const char *menu_hint(uint16_t *keys)
 {
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	if (scan_menu_switches())
 		UI_HINT_KEYS(keys, UI_KEY_CHANGE, UI_KEY_BACK);
 #else
@@ -6664,7 +6664,7 @@ static const char *scan_menu_value(void)
 
 static uint16_t scan_menu_count(void) { return menu_counted(scan_menu, SCAN_COUNT); }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 // Scan & Roam's Scan row has the focus: OK switches scanning on or off where it is, a value changes and nothing opens
 static bool scan_menu_switches(void)
 {
@@ -6936,7 +6936,7 @@ typedef struct {
 	tr_id_t name;		// its row where one opens it, and its page's title
 	const set_item_t *items;
 	uint8_t count;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 	uint8_t icon;
 #endif
 } set_group_t;
@@ -6960,7 +6960,7 @@ static const tr_id_t n_accent[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE
 	TRN(SET_VALUE_ACCENT_TEAL, "Teal"), TRN(SET_VALUE_ACCENT_LIGHT_BLUE, "Light blue"),
 	TRN(SET_VALUE_ACCENT_PURPLE, "Purple"), TRN(SET_VALUE_ACCENT_PINK, "Pink") };
 #endif
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_DISPLAY_OPTS
 static const int16_t v_display_choice[] = { 0, 1 };
 static const tr_id_t n_gui_profile[] = { TRN(SET_VALUE_PROFILE_COMMERCIAL, "Commercial"),
 	TRN(SET_VALUE_PROFILE_AMATEUR, "Amateur") };
@@ -7060,7 +7060,7 @@ const char *ui_home_soft_key_label(void)
 	return NULL;
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 bool ui_home_soft_key_back(void)
 {
 	for (uint8_t i = 0; i < board.home_key_count; i++) {
@@ -7237,12 +7237,14 @@ static const char *const set_units[SU_COUNT] = { NULL, "%", " s", " ms" };
 #define DISPLAY_LANGUAGE \
 	ACTION(TRN(SET_LABEL_LANGUAGE, "Language"), "idioma langue sprache lingua taal jezyk", SA_LANGUAGE),
 static const set_item_t s_display[] = {
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_DISPLAY_OPTS
 	LIST(TRN(SET_LABEL_GUI_PROFILE, TEXT_ALT_OPEN "Display profile" TEXT_ALT_NEXT "Profile" TEXT_ALT_CLOSE),	// a narrow row
 		"home layout gui profile commercial amateur",
 		UI_SET_GUI_PROFILE, v_display_choice, n_gui_profile),
 	LIST(TRN(SET_LABEL_DAY_NIGHT, "Day/Night"), "theme palette contrast", UI_SET_GUI_NIGHT, v_display_choice,
 		n_gui_mode),
+#endif
+#if UI_THEME_GPS_CLOCK
 	TOGGLE(TRN(SET_LABEL_GPS_CLOCK, "GPS clock"), "date time UTC", UI_SET_GPS_CLOCK),
 #endif
 #if CONFIG_UI_COLOR	// a radio whose only screen is monochrome has no colors to set: no rows for them
@@ -7523,7 +7525,7 @@ static const set_item_t s_radio_info[] = {
 	ACTION(TRN(TITLE_CODEPLUG, "Codeplug"), NULL, SA_CODEPLUG),
 };
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 #define GROUP_ICON(icon)	, UI_MENU_ICON_##icon
 #else
 #define GROUP_ICON(icon)
@@ -7583,9 +7585,11 @@ static uint16_t appearance_option(uint8_t id)
 	case UI_SET_THEME: return UI_THEME_OPT_PALETTE;
 	case UI_SET_ACCENT: return UI_THEME_OPT_ACCENT;
 	case UI_SET_STRIP: return UI_THEME_OPT_STRIP;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_DISPLAY_OPTS
 	case UI_SET_GUI_NIGHT: return UI_THEME_OPT_DAY_NIGHT;
 	case UI_SET_GUI_PROFILE: return UI_THEME_OPT_LAYOUT;
+#endif
+#if UI_THEME_GPS_CLOCK
 	case UI_SET_GPS_CLOCK: return UI_THEME_OPT_GPS_CLOCK;
 #endif
 	default: return 0;
@@ -7622,7 +7626,7 @@ static bool set_hidden(const set_item_t *s)
 	if (opt != 0 && !ui_theme_shows(opt))
 		return true;
 #endif
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_GPS_CLOCK
 	if (s->type != ST_ACTION && s->id == UI_SET_GPS_CLOCK)
 		return !(feats() & UI_FEAT_GPS);
 #endif
@@ -7756,7 +7760,7 @@ static void settings_item(uint16_t i, ui_item_t *it)
 	if (i == SETTINGS_FIND) {
 		str_copy(it->label, sizeof it->label, TR(SET_ROW_FIND, "Find"));
 		item_num(it, 10);	// its key, 0
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 		it->icon = UI_MENU_ICON_FIND;
 #endif
 		return;
@@ -7768,7 +7772,7 @@ static void settings_item(uint16_t i, ui_item_t *it)
 	if (groups[i].items == NULL)
 		it->flags |= UI_ITEM_DIM;	// the Privacy placeholder
 #endif
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 	it->icon = groups[i].icon;
 #endif
 }

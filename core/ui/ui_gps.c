@@ -11,7 +11,7 @@
 #include "ui_nav.h"
 #include "fmt.h"
 #include "i18n.h"
-#include "ui_theme.h"	// ui_fit_end (CONFIG_UI_THEME_PANELS)
+#include "ui_theme.h"	// ui_fit_end (UI_THEME_FIT)
 
 enum { PG_STATUS, PG_SKY, PG_SIGNAL, PG_GRID, PG_COUNT };
 static const tr_id_t page_names[PG_COUNT] = { TRN(GPS_TITLE_STATUS, "Status"), TRN(GPS_TITLE_SKY, "Sky"),
@@ -163,14 +163,14 @@ static void count_sats(uint8_t used[UI_GNSS_COUNT], uint8_t seen[UI_GNSS_COUNT])
 // (ui_layout_t.free_y: the compact panels layout)
 static int rows_end(void)
 {
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	if (!ui_st.hints && ui_layout.free_y > ui_layout.hint_y)
 		return ui_layout.free_y;
 #endif
 	return ui_layout.hint_y;
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 // The compact panels layout is in use (the theme that frees the hint row's room, ui_layout_t.free_y): its 8x16 rows
 // cut a translation too wide at its end. Elsewhere text is drawn as it always was
 static bool cut_to_fit(void)
@@ -195,7 +195,7 @@ static bool row(int *y, const char *label, const char *value, color_t vc)
 		return false;
 	int x = gfx_text(f, 0, *y, label, ui_col.dim);
 	int gap = x + f->w + gfx_text_width(f, value) <= gfx_width() ? f->w : f->w / 2 + 1;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	char fit[32];
 	if (cut_to_fit()) {
 		ui_fit_end(f, value, gfx_width() - x - gap, fit, sizeof fit);
@@ -213,7 +213,7 @@ static bool position_rows(int *y, const ui_position_t *p, bool grid)
 {
 	char buf[32];
 	sbuf_t b;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	if (*y + (grid ? 3 : 1) * row_pitch() + ui_layout.small->h > rows_end())
 		return false;	// not one coordinate without the other
 #endif
@@ -253,7 +253,7 @@ static void draw_status(const ui_position_t *p, int y)
 		gfx_text(big, gfx_width() - gfx_text_width(big, loc) - 2, y, loc, ui_col.fg);
 	}
 	y += big->h + 1;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	// Where Sats, Lat and Lon don't all fit (the compact panels layout's 8x16 rows), the position goes first
 	bool position_first = p->fix && (rows_end() - y) / row_pitch() < (grid ? 5 : 3);
 	if (position_first && !position_rows(&y, p, grid))
@@ -478,7 +478,7 @@ static void draw_signal(const ui_position_t *p, int y)
 	sb_str(&b, TR(PART_OF, " of "));
 	sb_u32(&b, p->in_view, 1);
 	sb_str(&b, TR(GPS_BODY_IN_THE_FIX, " in the fix"));
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	char fit[40];
 	const char *line = buf;
 	if (cut_to_fit()) {
@@ -507,7 +507,7 @@ static void draw_signal(const ui_position_t *p, int y)
 	int rows = pitch >= need ? 1 : 2 * pitch >= need ? 2 : 0;
 	int base = rows_end() - 2 - rows * t->h;
 	int hmax = base - y;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	// The compact panels layout's numbers are 8x16: where they leave the bars too little room, a row of them goes
 	// (two rows taking turns become every other bar's number), then the other, before the bars
 	bool half = false;
@@ -532,7 +532,7 @@ static void draw_signal(const ui_position_t *p, int y)
 			gfx_fill(x, base - bh, bw, bh, c);
 		else
 			gfx_rect(x, base - bh, bw, bh, c);
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 		if (rows > 0 && !(half && (k & 1) == 0)) {
 #else
 		if (rows > 0) {
@@ -560,7 +560,7 @@ static void draw_grid(const ui_position_t *p, int y)
 	char loc[7];
 	locator(loc, p->lat_e7, p->lon_e7);
 	const font_t *big = gfx_text_width(ui_layout.large, loc) <= w ? ui_layout.large : ui_layout.medium;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	// The degrees, minutes and seconds only as a pair, the locator in the medium font where the large one leaves no
 	// room for it (the compact panels layout)
 	int pair = row_pitch() + ui_layout.small->h;
@@ -569,7 +569,7 @@ static void draw_grid(const ui_position_t *p, int y)
 #endif
 	gfx_text(big, (w - gfx_text_width(big, loc)) / 2, y, loc, ui_col.fg);
 	y += big->h + 2;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	if (y + pair > rows_end())
 		return;
 #endif

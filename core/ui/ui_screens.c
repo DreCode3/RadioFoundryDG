@@ -35,7 +35,7 @@ static bool ui_strip_fill;
 // pill. Default keeps the theme's blue focus; its filled strip is light gray (white in high contrast). Built without CONFIG_UI_COLOR (radios
 // with only a monochrome screen) the theme's own colors stay. Night keeps its brightest red for all of them whatever the
 // highlight color, so nothing but red reaches the eye
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_EDIT_COLOR
 static void reference_accent_colors(ui_colors_t *c, uint8_t palette)
 #else
 static void reference_colors(ui_colors_t *c, uint8_t palette)
@@ -84,7 +84,7 @@ static void reference_colors(ui_colors_t *c, uint8_t palette)
 		c->chnum = palette == UI_THEME_LIGHT ? c->fg : shade;	// light shades don't read as digits on white
 	}
 }
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_EDIT_COLOR
 // ... and a value being typed in the focus color (another theme's palette has a color of its own for it)
 static void reference_colors(ui_colors_t *c, uint8_t palette)
 {
@@ -276,7 +276,7 @@ static void reference_layout(ui_layout_t *L)
 static void theme_layout(ui_layout_t *L)
 {
 	const ui_theme_ops_t *o = ui_theme_cur()->ops;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	L->free_y = 0;	// a theme that has such room says so
 #endif
 	if (o->layout != NULL)
@@ -291,7 +291,7 @@ void ui_layout_init(void)
 		ui_col.bg = 0; ui_col.fg = ui_col.dim = ui_col.line = ui_col.tx = ui_col.rx = ui_col.warn = ui_col.idle = ui_col.focus = ui_col.priv = 1;
 		ui_col.pill_fg = ui_col.pill_dark_fg = ui_col.idle_fg = 0;
 		ui_col.hint_bg = 0;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_EDIT_COLOR
 		ui_col.edit = 1;
 #endif
 	}
@@ -757,7 +757,7 @@ static bool alt_mark(char c)
 	return c == TEXT_ALT_OPEN[0] || c == TEXT_ALT_NEXT[0] || c == TEXT_ALT_CLOSE[0];
 }
 
-#if CONFIG_UI_THEME_PANELS || CONFIG_KEY_ASSIGN
+#if UI_THEME_EXPORTS || CONFIG_KEY_ASSIGN
 UI_THEME_SHARED void ui_secondary_hint_split(char *left, char *right, size_t cap, bool quick_only)
 {
 	// Use Quick before the last-caller shortcut. With an assigned soft key, only remove Quick
@@ -959,14 +959,14 @@ void ui_draw_hint(const char *text, bool toast)
 	draw_hint(text, toast ? UI_BAR_TOAST : 0, NULL);
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 void ui_draw_hint_keys(const char *text, uint16_t keys)
 {
 	draw_hint(text, UI_BAR_KEYS(keys), NULL);
 }
 #endif
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 // OK opens the menu on Home, as ui_home_key's SELECT does: unless a frequency is being typed (OK tunes it); locked keys
 // do nothing
 bool ui_home_ok_menu(const ui_state_t *s)
@@ -990,14 +990,14 @@ UI_THEME_SHARED void ui_draw_bottom_key(const ui_state_t *s, const char *hint, c
 	UI_KEYS_VALUE(keys_in))
 {
 	unsigned keys = 0;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	keys = UI_BAR_KEYS(keys_in);
 #endif
 	if (s->toast != NULL)
 		ui_draw_hint(s->toast, true);
 	else if (s->hints && hint != NULL)
 		draw_hint(hint, keys, soft_key);
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	else if (hint != NULL && ui_theme_soft_keys())
 		draw_hint(hint, UI_BAR_NO_HINTS | keys, soft_key);	// the soft keys' labels stay
 #endif
@@ -1204,7 +1204,7 @@ static void draw_talk_dmr(const radio_view_t *v, bool label_first);
 static void draw_chips_dmr(const radio_view_t *v, const ui_state_t *s);
 #endif
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 static bool home_end_cut;	// ui_reference_home_body's end_cut, for the frame being drawn
 static bool home_deny_wrap;	// and there: a refused PTT's reason takes the details row too (the compact layout)
 #else
@@ -2368,7 +2368,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s, bool compa
 			TR(HINT_PTT_REPLIES, "PTT replies"), 0, ui_home_soft_key(s));
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_EXPORTS
 UI_THEME_SHARED void ui_reference_call_body(const radio_view_t *v, const ui_state_t *s)
 {
 	draw_dmr_call(v, s, true);
@@ -2531,7 +2531,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 		break;
 	}
 	case RS_TX_DENIED:
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 		if (home_end_cut && two) {
 			// In the panels theme's frame neither line runs off the screen: each in 8x16 where the layout's
 			// font is too wide for it (a repeater channel's reason fits that in every catalog). On the full
@@ -2644,7 +2644,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 UI_THEME_SHARED const char *ui_home_hint(const radio_view_t *v, const ui_state_t *s UI_KEYS_PARAM(keys))
 {
 	HOME_KEYS(keys, UI_KEY_BACK);
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	uint16_t note = UI_KEYS(UI_KEY_MENU, UI_KEY_BACK) | UI_KEYS_NOTE;
 #endif
 	if (v->state == RS_TX_DENIED) {
@@ -2677,7 +2677,7 @@ UI_THEME_SHARED const char *ui_home_hint(const radio_view_t *v, const ui_state_t
 		}
 		// Not during a call the radio would play: its call line says so already (the panels theme draws this hint
 		// beside it; the reference theme's call screen has no hint row)
-		if (!v->dmr.codec && !(CONFIG_UI_THEME_PANELS && v->state == RS_RX && v->dmr.active &&
+		if (!v->dmr.codec && !(UI_THEME_KEYS && v->state == RS_RX && v->dmr.active &&
 				       v->dmr.state == RDMR_RX)) {
 			UI_PUT_KEYS(keys, note);
 			return TR(WHY_NO_CODEC, "No codec: voice off");
@@ -2774,7 +2774,7 @@ UI_THEME_SHARED void ui_reference_home_body(const radio_view_t *v, const ui_stat
 #if CONFIG_DMR
 	ui_st_dmr_off = s->dmr_off;
 #endif
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	home_end_cut = end_cut;
 #else
 	(void)end_cut;
@@ -2782,7 +2782,7 @@ UI_THEME_SHARED void ui_reference_home_body(const radio_view_t *v, const ui_stat
 	if (s->large_text) {
 		draw_home_large(v, s);
 	} else {
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 		// In the panels theme's frame, where the activity region is one line (its compact layout), a refused
 		// PTT's reason too wide for that line wraps onto two on the 160 px classes: the details row gives way to
 		// its first. The 210 px class keeps one line, cut at its end
@@ -2979,7 +2979,7 @@ static const ui_dual_style_t dual_reference = { .calls = true };
 // The style the panes are drawn in: set by ui_home_dual_body for its own drawing and put back to the reference theme's
 // before it returns, so a helper below called from anywhere else never draws in the style of the theme that ran last.
 // Without a theme of its own in the build, the reference theme's as constants
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 static const ui_dual_style_t *dual_style = &dual_reference;
 #define DUAL_INSET()		dual_style->inset
 #define DUAL_TARGET_LABEL()	dual_style->target_label
@@ -3146,7 +3146,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 #endif
 		sb_str(&b, caller[0] ? caller : TR(STATE_RECEIVING, "Receiving"));
 		c2 = ui_col.rx;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_DISPLAY_OPTS
 	} else if (commercial) {
 		sb_str(&b, p->target_label[0] ? p->target_label : p->zone);
 #endif
@@ -3288,7 +3288,7 @@ static void dual_call(int y, uint8_t pane, const char *caller, uint32_t age_ms, 
 	gfx_text(sm, tw + sm->w / 2, y, fit, c);
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 // One call of the list in a style that makes room for it (list_rows), from x0 to x1 in font f: its pane's letter in an
 // outline tag, the caller, how long ago at the right. The caller's shortest form keeps its room first, the age gives
 // way to its short form ("8s"), then the caller's longer forms take what is left; a form still too long is cut at its
@@ -3388,7 +3388,7 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 	sbuf_t b;
 	if (lines <= 0)
 		return;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	if (dual_style->deny_margin && v->state == RS_TX_DENIED) {
 		dual_deny(ui_layout.small, y, ui_deny_text(v, v->tx_deny, buf, sizeof buf), dual_style->deny_margin);
 		return;
@@ -3413,14 +3413,14 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 		y += lf->h;
 		lines--;
 	} else if (d->pane[0].rx && d->pane[1].rx && lines == 1
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 		   // only a compact panels screen is too narrow for the long form: the reference theme's line always holds
 		   // it, so a build without panels doesn't pay for the pick
 		   && dual_both(lf, w - inset, buf, sizeof buf)
 #endif
 		   ) {
 		// two receivers, a call on each (where no form fits, the line of the one heard: the other's pane says RX)
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 		gfx_text(lf, inset, y, buf, ui_col.rx);
 #else
 		gfx_text(lf, inset, y, TR(DUAL_STATE_RECEIVING_ON_BOTH, TEXT_ALT_OPEN "Receiving on A and B"
@@ -3439,7 +3439,7 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 			sb_str(&b, i ? "B" : "A");
 			if (k)
 				sb_str(&b, TR(DUAL_STATE_MUTED, ", muted"));
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 			if (DUAL_LIST_ROWS())
 				dual_fit(lf, buf, sizeof buf, w - inset);
 #endif
@@ -3454,7 +3454,7 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 	if (!DUAL_CALLS())
 		return;
 	if (lines > 0 && d->calls == 0) {
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 		if (DUAL_LIST_ROWS()) {
 			str_copy(buf, sizeof buf, TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"));
 			dual_fit(lf, buf, sizeof buf, w - inset);
@@ -3465,7 +3465,7 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 	}
 	for (int k = 0; k < d->calls && k < lines; k++, y += lf->h) {
 		color_t c = k ? ui_col.dim : ui_col.fg;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 		if (DUAL_LIST_ROWS()) {
 			dual_call_listed(lf, inset, w, y, d->hist[k].pane, d->hist[k].caller, s->now_ms - d->hist[k].ms, c);
 			continue;
@@ -3543,7 +3543,7 @@ static void __attribute__((noinline)) dual_choose(int avail, int gap, bool comme
 UI_THEME_SHARED void ui_home_dual_body(const radio_view_t *v, const ui_state_t *s, int top, int bottom,
 	const ui_dual_style_t *style)
 {
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	dual_style = style;
 #else
 	(void)style;
@@ -3558,7 +3558,7 @@ UI_THEME_SHARED void ui_home_dual_body(const radio_view_t *v, const ui_state_t *
 		const dual_fit_t *ft = &fit;
 		const font_t *lf = L->small;	// the lines under the panes
 		int below = 2;			// ... and the room above them
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 		if (DUAL_LIST_ROWS())
 			lf = dual_make_room(top, bottom, ft, &pad, &gap, &below);
 #endif
@@ -3574,7 +3574,7 @@ UI_THEME_SHARED void ui_home_dual_body(const radio_view_t *v, const ui_state_t *
 		int ay = top + 2 * ph + gap + below;
 		dual_activity(v, s, ay, ft->act || DUAL_LIST_ROWS() ? (bottom - ay) / lf->h : 0, lf);
 	}
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	dual_style = &dual_reference;
 #endif
 }
@@ -3716,7 +3716,7 @@ static int reference_list_head(const radio_view_t *v, const ui_state_t *s, const
 // list_top from a screen that only measures (ui_list_body_fits) on through the theme's head into the panels strip, one
 // of the UI task's deepest paths. Without that theme the path is not among them, and a function of its own would only
 // cost flash
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 __attribute__((noinline))
 #endif
 static void list_header(const char *header, int y)
@@ -4042,7 +4042,7 @@ static int list_body_end(const ui_list_t *l, int y, int y_end)
 	return l->count ? y + (y_end - y) / 2 + ui_layout.small->h : y_end;
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 // The flags of l's bottom row (ui_list_bar), set by each entry point that asks the theme about a list (ui_draw_list,
 // ui_list_body_fits) before it does, so no op reads another list's. editing: its focused row's value editor is open
 // (from its item, which only a draw reads: a list that is measured may have no items yet)
@@ -4217,7 +4217,7 @@ static void __attribute__((noinline)) focus_drawn(const char *label)
 	ui_crit_exit();
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 unsigned ui_list_bar;
 #endif
 uint8_t ui_list_shown;
@@ -4226,7 +4226,7 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 {
 	ui_item_t it;
 	gfx_clear(ui_col.bg);
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	// The bottom row's flags before anything is drawn: whether the focused row's value editor is open (UI_BAR_OK_ACTS)
 	// is in its item
 	bool editing = false;
@@ -4234,7 +4234,9 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 		it.label[0] = it.value[0] = 0;
 		it.num = 0;
 		it.flags = 0;
+#if UI_THEME_MENU_GRID
 		it.icon = UI_MENU_ICON_NONE;
+#endif
 		l->item(l->focus, &it);
 		editing = (it.flags & UI_ITEM_EDIT) && !(it.flags & UI_ITEM_INFO);
 	}
@@ -4275,7 +4277,7 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 		it.label[0] = it.value[0] = 0;
 		it.num = 0;
 		it.flags = 0;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 		it.icon = UI_MENU_ICON_NONE;
 #endif
 		l->item(i, &it);
@@ -4303,7 +4305,7 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 		ui_draw_hint(s->toast, true);
 	else if ((s->hints || ui_theme_soft_keys()) && l->hint) {
 		unsigned bar = 0;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 		bar = ui_list_bar;
 #endif
 		draw_hint(l->hint, bar, NULL);
@@ -4344,7 +4346,7 @@ void ui_draw_emergency(const radio_view_t *v, const ui_state_t *s, uint32_t id, 
 		sb_u32(&b, id, 1);
 		gfx_text(L->small, (w - gfx_text_width(L->small, buf)) / 2, y, buf, fg);
 	}
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	draw_hint(s->toast != NULL ? s->toast : TR(EMERG_HINT, "OK acknowledge  Back hide"),
 		s->toast != NULL ? UI_BAR_TOAST : UI_BAR_ALERT | UI_BAR_KEYS(UI_KEYS(UI_KEY_ACKNOWLEDGE, UI_KEY_HIDE)), NULL);
 #else
@@ -4470,7 +4472,7 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 		sb_str(&b, TR(HOTSPOT_EMPTY_NO_CALLS, "No calls yet"));
 	}
 	call_line(L->small, y, buf, ui_col.fg);
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	draw_hint(s->toast != NULL ? s->toast : TR(HOTSPOT_HINT_OK_STOPS, "OK stop hotspot"),
 		s->toast != NULL ? UI_BAR_TOAST : UI_BAR_KEYS(UI_KEYS(UI_KEY_STOP, UI_KEY_NONE)), NULL);
 #else

@@ -1339,7 +1339,7 @@ static void update_home_hint(void)
 {
 #if CONFIG_KEY_ASSIGN
 	ui_st.home_soft_key_label = ui_home_soft_key_label();
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	ui_st.home_soft_key_back = ui_home_soft_key_back();
 #endif
 #endif
@@ -1996,7 +1996,7 @@ static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d
 	}
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 // A screen's keys as its definition gives them, with UI_KEYS_OK_ACTS from SF_OK_ACTS (a hint_fn may change both)
 static uint16_t screen_keys(const ui_scr_def_t *d)
 {
@@ -2024,15 +2024,17 @@ static void list_draw_body(const ui_scr_def_t *d, const char *body)
 	l.top = &f->top;
 	l.item = d->item;
 	l.empty = tr(d->empty);
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	uint16_t keys = screen_keys(d);
 	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn(&keys) : tr(d->hint);
 #else
 	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn(NULL) : tr(d->hint);	// nothing reads the keys (UI_HINT_KEYS)
 #endif
 	l.body = body;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 	l.kind = f->scr == SCR_HUB ? UI_LIST_HUB : f->scr == SCR_SETTINGS ? UI_LIST_MENU : UI_LIST_PLAIN;
+#endif
+#if UI_THEME_KEYS
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
 	l.ok_acts = (keys & UI_KEYS_OK_ACTS) != 0;
 	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
@@ -2103,7 +2105,7 @@ static uint8_t confirm_level;			// the stack level the above are of
 
 static const char *confirm_hint(const ui_scr_def_t *d UI_KEYS_PARAM(keys))
 {
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	*keys = screen_keys(d);
 	return (d->flags & SF_HINT_FN) ? d->hint_fn(keys) : tr(d->hint);
 #else
@@ -2138,7 +2140,7 @@ static __attribute__((noinline)) void confirm_fit(const ui_scr_def_t *d, const c
 	l.name = list_title_name(d);
 	l.body = body;
 	l.count = d->count();
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 	uint16_t keys;
 	l.hint = confirm_hint(d, &keys);
 	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
@@ -2228,7 +2230,7 @@ static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def
 	confirm_new(d, d->body(), true);
 }
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 // The page of a confirmation's body with its hint and keys, in a frame of its own beside the rows' (not under them on
 // the UI task's deepest path)
 static __attribute__((noinline)) uint16_t confirm_page(const ui_scr_def_t *d, const char *title, const char *body,
@@ -2380,8 +2382,11 @@ void ui_app_init(void)
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
 					  UI_SET_STRIP, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
 					  UI_SET_KNOB_WHEN_LOCKED,
-#if CONFIG_UI_THEME_PANELS
-					  UI_SET_GUI_PROFILE, UI_SET_GUI_NIGHT, UI_SET_GPS_CLOCK,
+#if UI_THEME_DISPLAY_OPTS
+					  UI_SET_GUI_PROFILE, UI_SET_GUI_NIGHT,
+#endif
+#if UI_THEME_GPS_CLOCK
+					  UI_SET_GPS_CLOCK,
 #endif
 #if CONFIG_DUAL_WATCH
 					  UI_SET_DUAL_TALK_BACK,
@@ -2483,7 +2488,7 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		ui_apply_setting(UI_SET_THEME, ui_svc_setting_get(UI_SET_THEME));
 		ui_apply_setting(UI_SET_ACCENT, ui_svc_setting_get(UI_SET_ACCENT));
 		ui_apply_setting(UI_SET_STRIP, ui_svc_setting_get(UI_SET_STRIP));
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_DISPLAY_OPTS
 		ui_apply_setting(UI_SET_GUI_NIGHT, ui_svc_setting_get(UI_SET_GUI_NIGHT));
 #endif
 		break;
@@ -2511,13 +2516,15 @@ void ui_apply_setting(uint8_t id, int32_t v)
 #endif
 		ui_strip_set(v != 0);
 		break;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_DISPLAY_OPTS
 	case UI_SET_GUI_PROFILE: ui_st.gui_profile = v == 1; break;
 	case UI_SET_GUI_NIGHT:
 		ui_st.gui_night = v == 1;
 		if (ui_theme_has(UI_THEME_OPT_DAY_NIGHT))
 			ui_theme_set(ui_st.gui_night ? UI_PALETTE_NIGHT : UI_PALETTE_DAY);
 		break;
+#endif
+#if UI_THEME_GPS_CLOCK
 	case UI_SET_GPS_CLOCK: ui_st.gps_clock = v == 1; break;
 #endif
 	case UI_SET_LANGUAGE:
@@ -2943,7 +2950,7 @@ __attribute__((noinline)) static void knob_tick(const radio_view_t *v)
 }
 #endif
 
-#if CONFIG_UI_THEME_PANELS && CONFIG_GPS
+#if UI_THEME_GPS_CLOCK && CONFIG_GPS
 // The GPS fix and the time for a theme that shows them (UI_THEME_OPT_GPS_CLOCK), from the GPS check's read once a
 // second (the clock shows minutes): a change draws the screen again
 static void gps_clock_update(bool fix, const ui_position_t *pos)
@@ -3139,7 +3146,7 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 	// for the GPS power on every tick, the others once a second with the icon
 	static uint32_t gps_checked;
 	bool clock = false;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_GPS_CLOCK
 	static uint8_t clock_power = 0xFF;	// the GPS power the fix mark and clock were last read with (0xFF: not read)
 	uint8_t tick_power = 0xFF;		// this tick's GPS power where read already: the second's read takes it
 	clock = ui_theme_has(UI_THEME_OPT_GPS_CLOCK);
@@ -3151,7 +3158,7 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 	if (now - gps_checked >= 1000u) {
 		gps_checked = now;
 		ui_position_t p;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_GPS_CLOCK
 		uint8_t pw = tick_power != 0xFF ? tick_power : ui_svc_gps_power();
 #else
 		uint8_t pw = ui_svc_gps_power();
@@ -3163,7 +3170,7 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 			ui_st.gps = gps;
 			dirty = true;
 		}
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_GPS_CLOCK
 		if (clock) {
 			clock_power = pw;
 			gps_clock_update(fix, &p);

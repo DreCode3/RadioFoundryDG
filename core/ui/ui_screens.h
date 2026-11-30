@@ -60,7 +60,7 @@ typedef struct {
 	char name[CODEPLUG_NAME_LEN + 1];
 	char zone[CODEPLUG_NAME_LEN + 1];	// the zone's name, "VFO" for the VFO
 	char target[32];	// what PTT talks to here on DMR: "TG 3100 USA" ("" on FM: Home shows the frequency)
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_DISPLAY_OPTS
 	char target_label[CODEPLUG_NAME_LEN + 1];	// the target's label for Commercial Home
 #endif
 	char detail[24];	// the rest, short: "TS1 CC1" (DMR), "T100.0 25k" (FM)
@@ -140,16 +140,21 @@ typedef struct {
 #if CONFIG_KEY_ASSIGN
 	const char *home_soft_key_label;	// NULL without an assignable Back key, empty for Nothing
 #endif
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_DISPLAY_OPTS
 	uint8_t gui_profile;	// 0 Commercial, 1 Amateur
 	bool gui_night;
-#if CONFIG_KEY_ASSIGN
+#endif
+#if UI_THEME_KEYS && CONFIG_KEY_ASSIGN
 	bool home_soft_key_back;	// Home's assignable soft key does Back's own job: a bar that names it says what
 #endif					// Back does there (end reply, stop scan, ...), not the key's label
+#if UI_THEME_GPS_CLOCK
 	bool gps_clock;		// show the GPS date and time while idle
 	bool gps_fix;
 	uint32_t gps_utc_ymd;	// YYYYMMDD, 0 without a valid GPS date and time
 	uint32_t gps_utc_hms;	// HHMMSS
+#endif
+// The simulator's states for the panels theme's status icons
+#if CONFIG_UI_THEME_PANELS
 #ifdef GFX_FIT_TRACE
 	bool gui_sim_recording, gui_sim_dstar, gui_sim_talkaround;
 	uint8_t gui_sim_bt;	// 0 off, 1 on, 2 connected
@@ -186,7 +191,7 @@ typedef struct {
 	int activity_y, activity_h;
 	int hint_y;
 	int row_h;		// list row height
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_FIT
 	int free_y;		// with Hint row off, where a screen's rows may end: a theme whose bar stays and whose hint row's
 				// room is then free (the compact panels layout); 0: hint_y
 #endif
@@ -212,7 +217,7 @@ typedef struct {
 	color_t chnum;			// Home's channel number
 	color_t strip_bg;		// the filled status strip's background (its text is pill_dark_fg)
 	color_t strip_warn;		// warnings on it
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_EDIT_COLOR
 	color_t edit;			// a value being typed (the theme's accent; the reference theme's focus color)
 #endif
 } ui_colors_t;
@@ -257,8 +262,8 @@ void ui_draw_hint(const char *text, bool toast);
 // What OK and Back do on a screen, as ids, never text: a theme whose soft key bar names the two keys' actions (the
 // panels theme's full layout) shows its own word for each. A screen declares them with its hint (ui_scr_def_t.keys,
 // SCR_KEYS; a hint_fn; ui_draw_bottom's keys): OK's in the low byte, Back's in the high one (UI_KEYS). Only a build with
-// that theme has them: without it the macros below drop them unread
-#if CONFIG_UI_THEME_PANELS
+// such a theme has them (UI_THEME_KEYS): without one the macros below drop them unread
+#if UI_THEME_KEYS
 typedef enum {
 	UI_KEY_NONE,		// no label: the key does nothing here, or nothing worth a word
 	// OK's
@@ -315,7 +320,7 @@ void ui_draw_banner(const ui_state_t *s);
 #define UI_ITEM_NEG	0x40u	// a choice that removes, discards or resets something
 #define UI_ITEM_CHANGED	0x80u	// a value changed from the one stored (an editor's), not saved yet
 
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 // The panels theme's icon for a Menu or Settings entry, named for what it shows (its pictures: panels_icons.h)
 typedef enum {
 	UI_MENU_ICON_NONE, UI_MENU_ICON_AUDIO, UI_MENU_ICON_DISPLAY, UI_MENU_ICON_CALL, UI_MENU_ICON_PRIVACY,
@@ -332,7 +337,7 @@ typedef struct {
 	char value[44];		// may hold text alternates (font.h); an empty last alternate leaves the value out
 	char num;		// key shown before the label ('1'..'9', '0'), 0 = none
 	uint8_t flags;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 	uint8_t icon;			// a top-level Menu or Settings entry
 #endif
 } ui_item_t;
@@ -349,17 +354,19 @@ typedef struct {
 	ui_item_fn item;
 	const char *empty;		// shown when count is 0
 	const char *hint;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 	// What the list is (UI_LIST_*), for a theme that draws some kinds its own way; the reference theme draws them all
 	// alike
 	uint8_t kind;
+#endif
+#if UI_THEME_KEYS
 	bool numbered;			// numeric shortcuts select entries
 	bool ok_acts;			// OK does more than open or pick a row (SF_OK_ACTS): its hint isn't the usual one
 	bool back_acts;			// Back does more than leave (SF_BACK_ACTS)
 	uint16_t keys;			// what OK and Back do (UI_KEYS)
 #endif
 } ui_list_t;
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_MENU_GRID
 // ui_list_t.kind: a list of rows, the first level of a menu (Settings), the main menu (Menu)
 enum { UI_LIST_PLAIN, UI_LIST_MENU, UI_LIST_HUB };
 #endif

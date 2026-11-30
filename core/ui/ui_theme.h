@@ -14,11 +14,11 @@
 // A theme's number, as the settings store it: fixed, whichever themes a build has. 0 is the build's default theme
 enum { UI_THEME_ID_DEFAULT, UI_THEME_ID_REFERENCE, UI_THEME_ID_PANELS };
 
-// The bottom row's text (ops->bottom). The two list flags say what the row is under, for a theme that shows it; only
-// a theme built with CONFIG_UI_THEME_PANELS reads them, and ui_list_t.numbered exists only with it, so they follow the
-// switch: without it nothing would set or test them
+// The bottom row's text (ops->bottom). The list flags say what the row is under and what OK and Back do there, for a
+// theme that shows it; only a theme that names the keys' actions reads them, and ui_list_t.numbered exists only with
+// it, so they follow UI_THEME_KEYS (core/config.h): without it nothing would set or test them
 #define UI_BAR_TOAST	0x01u	// a toast, not key hints (the value of ui_draw_hint's toast)
-#if CONFIG_UI_THEME_PANELS
+#if UI_THEME_KEYS
 #define UI_BAR_LIST	0x02u	// under a list (ui_draw_list)
 #define UI_BAR_NUMBERED	0x04u	// ... whose rows the digit keys pick (ui_list_t.numbered)
 // ... where OK does more than open or pick a row (ui_list_t.ok_acts: send, go, add, use, ...), or Back more than leave
@@ -181,9 +181,10 @@ typedef struct {
 } ui_air_call_t;
 #endif
 
-// Pieces of ui_screens.c that a theme of its own draws with. External only in a build with such a theme: with the
-// reference theme alone they stay static there, so the compiler keeps inlining them where no LTO runs
-#if CONFIG_UI_THEME_PANELS
+// Pieces of ui_screens.c that a theme of its own draws with. External only in a build with a theme that needs them
+// (UI_THEME_EXPORTS), or whose tighter layout has the GPS pages call ui_fit_end (UI_THEME_FIT): otherwise they stay
+// static there, so the compiler keeps inlining them where no LTO runs
+#if UI_THEME_EXPORTS || UI_THEME_FIT
 #define UI_THEME_SHARED
 void ui_layout_fonts(ui_layout_t *L, bool theme_aa);	// the reference theme's fonts by display class
 // Home's regions and the list rows under a strip strip_h high, above the bottom row at hint_y
@@ -193,7 +194,7 @@ const char *ui_mode_word(const radio_view_t *v);	// the mode word: AM, a channel
 #if CONFIG_DUAL_WATCH
 const char *ui_dual_mode_word(const ui_dual_pane_t *p);	// ... of a dual watch pane
 int ui_dual_tag_w(const font_t *nf);			// the width of a dual watch pane's letter tag
-const char *ui_dual_hint(const radio_view_t *v, const ui_state_t *s, uint16_t *keys);	// its Home's key hints
+const char *ui_dual_hint(const radio_view_t *v, const ui_state_t *s UI_KEYS_PARAM(keys));	// its Home's key hints
 // Its Home's panes and the lines under them between top and bottom, in a theme's style
 void ui_home_dual_body(const radio_view_t *v, const ui_state_t *s, int top, int bottom, const ui_dual_style_t *style);
 #endif
@@ -201,11 +202,11 @@ bool ui_sending_data(const radio_view_t *v);		// on the air without PTT: a data 
 void ui_hwopt_needed(sbuf_t *b);			// what a pending hardware option needs from a person
 void ui_home_entry_text(const ui_state_t *s, char *buf, size_t len);	// the frequency being typed on Home
 // Home's key hints, and what OK and Back do there (UI_KEYS, with UI_KEYS_NOTE where the hint is a note)
-const char *ui_home_hint(const radio_view_t *v, const ui_state_t *s, uint16_t *keys);
+const char *ui_home_hint(const radio_view_t *v, const ui_state_t *s UI_KEYS_PARAM(keys));
 const char *ui_home_soft_key(const ui_state_t *s);	// the label of Home's assigned soft key, NULL without one
 bool ui_home_ok_menu(const ui_state_t *s);		// OK opens the menu on Home (ui_home_key): its soft key is Menu
 // The bottom row: a toast if one is up, else the hint (with the soft key's label) when hints are on
-void ui_draw_bottom_key(const ui_state_t *s, const char *hint, const char *soft_key, uint16_t keys);
+void ui_draw_bottom_key(const ui_state_t *s, const char *hint, const char *soft_key UI_KEYS_VALUE(keys));
 // Text shortened at its end to max_w
 void ui_fit_end(const font_t *f, const char *s, int max_w, char *out, size_t len);
 // One line of word-wrapped text into line; returns where the next line starts

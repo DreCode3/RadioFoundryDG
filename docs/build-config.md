@@ -216,7 +216,9 @@ carries channels of a kind and their systems (`docs/spec/zone-share.md` 4.2), on
 (`core/config.h`): on when any `CONFIG_LANG_*` is, the translation lookup and the fonts' Latin-1 glyphs.
 `CONFIG_RADIO_DETOUR` (`core/config.h`): the radio core's and the settings store's part of the detour, on with
 `CONFIG_DEBUGLINK_DMRIP`. `UI_THEME_SELECT` (`core/config.h`): the build has more than one UI theme and picks one at run time, on with
-`CONFIG_UI_THEME_PANELS`.
+`CONFIG_UI_THEME_PANELS`. The UI theme capabilities (`UI_THEME_KEYS`, `UI_THEME_MENU_GRID`, ... `GFX_COVERAGE`,
+`core/config.h`): the shared UI code only a theme other than the reference one reads, each named for what it keeps and
+on where a built theme needs it, today with `CONFIG_UI_THEME_PANELS` ([ui-themes.md](dev/ui-themes.md#capabilities)).
 
 ## Values
 

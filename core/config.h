@@ -251,6 +251,44 @@
 #ifndef UI_THEME_SELECT
 #define UI_THEME_SELECT			CONFIG_UI_THEME_PANELS
 #endif
+// What the shared UI code keeps for a theme other than the reference one, each named for what it is for. A new theme
+// adds || CONFIG_UI_THEME_<NAME> to each one it reads (docs/dev/ui-themes.md); its switch turns on UI_THEME_SELECT too
+// What OK and Back do on each screen (ui_key_t, SCR_KEYS, UI_BAR_KEYS): on where a built theme needs it (today: panels)
+#ifndef UI_THEME_KEYS
+#define UI_THEME_KEYS			CONFIG_UI_THEME_PANELS
+#endif
+// Menu and Settings as icon grids (ui_list_t.kind, UI_MENU_ICON_*): on where a built theme needs it (today: panels)
+#ifndef UI_THEME_MENU_GRID
+#define UI_THEME_MENU_GRID		CONFIG_UI_THEME_PANELS
+#endif
+// A row's mark for a changed value not saved yet (UI_ITEM_CHANGED): on where a built theme needs it (today: panels)
+#ifndef UI_THEME_CHANGED
+#define UI_THEME_CHANGED		CONFIG_UI_THEME_PANELS
+#endif
+// A color of its own for a value being typed (ui_col.edit): on where a built theme needs it (today: panels)
+#ifndef UI_THEME_EDIT_COLOR
+#define UI_THEME_EDIT_COLOR		CONFIG_UI_THEME_PANELS
+#endif
+// The Display profile and Day/Night settings (gui_profile, gui_night): on where a built theme needs it (today: panels)
+#ifndef UI_THEME_DISPLAY_OPTS
+#define UI_THEME_DISPLAY_OPTS		CONFIG_UI_THEME_PANELS
+#endif
+// The GPS date and time for a theme's clock, and its setting: on where a built theme needs it (today: panels)
+#ifndef UI_THEME_GPS_CLOCK
+#define UI_THEME_GPS_CLOCK		CONFIG_UI_THEME_PANELS
+#endif
+// Shared screens giving way to a tighter layout (ui_layout.free_y): on where a built theme needs it (today: panels)
+#ifndef UI_THEME_FIT
+#define UI_THEME_FIT			CONFIG_UI_THEME_PANELS
+#endif
+// ui_screens.c's pieces a theme draws with, exported (UI_THEME_SHARED): on where a built theme needs it (today: panels)
+#ifndef UI_THEME_EXPORTS
+#define UI_THEME_EXPORTS		CONFIG_UI_THEME_PANELS
+#endif
+// gfx's anti-aliased shapes and enlarged titles (gfx_coverage_pixel): on where a built theme needs it (today: panels)
+#ifndef GFX_COVERAGE
+#define GFX_COVERAGE			CONFIG_UI_THEME_PANELS
+#endif
 // The theme a radio starts in (a new radio, a factory reset), by its number (UI_THEME_ID_*, core/ui/ui_theme.h): 1 the
 // original (reference) theme, 2 panels. 0: the build's theme of its own where it has one (panels), else the original.
 // A theme that isn't built or doesn't fit the display falls back to the original (ui_theme_pick)

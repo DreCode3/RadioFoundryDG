@@ -108,8 +108,8 @@ keys do from the flags, never from the hint's words:
 | `UI_BAR_KEYS(keys)`, `UI_BAR_KEYS_OF(flags)` | the `bottom` op's flags (`ui_theme.h`) | The pair in the upper 16 bits; `UI_KEYS_OK(k)` and `UI_KEYS_BACK(k)` take it apart |
 | `ui_home_soft_key_back()` | `ui_nav.h`, kept in `ui_state_t.home_soft_key_back` | Home's assignable right soft key does Back's own job (its function the default), so a bar can name what Back does there rather than the key's label |
 
-All of these exist only with `CONFIG_UI_THEME_PANELS` (the macros drop them otherwise); a second theme that reads them
-widens that guard (step 6 below). The theme keeps its own word for each id: panels has `panels_key_words`, a table of
+All of these exist only with `UI_THEME_KEYS` (the macros drop them otherwise); a second theme that reads them turns it
+on ([Capabilities](#capabilities)). The theme keeps its own word for each id: panels has `panels_key_words`, a table of
 `TRN(KEY_*, ...)` indexed by `ui_key_t`, translated like any text (the `KEY` role, [Translating](translating.md)). A
 word may have a shorter form (`{Keep editing|Resume}`) for a narrow bar. The rest of the hint still declares its keys by
 structure: a group starting with "OK" is OK's, one starting with `HINT_BACK` is Back's, so a bar can take those two
@@ -134,19 +134,41 @@ hint row above them. `uiFlowTestPanels` checks the full bar on every screen thro
 5. Declare `extern const ui_theme_t ui_theme_<name>;` in `ui_theme.h`, add it to `ui_themes[]` in `ui_screens.c`, and to
    `v_gui_theme` and `n_gui_theme` in `ui_menus.c` with its Theme row name (`TRN(SET_VALUE_THEME_<NAME>, "...")`). Run
    `python3 tools/i18n.py --sync` and translate the name ([Translating](translating.md)).
-6. Widen the guards your theme needs. The shared pieces only the panels theme reads are guarded by
-   `CONFIG_UI_THEME_PANELS` today: the `UI_THEME_SHARED` helpers, `ui_list_t.kind`, `numbered`, `ok_acts`,
-   `back_acts`, `ui_list_bar` and the `UI_BAR_*` list flags, `ui_key_t` and the keys a screen declares (`SCR_KEYS`, `ui_scr_def_t.keys`, `UI_BAR_KEYS`), `ui_item_t.icon` and the `UI_MENU_ICON_*` names,
-   `gfx_coverage_pixel`, `gfx_reserve_colors` and `gfx_text_title`. Change each guard to a condition that covers both
-   switches, at the definition and at every caller. The Theme choice itself (`UI_SET_GUI_THEME`, byte 407) is read and
-   saved under `UI_THEME_SELECT` (`ui_svc_storage.c`), so it needs no change; `radioCoreTestThemeSelect` checks it with
-   the panels theme off.
+6. Turn on the [capabilities](#capabilities) your theme reads: add `|| CONFIG_UI_THEME_<NAME>` to each one's
+   definition in `core/config.h`. The guards in the shared code stay as they are. The Theme choice itself
+   (`UI_SET_GUI_THEME`, byte 407) is read and saved under `UI_THEME_SELECT` (`ui_svc_storage.c`), so it needs no change;
+   `radioCoreTestThemeSelect` checks it with the panels theme off.
 7. If the theme can't draw on some panels, add a size rule beside the panels one (`PANELS_FIT` in the `Makefile`, and
    its `BOARD_UNSUPPORTED` line in `config/features.mk`), so the board's `hardware.gallery` class and insets make the
    switch `BOARD_UNSUPPORTED` where it can't fit (below), and turn it on in a board's `config.mk` only where it fits.
 8. Docs: a row in [build-config.md](../build-config.md) and in the User interface table of
    [feature-matrix.md](../feature-matrix.md), a `[feature.ui_theme_<name>]` entry in `tests/hil/features.toml`, the
    theme in [ui.md](../spec/ui.md) section 9, and its name in the Theme row of the user manual's settings reference.
+
+## Capabilities
+
+The shared code keeps what only a theme of its own reads behind a capability, named for what it is for, never behind
+a theme's switch. Each is defined once in `core/config.h`, after `UI_THEME_SELECT`, and is on where a built theme
+needs it: today each one is `CONFIG_UI_THEME_PANELS`. A new theme turns on the ones it reads by adding
+`|| CONFIG_UI_THEME_<NAME>` to their definitions (step 6 above); a build without panels then pays only for those.
+The Display profile, Day/Night and GPS clock settings share their storage code (`ui_svc_storage.c`), kept under either
+of their two capabilities.
+
+| Capability | What it keeps |
+|---|---|
+| `UI_THEME_KEYS` | What OK and Back do on each screen: `ui_key_t`, `SCR_KEYS`, `UI_HINT_KEYS`, `ui_scr_def_t.keys`, the `UI_BAR_*` list flags and `ui_list_bar`, `ui_list_t.numbered`, `ok_acts`, `back_acts` and `keys`, `ui_draw_hint_keys`, `ui_home_soft_key_back` ([The bottom row](#the-bottom-row-what-ok-and-back-do)) |
+| `UI_THEME_MENU_GRID` | Menu and Settings drawn as icon grids: `ui_list_t.kind` (`UI_LIST_*`), `ui_item_t.icon` and the `UI_MENU_ICON_*` names on Menu's entries, Settings' groups and its Find row |
+| `UI_THEME_CHANGED` | A row's mark for a value changed and not saved yet (`UI_ITEM_CHANGED`): the contact editor's copy of the contact it opened with |
+| `UI_THEME_EDIT_COLOR` | `ui_col.edit`, a color of its own for a value being typed (the reference theme sets it to its focus color) |
+| `UI_THEME_DISPLAY_OPTS` | The Display profile (Commercial or Amateur) and Day/Night settings: their rows, storage and apply paths, `ui_state_t.gui_profile` and `gui_night`, and Commercial Home's talk target label (`ui_dual_pane_t.target_label`) |
+| `UI_THEME_GPS_CLOCK` | The GPS date and time for a theme's clock: `position_gps_t.utc_ymd` and `utc_clock_hms`, the UI's copy (`ui_state_t.gps_*`), its once-a-second read, and the GPS clock row |
+| `UI_THEME_FIT` | Shared screens giving way to a tighter layout: `ui_layout_t.free_y`, the GPS pages' cut-to-fit and row dropping, the dual watch style (`ui_dual_style_t`'s calls listed, rows and deny margin), Home's end cut and wrapped refusal, `noinline` for a theme's stack depth |
+| `UI_THEME_EXPORTS` | The pieces of `ui_screens.c` a theme draws with, exported (`UI_THEME_SHARED`); `static` and inlined otherwise. `UI_THEME_FIT` exports them too, for `ui_fit_end` |
+| `GFX_COVERAGE` | The `gfx` primitives only an anti-aliased theme uses: `gfx_coverage_pixel`, `gfx_reserve_colors`, `gfx_text_title` |
+
+What names a theme stays on its own switch: its entry in `ui_themes[]` and the default theme, its `extern`, its value in
+the Theme setting's lists (`v_gui_theme`, `n_gui_theme`), the build files and the tests. Every capability needs
+`UI_THEME_SELECT` too, which a theme's switch turns on.
 
 ## The cost rule
 
