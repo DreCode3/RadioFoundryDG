@@ -25,7 +25,7 @@ The framework is the part I'd most like to get the maintainers' feedback on, bec
 
 The work is on my fork, [DreCode3/RadioFoundryDG](https://github.com/DreCode3/RadioFoundryDG), on the branch [`feat/gd88-gui`](https://github.com/DreCode3/RadioFoundryDG/tree/feat/gd88-gui). Every commit hash in this post refers to that branch.
 
-- **All changes against `main`:** [compare view](https://github.com/radiofoundry/radiofoundry/compare/main...DreCode3:RadioFoundryDG:feat/gd88-gui). It also shows `feature/gd88_bringup`, because the branch is built on it (see [Dependency on `feature/gd88_bringup`](#dependency-on-feature-gd88_bringup)).
+- **All changes against `main`:** [compare view](https://github.com/radiofoundry/radiofoundry/compare/main...DreCode3:RadioFoundryDG:feat/gd88-gui). It also shows `feature/gd88_bringup`, because the branch is built on it (see [Dependency on `feature/gd88_bringup`](#dependency-on-featuregd88_bringup)).
 - **Where to start reading:** [`docs/dev/ui-themes.md`](https://github.com/DreCode3/RadioFoundryDG/blob/feat/gd88-gui/docs/dev/ui-themes.md) explains how a theme is built, [`core/ui/ui_theme.h`](https://github.com/DreCode3/RadioFoundryDG/blob/feat/gd88-gui/core/ui/ui_theme.h) holds the descriptor, and [`core/ui/themes/panels/`](https://github.com/DreCode3/RadioFoundryDG/tree/feat/gd88-gui/core/ui/themes/panels) holds the Panels theme. [`docs/ux/panels-theme.md`](https://github.com/DreCode3/RadioFoundryDG/blob/feat/gd88-gui/docs/ux/panels-theme.md) gives the design rationale.
 - **Fork-only material:** `fork-notes/` (plans, review reports, tools) and the fork section of `CLAUDE.md` stay out of the pull requests.
 
