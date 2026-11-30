@@ -936,6 +936,9 @@ resources spent on diminishing returns):
    - Decided Nov 29 (user), the last value cuts: the full layout's 9x18 rows keep 3 px between label and value (5
      before); Message format's value takes "{Automatic|Auto}"; numbers (frequencies, IDs) stay whole and the label gives
      way, typed names are cut at their end; "⤒ Share channel to..." takes "⤒ Share channel" where it doesn't fit.
+   - Decided Nov 29 (user): changed values are bright green, not red (red read as a wrong value); negative choices stay
+     bright red. A list whose rows must drop a trailing mode word (FM, DMR) to keep their numbers whole drops it on
+     every visible row.
    - Process: hold the Discussion post and the PR plan until this lands, then refresh them from one more full CI.
 
 ## Planned, not now
