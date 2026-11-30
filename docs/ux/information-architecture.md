@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Information architecture
 
-How the UI is organized: the Home screen, the logical input layer, what each key does in each context, quick settings, Menu's eight entries, settings grouped by intent, and the key maps for the four reference radios. Principles referenced as P1 to P10 are in `principles.md`.
+How the UI is organized: the Home screen, the logical input layer, what each key does in each context, quick settings, Menu's nine entries, settings grouped by intent, and the key maps for the four reference radios. Principles referenced as P1 to P10 are in `principles.md`.
 
 Hardware details below (key labels, knob types, display sizes) are the designer's understanding and must be checked against `docs/spec/capabilities.md` and the board descriptors when those exist. The design does not depend on them: a wrong assumption only changes a row in a key map table.
 
@@ -19,7 +19,7 @@ Keep the number of concepts small and name them the same everywhere.
 | **Talk target** | Where PTT goes right now: a talkgroup, a person, all-call or (FM) the channel | TX contact, contact, call target |
 | **Talkgroup (TG)** | A DMR group number with an optional name | group contact |
 | **Contact** | A person (DMR ID, name, callsign) | private contact, digital contact |
-| **Listen list** | The talkgroups a channel listens to (the codeplug's RX group list) | RX group list (that phrase appears only in Settings > Programming and in qdmr) |
+| **Listen list** | The talkgroups a channel listens to (the codeplug's RX group list) | RX group list (that phrase appears only in Menu > Programming and in qdmr) |
 | **Call log** | Stations heard and calls made, newest first | recent, last heard (a filter inside the call log) |
 | **Digital monitor** | Promiscuous monitoring: play every talkgroup on this timeslot ("hear all" in the code) | promiscuous, hear all |
 
@@ -46,7 +46,7 @@ Screens consume only these. Each board maps physical inputs to them (`boards/<ra
 | `SELECT` | Do or open the focused thing. Long: make it permanent (save) | yes |
 | `BACK` | Back one level; on Home clear temporary state. Long: Home | yes |
 | `QUICK` | Quick settings for the current context. Long: key lock (on Home) | strongly recommended; fallback long `SELECT` |
-| `CONTEXT` | Actions for the focused thing; on Home, the last or current caller. Long: the talk target picker (DMR) | strongly recommended; fallback: first item in Menu |
+| `CONTEXT` | Actions for the focused thing; on Home, the last or current caller. Long: the talk target picker (DMR) | strongly recommended; fallback: long `SELECT` in the call log and in Zones (7.5) |
 | `DIGIT_0` to `DIGIT_9` | Type (numbers, T9 letters). On Home: start Find. In quick settings, Menu and its numbered lists: pick item by number. Long on Home: speed-dial slot | optional (keypad radios) |
 | `PTT` | Transmit to the talk target (or the focused target, one-shot) | yes |
 | `MONITOR` | FM: squelch open while held. DMR: digital monitor (hear all) on / off on each press (#19) | recommended |
@@ -76,7 +76,7 @@ keeps the same answers in panes of its own, with a Commercial and an Amateur lay
 2. **Place**: zone name (small) and channel number + name (large). In VFO: the frequency (large) and "VFO".
 3. **Talk target**: "PTT →" + TG or contact name and number (large); on an FM channel, the RX frequency and a repeater's offset, without the arrow, until PTT (the VFO: → the TX frequency), with chips: mode, TS, CC (DMR) or tone and bandwidth (FM), power. Temporary fields have a dot; reply window shows a countdown.
 4. **Activity**: idle = the last heard station (name, callsign, TG, time ago). RX = the current caller big (name, callsign, ID, TG, talker alias, RSSI bar, distance if a position is known). TX = timer and target.
-5. **Hint row**: what the nearest keys do here, for example `OK Menu · * Quick · # Last caller`. Hidden in large-text mode and after the user turns hints off.
+5. **Hint row**: what the nearest keys do here, for example `OK Menu · * Quick · # Last caller`. Hidden in large-text mode and after the user turns hints off. Panels' full layout has no hint row: its soft key bar names what `SELECT` and `BACK` do ([panels-theme.md](panels-theme.md) 6).
 
 Home keys:
 
@@ -107,10 +107,11 @@ Large-text mode (accessibility, or chosen by the user) shows only the status str
 
 `SELECT` on Home opens Menu, titled Menu. Its entries are numbered 1 to 9 in the keypad's order; digits pick directly,
 and each entry keeps its digit on every radio, build and theme so muscle memory works. The reference theme draws the
-Menu as a numbered list, panels as a 3x3 grid laid out like the keys ([panels-theme.md](panels-theme.md) 5).
-Entries show their values where they fit beside the name: the unread count on Messages, the zone in use on Zones, a
-running scan on Scan. The panels look leaves the zone off its Zones tile, since its Home shows the zone
+Menu as a numbered list, panels as a 3x3 grid laid out like the keys, or two columns on a 220 px wide screen
 ([panels-theme.md](panels-theme.md) 5).
+Entries show their values where they fit beside the name: the unread count on Messages and the zone in use on Zones.
+Scan & Roam shows none, since the status strip shows a running scan. The panels look leaves the zone off its Zones
+tile, since its Home shows the zone ([panels-theme.md](panels-theme.md) 5).
 
 | # | Entry | What is inside |
 |---|---|---|
@@ -118,19 +119,20 @@ running scan on Scan. The panels look leaves the zone off its Zones tile, since 
 | 2 | **Messages** | Messages (unread first), New APRS message, and Zone offers (with the offered name) while another radio's zone or channel offer waits |
 | 3 | **Call log** | Everyone heard and every call made, newest first. Item actions are the same as Contacts, plus "Save as contact" and "Show position" |
 | 4 | **Zones** | The VFO and the zones; a zone's channels. A zone's list is also its editor: "Add channel" first, "Zone options" (Rename, Copy as new zone, Share zone to..., Delete zone) last, and Channel actions on a channel (Move up, Move down, Copy here, Edit channel, Share channel to..., Remove from zone; the Share rows with zone sharing) |
-| 5 | **Scan** | 1 Scan on/off (the zone, or the band in the VFO), 2 Roaming |
+| 5 | **Scan & Roam** | 1 Scan on/off (the zone, or the band in the VFO), 2 Roaming |
 | 6 | **Location** | 1 GPS status, 2 APRS, 3 Satellite (where built), 4 Location settings |
 | 7 | **Connections** | 1 Hotspot, 2 USB network, 3 SFR (its status page and settings), 4 Data services (where built), 5 PC and network (its settings) |
 | 8 | **Settings** | Grouped by intent (section 6) |
-| 9 | (empty) | Planned: a favorite the user picks |
+| 9 | **Programming** | Channels, Zones (zone editing), VFO, DMR ID and name, Diagnostics, Backlight tests (where built), Crash log, Frequency trim, RX past bands, Hardware, Factory reset (last; confirmed, P7) |
 
-Scan, Location and Connections are numbered lists too, and their entries keep their numbers in every build: an entry a
-build doesn't have is left out, and the others keep their digits. Settings > Programming has Channels (every channel by
-number, New from current first; a channel's settings, edited in place and saved, ui.md 2.1), zone editing, the VFO,
-Diagnostics and Factory reset.
+Scan & Roam, Location and Connections are numbered lists too, and their entries keep their numbers in every build: an
+entry a build doesn't have is left out, and the others keep their digits. Programming's Channels lists every channel by
+number, New from current first; a channel's settings are edited in place and saved (ui.md 2.1). `BACK` from
+Programming returns to Menu with Programming focused. A build without the Settings menu keeps Menu 9 with Programming's pages
+that aren't settings, and its Settings entry says to set them with qdmr.
 
-Contacts, Messages and the call log are the "people" side, Zones, Scan, Location and Connections the "radio" side,
-Settings the preferences and the programming. Nothing operational lives only in Settings (P1); editing channels is
+Contacts, Messages and the call log are the "people" side, Zones, Scan & Roam, Location and Connections the "radio"
+side, Settings the preferences and Programming the codeplug and the radio itself. Nothing operational lives only in Settings (P1); editing channels is
 programming.
 
 ---
@@ -147,7 +149,7 @@ programming.
 | 4 | To VFO (copy the channel to the VFO and open it) | To VFO |
 | 5 | Hear all (promiscuous) on/off | Monitor latch on/off (TX freq in the VFO) |
 | 6 | Privacy on/off (TX freq in the VFO) | VOX on/off |
-| 7 | Dual watch (On / Off; a zone scan is in Menu > Scan) | Dual watch (On / Off; a zone scan is in Menu > Scan) |
+| 7 | Dual watch (On / Off; a zone scan is in Menu > Scan & Roam) | Dual watch (On / Off; a zone scan is in Menu > Scan & Roam) |
 | 8 | Talk target | Bandwidth 12.5/25 kHz |
 | 9 | Brightness | Brightness |
 | 0 | All settings | All settings |
@@ -166,13 +168,13 @@ DMR channel with no codec installed (any DMR tile, and the VFO's Mode tile switc
 
 ## 6. Settings by intent
 
-Settings: groups 1 to 9, then Radio info (no digit; `NAV_UP` from the top reaches it). `0` opens Find, which finds every
-setting by name. Settings > group > item, never deeper, except the two pages of Tones & alerts. A page's title is the
+Settings: groups 1 to 9, then Radio info (no digit), then a Find row (`0`; `NAV_UP` from the top reaches it, and Radio
+info is the next `NAV_UP`). The row and the `0` key open Find, which finds every setting by name. Settings > group > item, never deeper, except the two pages of Tones & alerts. A page's title is the
 text of the row that opens it, in sentence case.
 
 | # | Group | Contents |
 |---|---|---|
-| 1 | **Display** | The theme's appearance rows (the reference theme: Colors, Highlight color, Filled status bar; the panels theme: Display profile, Day/Night, GPS clock where its layout draws the clock), Brightness, Backlight, Language and Theme (where more than one theme fits the display), then Large text, Hint row, Talkgroup name first, Language (here where there is no Theme row), Battery saver, Auto power off, Low battery warning |
+| 1 | **Display** | The theme's appearance rows (the reference theme: Colors, Highlight color, Filled status bar; the panels theme: Display profile, Day/Night, GPS clock where its layout draws the clock), Brightness, Backlight, Language and Theme (where more than one theme fits the display), then Large text, Hint row, Talkgroup name first, Language (here where there is no Theme row) |
 | 2 | **Tones & alerts** | Volume (radios without a knob), Tone volume, Key tones, Voice prompts, Vibrate; pages: Alert tones (each beep on or off) and Signaling tones |
 | 3 | **Audio** | Mic gain, Mic AGC, Mic noise reduction |
 | 4 | **Call settings** | Reply window, TX timeout, Show talker alias, DMR monitor at start, Answer radio checks, Answer call alerts, Message format, Accept zone shares |
@@ -180,16 +182,18 @@ text of the row that opens it, in sentence case.
 | 6 | **Privacy** | Key type, Key |
 | 7 | **Security & keypad lock** | Auto lock, PTT when locked, Knob when locked |
 | 8 | **Buttons** | Long press time, Key repeat, Up/Down on Home, the programmable keys |
-| 9 | **Programming** | Channels, Zones (zone editing), VFO, DMR ID and name, Diagnostics, Backlight tests (where built), Crash log, Frequency trim, RX past bands, Hardware, Factory reset (last; confirmed, P7) |
+| 9 | **Power** | Battery saver, Auto power off, Low battery warning (a radio without a battery shows only the rows it has) |
 | - | **Radio info** | Read only: battery, DMR ID, radio name, About (versions), GPS, codeplug |
+| 0 | **Find** | Opens Find, as the `0` key does |
 
 The settings of a feature with its own Menu entry are there: Menu > Location > Location settings (GPS, position
 format, sending and answering positions, the position source), Menu > Connections > SFR (SFR receive, SFR CW ID) and
 Menu > Connections > PC and network (Hotspot allowed, TFTP codeplug write, USB network at start, PC answers data, USB
 address).
 
-Rows: an on/off row flips on `SELECT` and shows the new state; a row with several values opens a pick list with a
-check mark on the value in use; a number opens a value editor, the value between left and right markers in the theme's
+Rows: an on/off row flips on `SELECT` and shows the new state, and so does a row that offers exactly two values (counted
+from the build and the board; Display profile, Day/Night, Theme, FM broadcast step), its hint "OK change". Language
+always opens its list. A row with more values opens a pick list with a check mark on the value in use; a number opens a value editor, the value between left and right markers in the theme's
 accent color (amber only for warnings).
 
 Rule: each setting lives in exactly one group, and Find also reaches it by name and synonyms ("promiscuous" finds
@@ -293,7 +297,7 @@ text entry), offers canned messages only, and enlarges Home. Voice prompts are o
 | Missing action | Fallback |
 |---|---|
 | `QUICK` | long `SELECT` (save then moves into `CONTEXT` > "Save to channel") |
-| `CONTEXT` | Menu item 0 "Last caller" above Contacts. In Zones and a zone's list, long `SELECT` opens what `CONTEXT` would (the zone's list, Channel actions) |
+| `CONTEXT` | The call log's first row is the last call: `SELECT` or `PTT` talks to it, and long `SELECT` on a call log row opens that call's actions. In Zones and a zone's list, long `SELECT` opens what `CONTEXT` would (the zone's list, Channel actions) |
 | Digits | Find uses a letter wheel (encoder or Up/Down) with recent and frequent items first |
 | `TALK_TARGET` | Quick tile 8 |
 | `MONITOR` | Quick tile 5 latch |
@@ -331,7 +335,7 @@ The layouts are the 128x64 ones of section 7.3. Which matrix position is which k
 | Find | digits on Home | 1 |
 | Caller actions | `CONTEXT` | 1 |
 | Menu | `SELECT` | 1 |
-| Contacts / Messages / Call log / Zones / Scan / Location / Connections / Settings | Menu | 2 |
+| Contacts / Messages / Call log / Zones / Scan & Roam / Location / Connections / Settings / Programming | Menu | 2 |
 | Item actions (contact, message, channel) | from a list | 3 |
 | A zone's list (channels, Add channel, Zone options) | `CONTEXT` in Zones | 3 |
 | Channel actions, Add channel picker, Zone options | a zone's list | 4 |
@@ -342,4 +346,4 @@ The layouts are the 128x64 ones of section 7.3. Which matrix position is which k
 | Hotspot, USB network, SFR status | Connections | 3, and shown on Home while active |
 | Settings group | Settings (Location, SFR, PC and network: their Menu entry) | 3 |
 | Pick list of a setting | a settings row | 4 |
-| Channels, a channel's settings | Settings > Programming | 4, 5 (programming, not field use) |
+| Channels, a channel's settings | Menu > Programming | 3, 4 (programming, not field use) |

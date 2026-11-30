@@ -38,10 +38,10 @@ or the VFO: dual watch is two frequencies, not the two timeslots of one DMR freq
 | **A/B** key (DM-1801 Pro's A/B key and the DM-1701's SK2 on a press; a side key function elsewhere) | On: selects the other channel. Off: "Turn on dual watch first" ("Dual watch is off" where that doesn't fit); it never starts it |
 | **Dual watch** key (DM-1801 Pro's A/B key held; a side key function elsewhere) | On (last B, or the default B) / off |
 | **Back** twice on Home (within 2 s) | Off, staying on the selected channel. Back first clears what it clears on the normal Home (VFO entry, a banner, the reply target, hear all, changes for now); then the first press says "Press Back again to stop dual watch" |
-| Menu > Scan, the **Scan** key function | A zone scan (the band in the VFO) in its place: dual watch stops on the selected channel, then the scan starts |
+| Menu > Scan & Roam, the **Scan** key function | A zone scan (the band in the VFO) in its place: dual watch stops on the selected channel, then the scan starts |
 | **#** **3** while it runs | Another B (**Change B**, the picker) |
 
-A zone scan is in Menu > Scan only (and on a side key set to Scan): tile 7 and SK2 hold are dual watch.
+A zone scan is in Menu > Scan & Roam only (and on a side key set to Scan): tile 7 and SK2 hold are dual watch.
 
 <img src="screens/160x120i5/dual_pick.png" width="200" alt="B picker">
 <img src="screens/160x120i5/dual_zones.png" width="200" alt="Zone for B">
@@ -87,7 +87,7 @@ of its first row where it fits whole: amber on the pane of the newest call, dim 
 for the list (128x64) and no room in the first row, the newest call's pane says "7s ago" at the right of its second
 row instead. A pane's age clears when its channel changes. For 10 s
 after a call on the other channel, the hint row says "# 1 talk on B  Back stop"; during talk back (section 4.2) "# 1
-back to A  Back stop"; otherwise "# options  Back stop".
+back to A  Back stop"; otherwise "# options  Back stop". In the panels look's full layout the soft key bar's right label says Stop and its middle shows the `#` group.
 
 **The wait after a call** (one receiver): when a call or signal ends, the receiver stays on that channel for the
 reply, 1 s by default (**Settings > Receive & VFO > Dual watch delay**, 0.5-5 s). During the wait it takes short looks at the
@@ -182,7 +182,7 @@ hold #. Every side key can take A/B or Dual watch in Settings > Buttons (press o
 
 ## 5. Rules
 
-- Dual watch is a kind of scan to the radio: starting it stops a zone scan, and a zone scan (Menu > Scan, the Scan
+- Dual watch is a kind of scan to the radio: starting it stops a zone scan, and a zone scan (Menu > Scan & Roam, the Scan
   key) stops it.
 - Only the user stops it: Back twice, `*` `7`, hold SK2, the Dual watch key, # 5, a zone scan, or a scan stop over the
   debug link (`rfoundry_debug.py radio scan stop`). Everything else keeps it going:
@@ -221,14 +221,14 @@ hold #. Every side key can take A/B or Dual watch in Settings > Buttons (press o
 | Start, B in another zone | 5 (`* 7`, select B, next zone) |
 | Talk on B | 1 (A/B key, Right) or 2 (`# 1`) |
 | Stop | 1 (hold SK2), 2 (Back Back, `* 7`) |
-| Zone scan | 3 (Menu > Scan: `OK 5 1`; was 2 with `* 7`) |
+| Zone scan | 3 (Menu > Scan & Roam: `OK 5 1`; was 2 with `* 7`) |
 | Talk back on | 6 (Settings > Receive & VFO) |
 
 ## 7. Decisions
 
 Asked in this design's first round and decided by the owner (2026-10-21):
 
-1. Tile 7 is Dual watch; a zone scan is in Menu > Scan only.
+1. Tile 7 is Dual watch; a zone scan is in Menu > Scan & Roam only.
 2. SK2 held is Dual watch (it was Scan).
 3. A call on B keeps PTT on A by default; talk back (section 4.2) is a setting.
 4. The last B is kept across power off.

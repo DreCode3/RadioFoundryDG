@@ -31,12 +31,19 @@ and on Home the mode bar and the channel pane, all on a background that shows be
 - **Regions you can find without reading.** A pane is a region with one job (P5). The strip is always the top pane and
   the soft key bar always the bottom one, on every screen, so the eye goes to the same place for the same answer.
 - **Rows that separate themselves.** A gap between two row panes separates the rows better than a line or more
-  spacing would, so rows can be large (26 px on 310 x 240, five rows) and still read as a list.
+  spacing would, so rows can be large (28 px on 310 x 240, five rows) and still read as a list.
 - **Focus you can't miss.** The focused row is filled and has a solid accent bar at its rounded left end: a shape, not
   only a color, so it reads in sunlight, at night and to a color-blind user (P5). The bar is drawn, not a "|"
   character, so it never shifts the text.
 - **One row height everywhere.** A list never changes its rhythm from screen to screen, and the position badge "n/N"
   in the title row says how long the list is without a scroll bar.
+- **One font a screen.** On the full layout (220 x 200 and up) the rows on screen are in 12x24 where every one's label
+  and value fit it, short forms first; otherwise they are all in 9x18. A screen never mixes the two, and a list
+  returns to 12x24 once the long row has scrolled off. A narrow screen (220 px wide) has rows of 24 px, most in 9x18.
+- **Numbers stay whole.** A row too narrow for its label and value keeps a number whole, whatever its unit (a
+  frequency, an ID, TG 3100, 60 s), and shortens the label at its end; a name from the codeplug is still shortened at
+  its end. Where one row has to drop its value's trailing word ("146.940 FM" to "146.940", "14m ago" to "14m"), every
+  row on the screen drops it, so the values line up.
 
 ## 3. The status strip
 
@@ -107,6 +114,9 @@ first two with two large lines and keeps the rest in fixed places.
   frequency). They say what the original look's
   call screen and activity row say, in the same words. They keep their place, so nothing above them moves when a call
   comes in: the main line stays where the eye left it.
+- **Notes at the foot of the pane.** The full layout has no hint row, so Home's notes (a refused PTT's fix, the
+  hardware option's path, No codec) take a line at the foot of Home's pane in the original look's hint font, two lines
+  where one doesn't hold them.
 - **Dual watch** keeps its two-pane view inside Home's frame, with the calls heard under the panes as the original look
   lists them: the newest two where the full layout has room (three in Commercial on the 220 x 310 screen) and on the
   210 x 176 compact screen, the newest one on 160 x 128 and 158 x 127. The panes' padding and the gap between them give
@@ -125,35 +135,55 @@ bottom. The position of a tile on the screen is the position of its key on the k
 and the key confirms the screen (P1, P6). Each tile keeps its digit in every build and on every radio, so muscle memory
 carries over. Up and Down follow the numbers.
 
-- **Menu tiles** have an icon, the digit and the label, and a value where one helps (Messages "1 new", Scan "On").
-  Zones shows no value: Home already shows the zone, and the tile has more use for room than for a repeat.
-- **Quick tiles** have their name in whole words (Brightness, Color code, TX frequency) and their value under the
-  digit, between arrows while it edits. A typed TX frequency shows in its tile as it is typed.
-- **Settings' first level** is two columns of three tiles, because its ten groups don't fit a 3 x 3 page and a two-line
-  label ("Security & keypad lock") needs the width.
+On the full layout a grid's title moves into the soft key bar (section 6), so its tiles take the title row's room and
+the hint row's. A grid is 3 x 3 where the screen holds three columns of nine 9x18 characters, each column as wide as
+its widest word ("Programming" on one line). A narrower screen (220 px wide) shows two columns, and the digits still
+open their entries. Tile labels are in 9x18.
+
+- **Menu tiles** have an icon, the digit and the label, and a value where one helps (Messages "1 new"). Zones shows
+  no value: Home already shows the zone, and the tile has more use for room than for a repeat. Scan & Roam shows none
+  either, because the strip shows a running scan.
+- **Quick tiles** have their name in whole words (Brightness, Color code, TX frequency) in 9x18 and their value in
+  12x24 under the digit, between arrows while it edits. A typed TX frequency shows in its tile as it is typed.
+- **Settings' first level** is two columns of three tiles on two pages, because its nine groups, Radio info and Find
+  don't fit a 3 x 3 page and a two-line label ("Security & keypad lock") needs the width. The first page holds 1 to 6;
+  the second 7, 8 and 9 (Power) down the left column and Radio info and 0 Find on the right. The bar says which page
+  is shown ("Settings 1/2").
 
 ## 6. The hint row and the soft key bar
 
-<img src="profile-samples/settings-night.png" width="310" alt="Settings at night: the hint row above a two-label soft key bar">
+<img src="profile-samples/settings-night.png" width="310" alt="Settings at night: Open and Back on the soft key bar, the page in its middle">
 
-- **Two labels, one per soft key.** The bottom bar names exactly the two soft keys, OK on the left and Back on the
-  right (on Home, Menu and the right soft key's function), in the largest font that fits, under the keys they name.
-  Two large words are read at a glance; a row of six small hints is not.
-- **The hint row says only what the bar can't.** The line above the bar lists the other keys (#, \*, the digits, PTT,
-  a key held) and what OK or Back do when it isn't their usual job: "OK save  Back cancel" in a value editor, "Back
-  stop scan", "OK send". A plain "OK open" in a list repeats the bar, so it isn't shown; every hint that remains is
-  news. This follows P8 and P9: each press is explained, but nothing the user already sees is said twice.
-- **A long hint keeps its words.** The row drops its last groups whole while it doesn't fit, then uses the screen's
-  whole width. On the full layout a row still too wide takes two lines from one left edge, with Home's pane ending
-  above the first, and at the full layout's least height (200 to 202 px) Home's zone line gives way to the second
-  line. Anything still too wide is cut at its end, never in its middle, on either layout.
-- **Hint row off hides only the hint row.** The bar stays, because it is how the two soft keys are labeled.
+- **Labels that name the action.** On the full layout the bar's left label is what OK does on this screen (Select in
+  lists, menus and confirmations, Change on a settings row, Open, Talk, Save, Send, Tune; Menu on Home) and the right
+  label what Back does (Back, Cancel, Undo, Stop scan, Keep editing; on Home, the right soft key's function where it
+  has a label). Each sits under the key it names. A word is read at a glance and says what will happen before the
+  press (P8). Labels are in 16x32, or 12x24 where 16x32 doesn't fit or 12x24 leaves the middle more room; then a
+  shorter word (Keep editing to Resume, Acknowledge to Confirm, Monitor off to Stop), and only then is the right label
+  cut. Chinese labels are at the CJK glyphs' height, 16 px.
+- **The middle says only what the labels can't.** Between the labels the bar shows the hint's other groups: "0-9
+  find", "# more", "Hold OK save", "PTT talk". They are in 12x24, else 9x18 (never 8x16 for Latin text), and the last
+  groups go whole where they don't fit. The labels already name what OK and Back do, so nothing is said twice (P9).
+  The full layout has no hint row, so no list gives up a row to it.
+- **Grids show their title there.** Menu, Settings (with its page, "Settings 1/2") and Quick put their title in the
+  bar's middle, with Hint row on or off.
+- **Hint row off hides the middle.** The labels stay, because they are how the two soft keys are labeled, and lists
+  don't gain a row.
+- **The compact layout keeps its hint row.** Under 220 x 200 the bar says "OK" and "Back" and the 8x16 hint row above
+  it lists the other keys and what OK or Back do when it isn't their usual job: "OK save  Back cancel" in a value
+  editor, "Back stop scan", "OK send". A plain "OK open" in a list repeats the bar, so it isn't shown. A long hint
+  drops its last groups whole, then uses the screen's whole width, then is cut at its end, never in its middle. Hint
+  row off hides the row, and a list gains a row there.
 - **Keys locked.** Home's bar says how to unlock the keys in large text, in place of the labels, because nothing else
   works until then (P8: a press that does nothing explains itself).
-- **Instructions over an alarm color.** The emergency screen is red to the edges, so its "OK acknowledge  Back hide"
-  sits on the pane's own ground in the body text's ink, as readable as any body text in Day and Night.
-- **The same in every language.** Which key a hint names is read from its structure (a group that starts with OK or
-  Back), never from translated words, so the bar and the row are right in every language.
+- **Instructions over an alarm color.** The emergency screen is red to the edges. On the full layout its bar says
+  Acknowledge and Hide; on the compact layout its "OK acknowledge  Back hide" sits on the pane's own ground in the body
+  text's ink, as readable as any body text in Day and Night.
+- **A toast over the last row.** A two-line toast lies over the last row and hides it whole, rather than covering half
+  of it.
+- **The same in every language.** The labels' words are the look's own, picked by the action the screen declares, and
+  which key a hint group names is read from its structure (a group that starts with OK or Back), never from
+  translated words, so the bar is right in every language.
 
 ## 7. The icon family and what color means
 
@@ -163,8 +193,9 @@ carries over. Up and Down follow the numbers.
   read as a set and don't compete with the text.
 - **Pictures for meaning, drawn for this radio.** A person for Contacts, an envelope for Messages and unread mail, a
   clock for the call log, a folder for Zones, the zigzag for Scan (the same mark as in the strip), a pin for Location
-  and GPS, two opposite arrows for Connections, a gear for Settings; in Settings a monitor, a bell, headphones (not a
-  speaker, which is the monitor's mark), a handset, a tuning dial, a key, a padlock, a keypad, sliders and an "i".
+  and GPS, two opposite arrows for Connections, a gear for Settings, sliders for Programming; in Settings a monitor, a
+  bell, headphones (not a speaker, which is the monitor's mark), a handset, a tuning dial, a key, a padlock, a keypad,
+  the strip's full battery for Power, an "i" and a magnifier for Find.
   Each is drawn from first principles for this firmware.
 - **Color only where it means something** (P5). Marks and icons are in the palette's ink, the focused tile's icon in
   the accent. Red is TX (and the time left while transmitting), the slash over the privacy key and a low battery;
@@ -172,6 +203,12 @@ carries over. Up and Down follow the numbers.
   accent marks a number being edited (the value editor's markers, the frequency trim being typed); the privacy blue
   names a caller. There are no decorative tints, so a color always carries news,
   and every color cue also has a word or a shape.
+- **Bright red for a choice that removes something.** Yes, discard; Yes, delete; Yes, reset; Remove from zone; Delete
+  zone; Start new (over another firmware's codeplug); a zone offer's Reject. The red stays on the focused row, in both
+  layouts (Day #CC0000, Night #FF6060), so the choice that can't be taken back looks different from the safe one (P7).
+- **Bright green for a changed value.** A value an editor changed and hasn't stored yet (the channel editor, the
+  contact editor, Programming > Hardware) is green, kept on the focused row (Day #007018, Night #60E070). Red read as
+  a wrong value; green says "changed, not saved". The reference look keeps its own colors for both.
 
 ## 8. Day and Night
 
@@ -188,9 +225,13 @@ its own Colors, Highlight color and Filled status bar settings, which the panels
 
 Large text works in both layouts (P10). It draws the talk target larger and leaves out the details row, and Amateur's
 channel name takes the size Commercial already uses. The zone and the call lines keep their size, so a Commercial
-channel that shows no talk target looks the same with it on. Throughout the look no text is smaller than 8x16: a label
-that doesn't fit takes a shorter word or is shortened at its end, never a smaller font (P5). So Large text acts only
-on Home; the rest of the look is legible without it.
+channel that shows no talk target looks the same with it on. On the full layout's lists it draws labels in 16x32
+(else 12x24, again one font for the screen) with 12x24 values: four rows of 35 px on 310 x 240.
+
+The font rule: a text is never smaller than the original look's font for the same element on that display, and
+slightly larger where it fits. On the 240 px class the original look draws lists, labels, the hint row and Quick's
+names in 9x18 and Quick's values and titles in 12x24, so the full layout never goes below those. Throughout the look
+no text is smaller than 8x16; a label that doesn't fit takes a shorter word or is shortened at its end (P5).
 
 ## 10. Small screens: the compact layout
 

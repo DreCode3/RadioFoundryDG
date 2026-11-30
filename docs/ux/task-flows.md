@@ -18,6 +18,10 @@ Step-by-step flows for the 28 most frequent or most important tasks, with press 
 - "+n" means "plus n navigation presses that depend on list position". Budgets assume the target is in the first 5 items or found by typing.
 - Text typing counts each key press (T9 predictive: one press per letter).
 - Budget = the target maximum (P1). A flow that needs more is a design bug.
+- Class F has no `CONTEXT` key: the last call is the call log's first row, five presses from Home to its actions
+  (`SELECT`, `NAV_DOWN` twice to Call log, `SELECT`, long `SELECT`). Its last-caller cells read 5+n, n being the
+  presses from the actions on; `uiFlowTest` checks the five presses ("F last caller's actions"), not each flow end to
+  end.
 
 ## Caller actions (opened by `CONTEXT` on Home)
 
@@ -58,7 +62,7 @@ Shortcut: type the zone name on Home (Find lists zones too). Assignable side-key
 
 | | K | M | V | F | Budget |
 |---|---|---|---|---|---|
-| Zone 2 positions away | 5 (`SELECT`,`4`,`↓`,`↓`,`SELECT`) | 5 | 5 | 5 | 5 |
+| Zone 2 positions away | 5 (`SELECT`,`4`,`↓`,`↓`,`SELECT`) | 5 | 5 | 6+n (n zones away) | 5 |
 
 ## 3. Switch talkgroup: this transmission only, or permanently
 
@@ -93,10 +97,13 @@ After the window:
 
 Older station: `SELECT`, `3` opens the call log, `NAV_DOWN` to the station, `PTT`. (Long `CONTEXT` was Recent until #18 gave it the talk target picker.)
 
+Without `CONTEXT` (class F) the call log's first row is the last call: `SELECT`, `NAV_DOWN` twice to Call log,
+`SELECT`, `PTT`. Long `SELECT` on a row opens that call's actions.
+
 | | K | M | V | F | Budget |
 |---|---|---|---|---|---|
 | Within reply window | 1 | 1 | 1 | 1 | 1 |
-| After window | 2 (`#`,`PTT`) | 2 | 2 | 3 (Menu item 0, `PTT`) | 2 |
+| After window | 2 (`#`,`PTT`) | 2 | 2 | 5 (`SELECT`,`↓`,`↓`,`SELECT`,`PTT`) | 2 |
 | 3rd station in the call log | 5 (`OK`,`3`,`↓`,`↓`,`PTT`) | 5 | 5 | 5 | 5 |
 
 ## 5. Private call a contact by name or ID
@@ -126,7 +133,7 @@ Long `BACK` from the composer keeps the text as a draft (P4).
 
 | | K | M | V | F | Budget |
 |---|---|---|---|---|---|
-| Canned reply to last caller | 4 (`#`,`3`,`↓`,`SELECT`) | 4 | 4 | 5 | 4 |
+| Canned reply to last caller | 4 (`#`,`3`,`↓`,`SELECT`) | 4 | 4 | 5+n | 4 |
 | Canned to contact by name | 6 (3 letters, `#`,`3`,`SELECT`) | 6 | 6 (driving: canned only) | 3+n | 6 |
 | Written, 10 letters | 15 | 15 | locked while driving | n/a | - |
 
@@ -146,7 +153,7 @@ Banner is up (8 s): `CONTEXT` opens it. Banner gone: the status strip shows an e
 
 | | K | M | V | F | Budget |
 |---|---|---|---|---|---|
-| Last caller | 2 | 2 | 2 | 3 | 2 |
+| Last caller | 2 | 2 | 2 | 5+n | 2 |
 | Contact by name | 5 | 5 | 5 | 3+n | 5 |
 
 ## 9. Adjust volume, squelch and power
@@ -172,7 +179,7 @@ Per-contact key: privacy follows the talk target automatically when the contact 
 
 ## 11. Scan
 
-Start: Menu > Scan > Scan (`SELECT`, `5`, `1`), or a side key set to Scan. Quick tile 7 and a long `TALK_TARGET` are dual watch instead ([dual-watch.md](dual-watch.md)); if it is running, the scan stops it, staying on the selected channel. Home shows "Scanning: Zone Local" in the status strip and the channel name updating; when a channel stops the scan, Activity shows it.
+Start: Menu > Scan & Roam > Scan (`SELECT`, `5`, `1`), or a side key set to Scan. Quick tile 7 and a long `TALK_TARGET` are dual watch instead ([dual-watch.md](dual-watch.md)); if it is running, the scan stops it, staying on the selected channel. Home shows "Scanning: Zone Local" in the status strip and the channel name updating; when a channel stops the scan, Activity shows it.
 
 While scanning (Home keys): `PTT` talks on the channel that last stopped (or the start channel if none, setting); `NAV_UP`/`NAV_DOWN` skip ahead; `CONTEXT` on a stopped channel gives "Skip channel for now" (nuisance delete), "Stay here" (stop scan on this channel), "Always skip" (edit scan list, permanent). `BACK` stops scanning and returns to the start channel.
 
@@ -201,7 +208,7 @@ While it runs (Home keys): `PTT` talks on the selected channel and the watch goe
 | Stop | 2 (`BACK`,`BACK`) | 2 | 2 | 2 | 2 |
 | Talk back on (Settings > Receive & VFO) | 6 (`SELECT`,`8`,`5`, `NAV_DOWN` to the row, `SELECT`) | 6 | 6 | 6+n | 6 |
 
-The budgets are the ones `tests/host/uiFlowTest.c` checks ("11 dual watch ..."). Zone scan starts in 3 (Menu > Scan: `SELECT`, `5`, `1`).
+The budgets are the ones `tests/host/uiFlowTest.c` checks ("11 dual watch ..."). Zone scan starts in 3 (Menu > Scan & Roam: `SELECT`, `5`, `1`).
 
 ## 12. Enter a VFO frequency
 
@@ -303,8 +310,9 @@ In the VFO: `QUICK`, `4` ("Mode") switches the VFO FM / DMR on its frequency, ke
 
 ## 21. Edit a channel
 
-1. `SELECT`, `8`, `9`, `SELECT` (Settings > Programming > Channels, its first row): Channels opens on the channel in
-   use. `NAV_UP`/`NAV_DOWN` or typing finds another one.
+1. `SELECT`, `9`, `SELECT` (Menu > Programming > Channels, its first row): Channels opens on the channel in use.
+   `NAV_UP`/`NAV_DOWN` or typing finds another one. Class F has no `9`: `SELECT`, `NAV_UP` (Menu wraps to
+   Programming), `SELECT`, `SELECT`, one press more.
 2. `SELECT`: the channel's settings.
 3. `NAV_DOWN` to the row. Two-value rows (timeslot, mode, bandwidth) flip on `SELECT`; rows with more values (power,
    PL / DCS tone, color code, time-out) open a spinner: turn the knob (or `NAV_UP`/`NAV_DOWN`) to the value, `SELECT`
@@ -314,19 +322,19 @@ In the VFO: `QUICK`, `4` ("Mode") switches the VFO FM / DMR on its frequency, ke
 
 | | K | M | V | F | Budget |
 |---|---|---|---|---|---|
-| Timeslot of the channel in use, saved | 7+n | 7+n | 7+n | 7+n | 8+n |
-| TX contact by name ("WCRA": 9 2 7 2) | 11+n | 11+n | 11+n | 9+n+m | 12+n |
+| Timeslot of the channel in use, saved | 6+n | 6+n | 6+n | 7+n | 7+n |
+| TX contact by name ("WCRA": 9 2 7 2) | 10+n | 10+n | 10+n | 8+n+m | 11+n |
 
 Changing the channel in use for now is shorter from quick settings (flow 20). This flow is for saved changes, other
-channels and rows quick settings don't have. Channels is in Settings > Programming
-([information-architecture.md](information-architecture.md) 6): editing a channel is programming, not operating, so
-it is no longer two presses from Home.
+channels and rows quick settings don't have. Channels is in Menu > Programming
+([information-architecture.md](information-architecture.md) 4): editing a channel is programming, not operating, so
+the Channels list is three presses from Home.
 
 ---
 
 ## 22. New channel from current settings
 
-1. `SELECT`, `8`, `9`, `SELECT`, `NAV_UP` to the first row, "New from current", `SELECT`: an unsaved copy of the channel in
+1. `SELECT`, `9`, `SELECT`, `NAV_UP` to the first row, "New from current", `SELECT`: an unsaved copy of the channel in
    use (with its temporary changes) or of the VFO, at the lowest free number.
 2. Change what differs (flow 21, step 3), for example the name and the TX contact.
 3. Long `SELECT` saves it. It is in no zone yet: add it from a zone's list (flow 25), or make the copy with Copy here
@@ -334,7 +342,7 @@ it is no longer two presses from Home.
 
 | | K | M | V | F | Budget |
 |---|---|---|---|---|---|
-| Copy, saved unchanged | 7+n | 7+n | 7+n | 7+n | 8+n |
+| Copy, saved unchanged | 6+n | 6+n | 6+n | 7+n | 7+n |
 
 ---
 
@@ -408,12 +416,12 @@ on a talkgroup: the name (`SELECT`, text entry, `SELECT`), `NAV_DOWN`, the ID (`
 | | K | M | V | F | Budget |
 |---|---|---|---|---|---|
 | Typed ID, saved as it is | 11 (7 digits, `NAV_DOWN` x2, `SELECT`, long `SELECT`) | 11 | 11 | n/a (no keypad) | 11 |
-| Last caller, saved | 3 (`CONTEXT`, `7`, long `SELECT`) | 3 | 3 | 3+n | 3 |
+| Last caller, saved | 3 (`CONTEXT`, `7`, long `SELECT`) | 3 | 3 | 5+n | 3 |
 | New contact in Contacts | 5+n (n: the name and the ID, each with its two `SELECT`s) | 5+n | 5+n | n/a (no keypad) | 5+n |
 
 ## 28. Change a display setting
 
-`SELECT`, `8`, `1` opens Settings > Display; `NAV_DOWN` to the row, `SELECT` opens it (a toggle changes at once), then
+`SELECT`, `8`, `1` opens Settings > Display; `NAV_DOWN` to the row, `SELECT` opens it (a toggle, or a row with two values, changes at once), then
 `NAV_DOWN` to a value and `SELECT` takes it. The rows' order (information-architecture.md) is chosen so every flow
 through the page meets these budgets in both looks, on every display class, with or without the Theme row and the
 look's appearance rows. `uiFlowTest` checks them in the original look, `uiFlowTestPanels` on every color class in
@@ -502,8 +510,8 @@ A translation, or the status strip during a call, can add a page.
 | Emergency | 1 hold | yes |
 | Copy to VFO / VFO mode | 2 | yes |
 | Monitor / hear all | 1 / 2 | yes |
-| Edit a channel (timeslot, saved) | 7+n | yes |
-| New channel from current | 7+n | yes |
+| Edit a channel (timeslot, saved) | 6+n | yes |
+| New channel from current | 6+n | yes |
 | Move a channel in a zone | 5 | yes |
 | Copy here, saved unchanged | 6 | yes |
 | Add a channel to a zone (typed number) | 8 | yes |

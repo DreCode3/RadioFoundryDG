@@ -17,8 +17,8 @@ Words used below:
 The top 20 tasks (`task-flows.md`) each show their first useful result within two presses from Home, and finish within their budget (most within four, none above six).
 
 - Home has direct keys for: change channel, quick settings, actions on the last caller, find anything (type), monitor.
-- Top-level destinations are few (eight, numbered in the keypad's order) and each is a noun the user already knows: Contacts, Messages, Call log, Zones, Scan, Location, Connections, Settings.
-- No task requires going through Settings. Settings is for preferences, not for operating the radio.
+- Top-level destinations are few (nine, numbered in the keypad's order) and each is a noun the user already knows: Contacts, Messages, Call log, Zones, Scan & Roam, Location, Connections, Settings, Programming.
+- No task requires going through Settings. Settings is for preferences, not for operating the radio; Programming (channels, zones, the radio itself) has its own Menu entry.
 
 **Test:** scripted flows in the simulator count presses per task and fail the build if a flow exceeds its budget.
 
@@ -57,8 +57,8 @@ The top 20 tasks (`task-flows.md`) each show their first useful result within tw
 ## 5. Glanceable: one look, under two seconds
 
 - Home is readable at arm's length in one glance: the channel name and talk target are the two largest text items. Secondary items are smaller and in fixed places.
-- Each screen region has one job and always the same position (status strip at top, hint row at bottom, content in between).
-- Easy to read beats one more item: fonts are never made smaller and line spacing never squeezed to fit more; a fit problem is fixed with shorter text first (an alternate, a dropped name, an abbreviation). `uiSim --layout` fails a display class whose list or strip spacing drops below its normal pitch.
+- Each screen region has one job and always the same position (status strip at top, hint row or soft key bar at bottom, content in between).
+- Easy to read beats one more item: fonts are never made smaller than the original look's font for the same element on that display, and line spacing is never squeezed to fit more; a fit problem is fixed with shorter text first (an alternate, a dropped name, an abbreviation). The panels look's full layout draws larger than that where it fits and goes back to the original look's size for a whole screen at once, never for one row. `uiSim --layout` fails a display class whose list or strip spacing drops below its normal pitch.
 - No scrolling text on Home. Long names are shortened from the middle with an ellipsis, not marquee-scrolled.
 - Color carries meaning only (TX red, RX green, warning amber, privacy blue); every color cue also has a word or icon, so monochrome and color-blind users get the same information.
 - Glance budget follows vehicle HMI guidance: no screen requires a look longer than 2 s to understand, and no common task requires more than 12 s of eyes-on-screen.
@@ -69,7 +69,7 @@ The top 20 tasks (`task-flows.md`) each show their first useful result within tw
 
 - On Home, digits start **Find**: one list that matches channels (by number and name), contacts and talkgroups (by ID and name via T9), recent callers, and settings. Typing `3100` offers TG 3100, contact 3100xxx and channel 31; typing `7476` offers "PIRATE" style T9 name matches.
 - A number that isn't in the codeplug is still usable: typing a TG or ID and pressing PTT (or `SELECT`) talks to it temporarily.
-- Settings are grouped by what the user wants (Display, Tones & alerts, Audio, Call settings, Receive & VFO, Privacy, Security & keypad lock, Buttons, Programming, Radio info), never by chip or protocol layer. Settings are also searchable from Find (`0` in Settings).
+- Settings are grouped by what the user wants (Display, Tones & alerts, Audio, Call settings, Receive & VFO, Privacy, Security & keypad lock, Buttons, Power, Radio info), never by chip or protocol layer. Settings are also searchable from Find (`0` in Settings, or its last row).
 - Quick settings hold the handful of settings people change in the field, in fixed positions that map to the keypad (1-9 as a 3x3 grid).
 
 **Test:** for each of 30 named settings, a participant finds it in under 15 s without help; Find returns the intended item in the top 3 for 95% of a test corpus of queries.
