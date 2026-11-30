@@ -2246,8 +2246,8 @@ msgstr "⤒ 共享区域至……"
 
 #: core/ui/ui_menus.c
 msgctxt "SHARE_ROW_CHANNEL_TO"
-msgid "⤒ Share channel to..."
-msgstr "⤒ 共享信道至……"
+msgid "⤒ Share channel{ to...|}"
+msgstr "⤒ 共享信道{至……|}"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_ZONE_SHARING_NOT_IN_BUILD"
@@ -4106,8 +4106,8 @@ msgstr "信道"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
-msgid "Automatic"
-msgstr "自动"
+msgid "{Automatic|Auto}"
+msgstr "{自动|自动}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_ETSI_SHORT"

@@ -1733,7 +1733,7 @@ static char toast_msg[84];
 // in Messages while it lasts: Import, Preview, Reject
 // The rows that share, with the share icon in front
 #define SHARE_ZONE	TR(SHARE_ROW_ZONE_TO, GLYPH_SHARE " Share zone to...")
-#define SHARE_CHANNEL	TR(SHARE_ROW_CHANNEL_TO, GLYPH_SHARE " Share channel to...")
+#define SHARE_CHANNEL	TR(SHARE_ROW_CHANNEL_TO, GLYPH_SHARE " Share channel" TEXT_ALT_OPEN " to..." TEXT_ALT_NEXT TEXT_ALT_CLOSE)
 
 static uint16_t share_zone, share_pos;	// the zone and the channel position CONTEXT was pressed on
 static bool share_one;			// send only that channel
@@ -3264,7 +3264,8 @@ static void chinfo_item(uint16_t i, ui_item_t *it)
 		TRN(CHAN_LABEL_TALKER_ALIAS_TS1, "Talker alias TS1"),
 		TRN(CHAN_LABEL_TALKER_ALIAS_TS2, "Talker alias TS2"), TRN(CHAN_LABEL_TX_TIMEOUT, "TX time-out"),
 		TRN(WORD_SCAN, "Scan"), TRN(LABEL_BATTERY_SAVER, "Battery saver"), TRN(TITLE_ZONES, "Zones"),
-		TRN(CHAN_ROW_TUNE_TO, "Tune to this ch"), TRN(SHARE_ROW_CHANNEL_TO, GLYPH_SHARE " Share channel to..."),
+		TRN(CHAN_ROW_TUNE_TO, "Tune to this ch"),
+		TRN(SHARE_ROW_CHANNEL_TO, GLYPH_SHARE " Share channel" TEXT_ALT_OPEN " to..." TEXT_ALT_NEXT TEXT_ALT_CLOSE),
 		TRN(ROW_SAVE, "Save"), TRN(CHAN_ROW_SAVE_AS_NEW, "Save as new channel") };
 	const channel_t *ch = &ced_ch;
 	if (i >= ced_n)
@@ -4322,7 +4323,8 @@ static void zchan_item(uint16_t i, ui_item_t *it)
 		[ZC_COPY] = TRN(ZONE_ROW_COPY_HERE, "Copy here"),
 		[ZC_EDIT] = TRN(ZONE_ROW_EDIT_CHANNEL, "Edit channel"),
 #if CONFIG_ZONE_SHARE
-		[ZC_SEND] = TRN(SHARE_ROW_CHANNEL_TO, GLYPH_SHARE " Share channel to..."),
+		[ZC_SEND] = TRN(SHARE_ROW_CHANNEL_TO,
+			GLYPH_SHARE " Share channel" TEXT_ALT_OPEN " to..." TEXT_ALT_NEXT TEXT_ALT_CLOSE),
 #endif
 		[ZC_REMOVE] = TRN(ZONE_ROW_REMOVE_CHANNEL, "Remove from zone") };
 	str_copy(it->label, sizeof it->label, tr(names[i]));
@@ -7164,7 +7166,8 @@ static const int16_t v_msgfmt[] = {
 #endif
 };
 static const tr_id_t n_msgfmt[] = {
-	TRN(SET_VALUE_MSGFMT_AUTOMATIC, "Automatic"), TRX(SET_VALUE_MSGFMT_ETSI, "ETSI"),
+	TRN(SET_VALUE_MSGFMT_AUTOMATIC, TEXT_ALT_OPEN "Automatic" TEXT_ALT_NEXT "Auto" TEXT_ALT_CLOSE),
+	TRX(SET_VALUE_MSGFMT_ETSI, "ETSI"),
 	TRN(SET_VALUE_MSGFMT_ETSI_SHORT, "ETSI short"),
 #if CONFIG_DMR_TMS
 	TRX(SET_VALUE_MSGFMT_TMS, "TMS"),

@@ -2244,8 +2244,8 @@ msgstr "⤒ Condividi zona a..."
 
 #: core/ui/ui_menus.c
 msgctxt "SHARE_ROW_CHANNEL_TO"
-msgid "⤒ Share channel to..."
-msgstr "⤒ Condividi canale a..."
+msgid "⤒ Share channel{ to...|}"
+msgstr "⤒ Condividi canale{ a...|}"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_ZONE_SHARING_NOT_IN_BUILD"
@@ -4104,8 +4104,8 @@ msgstr "Canale"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
-msgid "Automatic"
-msgstr "Automatico"
+msgid "{Automatic|Auto}"
+msgstr "{Automatico|Auto}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_ETSI_SHORT"
