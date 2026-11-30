@@ -10,7 +10,7 @@ as each piece is built; this file is the working record until then.
 
 A shared theme framework: one stack for behavior, themes for presentation, so a developer can add a new look
 without touching menus or behavior. The maintainer has wanted this; the proposal goes to the upstream Discussions
-board first ([draft](discussion-ui-themes.md)).
+board first (posted Nov 30, 2026; the forum thread is the only copy).
 
 | Shared by every theme | A theme provides (presentation only) |
 |---|---|

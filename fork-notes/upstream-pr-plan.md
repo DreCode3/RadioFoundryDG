@@ -4,7 +4,7 @@
 # Upstream pull request plan for the GUI work (fork-only)
 
 How `feat/gd88-gui` splits into reviewable pull requests for `radiofoundry/radiofoundry`, after the Discussion post
-([discussion-ui-themes.md](discussion-ui-themes.md)) has the maintainers' answers. Facts as of Nov 29, 2026 (branch
+(posted Nov 30, 2026) has the maintainers' answers. Facts as of Nov 29, 2026 (branch
 at `88506560`; the review fixes placed through Codex's eighth round; figures from the full CI at `88506560` unless a
 row names another commit). Step 10, the owner's GD-88 device feedback (`9097cd7d`..`4923449d`), is placed in [Where
 step 10's commits go](#where-step-10s-commits-go-9097cd7d4923449d); its sizes are from the commits' own builds until

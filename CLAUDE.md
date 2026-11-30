@@ -39,9 +39,9 @@ can go upstream as pull requests, so write every change as if it were one.
    on small panels, the flash cost with `CONFIG_UI_THEME_PANELS` off, the gallery, the settings offset test).
 4. **Review**: done Nov 29, 2026. Eight read-only Codex rounds with adversarial Fable checks between them, then a final
    documentation QA; every finding is fixed, documented or decided in gui-plan.md step 9.
-5. **Submit** (current): the full CI on the final tree, then the Discussion post
-   ([fork-notes/discussion-ui-themes.md](fork-notes/discussion-ui-themes.md)) and the pull request series
-   ([fork-notes/upstream-pr-plan.md](fork-notes/upstream-pr-plan.md)).
+5. **Submit** (current): the Discussion post is up (Nov 30, 2026; the forum thread is the only copy, since it will
+   change there). Next, the pull request series ([fork-notes/upstream-pr-plan.md](fork-notes/upstream-pr-plan.md))
+   once the maintainers answer.
 
 The pixel baseline is `../rf-base-step11` (`fork-notes/tools/cc.sh`), rendered at `a319eb6a` (Nov 30, 2026: steps 8 to
 11, every decided change included): 2,969 frames, none expected to differ. Any difference is a regression or a new
@@ -50,7 +50,7 @@ steps 8 and 10).
 
 The approved design (theme framework boundary, menu tree, settings groups, naming, layout, Home, order of work) is in
 [fork-notes/gui-plan.md](fork-notes/gui-plan.md). Read it before any GUI work and keep it current when the user
-decides something. The upstream Discussions draft is [fork-notes/discussion-ui-themes.md](fork-notes/discussion-ui-themes.md).
+decides something.
 
 ## Upstream pull request requirements
 
