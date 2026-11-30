@@ -940,6 +940,16 @@ resources spent on diminishing returns):
      bright red. A list whose rows must drop a trailing mode word (FM, DMR) to keep their numbers whole drops it on
      every visible row.
    - Process: hold the Discussion post and the PR plan until this lands, then refresh them from one more full CI.
+   - Done in `d211d33a`..`4923449d` (merged on `feat/gd88-gui`): the red and green rows (`d211d33a`, `a00856d8`); the
+     menu tree, Power, Find and the two-value switch (`f6d52299`, `5e2492b4`); the fonts' shared rows (`3a21428f`,
+     `53b28fbd`); the hint groups check (`3eb06b3d`); the keys as ids and Home's key (`70f5764d`, `fc495a73`,
+     `9b2a7c3e`); the full layout's bar, lists and grids (`fae3c68f`); one font a screen (`435b5fef`); the short forms
+     (`0dca74a3`, `9e9d61ad`); whole numbers, the 9x18 gap and shared trailing-word drops (`1aa3dee2`, `efc3676b`,
+     `6b7e8af5`, `91eeb2d6`); the row scan off the list's frame (`4923449d`); the gallery with each. Docs on
+     `docs/step10` (`46a4e759` onward: the profile samples, spec, dev, UX, manual, Chinese manual, site text, the PR
+     plan and the post). Latest checks: host suite exit 0, `uiSim --layout` 0 problems, GD-88 UI stack 204 B free,
+     GD-88 maximal 9,908 B free, DM-32 maximal 9,204 B free. The post's and the PR plan's sizes wait for the next full
+     CI.
 
 ## Planned, not now
 
