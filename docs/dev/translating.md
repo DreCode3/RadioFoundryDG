@@ -312,7 +312,7 @@ What the site leaves in English (radio data, error details, logs) is listed in
 
 | Check | Runs |
 |---|---|
-| `python3 tools/i18n.py --check` | Every mark has a key, one English per key; catalogs in step with the source, none untranslated or fuzzy, drawable characters, text alternates, spaces, the switch in every file |
+| `python3 tools/i18n.py --check` | Every mark has a key, one English per key; catalogs in step with the source, none untranslated or fuzzy, drawable characters, text alternates, spaces, a hint's OK and Back groups, the switch in every file |
 | `python3 tools/i18n_test.py` | The tool: keys, tables, sync, migration, rewrite, rename |
 | `make -C tests/host` | `i18nTest`: a key to its translation or its English, `tr_en`, switching, a language not built; `uiFlowTest`: the Language screen |
 | `python3 site/build.py --strict` | The site catalogs: keys, placeholders, tags, `languages.json` |
