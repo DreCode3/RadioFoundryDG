@@ -165,7 +165,7 @@ CONFIG_CPS_OPENFW ?= $(CONFIG_HOSTLINK)
 CONFIG_CPS_FAST ?= $(if $(filter y,$(CONFIG_CPS_OPENFW)),$(if $(filter y,$(CONFIG_DEBUGLINK) $(CONFIG_STUB_ENTRY)),y,n),n)
 # the diagnostics page
 CONFIG_DIAG ?= y
-# Settings > Programming > Backlight tests: a bench tool that sets the backlight's PWM compare value, brightness and
+# Menu > Programming > Backlight tests: a bench tool that sets the backlight's PWM compare value, brightness and
 # rate by hand, to measure a radio's backlight drive (docs/testing/backlight-curve.md). Untranslated; off in every
 # release
 CONFIG_BACKLIGHT_TEST ?= n
@@ -246,7 +246,7 @@ CONFIG_FM_TX_TONES ?= $(CONFIG_FM)
 CONFIG_DTMF ?= $(CONFIG_FM)
 # FM VOX: voice-operated transmit from the microphone level (needs FM; unverified on the bench)
 CONFIG_VOX ?= $(CONFIG_FM)
-# reference oscillator trim: Settings > Programming > Frequency trim moves receive and transmit together (needs the
+# reference oscillator trim: Menu > Programming > Frequency trim moves receive and transmit together (needs the
 # board's hal_radio_t.ref_trim; docs/spec/radio-features.md 6.1)
 CONFIG_REF_TRIM ?= y
 # receiver battery saving: FM receiver duty cycling while idle (needs FM)
@@ -265,7 +265,7 @@ CONFIG_AM_RX ?= $(CONFIG_FM)
 # broadcast FM receive: FM channels and the VFO in the broadcast receiver's range play on that second receiver
 # chip, receive only (board.bcast, CAP_BCAST_FM; docs/spec/airband-and-broadcast.md). Off where there is none
 CONFIG_BCAST_FM ?= y
-# receive past the band table: a range in board.bands (rx_ext_count) that receives only while Settings > Programming >
+# receive past the band table: a range in board.bands (rx_ext_count) that receives only while Menu > Programming >
 # RX past bands says so, off by default, never transmit (docs/spec/radio-features.md). Off where the chip documents give
 # no range
 CONFIG_RX_EXT ?= y
@@ -284,7 +284,7 @@ CONFIG_STUB_ENTRY ?= $(CONFIG_HOSTLINK)
 # fault status, task, stack words) where a reset doesn't clear it and restarts the radio; the next start shows it
 # (core/crash, docs/spec/crash-log.md). Off: a crash stops the radio until a power cycle, as before. Needs nothing else
 CONFIG_CRASH_LOG ?= y
-# the crash log's screen: Settings > Programming > Crash log, the record's summary and Clear (needs CRASH_LOG). Off, the
+# the crash log's screen: Menu > Programming > Crash log, the record's summary and Clear (needs CRASH_LOG). Off, the
 # debug link still shows the record
 CONFIG_CRASH_SCREEN ?= $(CONFIG_CRASH_LOG)
 # the crash report: the crash log's record, packed (76-124 bytes), as one UDP datagram over DMR packet data to a
