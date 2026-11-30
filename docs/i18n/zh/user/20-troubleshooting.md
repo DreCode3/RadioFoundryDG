@@ -66,7 +66,7 @@ tools/rfoundry_debug.py storage claim --out ~/rfoundry-backup    # 保存该区�
 
 ## 诊断
 
-**设置 > 写频 > 诊断**（**OK**、**8**、**9**，然后选诊断行）显示用于台架检查的原始读数：按键、接收机电平、DMR 调制解调器的状态和计数器、电池、板子自身的线路。**\*** 翻页。**返回** 离开。
+**菜单 > 写频 > 诊断**（**OK**、**9**，然后选诊断行）显示用于台架检查的原始读数：按键、接收机电平、DMR 调制解调器的状态和计数器、电池、板子自身的线路。**\*** 翻页。**返回** 离开。
 
 <img src="../ux/screens/160x120i5/diagnostics.png" width="200" alt="诊断页面">
 
@@ -80,4 +80,4 @@ tools/rfoundry_debug.py storage claim --out ~/rfoundry-backup    # 保存该区�
 
 请在[项目仓库](https://github.com/radiofoundry/radiofoundry/issues/new/choose)中提交 issue。请附上固件版本（**设置 > 电台信息 > 关于**）、电台型号、你做了什么、期望什么以及发生了什么。截图会有帮助：`tools/rfoundry_debug.py screenshot -o screen.png` 可通过 USB 保存一张。
 
-如果电台自行重启，请查看**设置 > 写频 > 崩溃日志**（[设置](17-settings.md#crash-log)）并把其内容复制到 issue 中。开发者可用 `tools/rfoundry_debug.py crash` 获取完整记录。
+如果电台自行重启，请查看**菜单 > 写频 > 崩溃日志**（[设置](17-settings.md#crash-log)）并把其内容复制到 issue 中。开发者可用 `tools/rfoundry_debug.py crash` 获取完整记录。
