@@ -2941,6 +2941,22 @@ static int panels_value_need(const font_t *lf, const font_t *vf, const ui_item_t
 // panels_tail_forms). Their entries from top as ui_draw_list will draw them, rows of them, in cells w
 // wide. noinline: its entry stays off the list's frame
 static uint8_t panels_page_value;	// the value form of the full layout's rows being drawn (from panels_rows_font)
+static uint8_t panels_page_need[2];	// the value form the rows scanned so far need in 12x24, in the small font
+
+// A row's part of panels_page_need. noinline: its locals stay off panels_rows_font's frame, under whose item
+// callbacks the UI task's deepest path runs (make stack-check)
+static void __attribute__((noinline)) panels_rows_need(const ui_item_t *it, int w)
+{
+	int room = w - panels_m()->text_x - 5;
+	for (int k = 0; k < 2; k++) {
+		const font_t *vf = k ? ui_layout.small : &font_aa_12x24;
+		int n = panels_value_need(vf, vf, it, room - (it->num ? 2 * vf->w : 0), panels_row_gap(vf));
+		n = n ? panels_tail_forms(it->value, n) : 0;
+		if (n > panels_page_need[k])
+			panels_page_need[k] = (uint8_t)n;
+	}
+}
+
 static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t *l, int rows, int w)
 {
 	uint16_t top = l->top != NULL ? *l->top : 0;
@@ -2950,8 +2966,8 @@ static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t 
 		top = (uint16_t)(l->focus - rows + 1);
 	if (top + rows > l->count)
 		top = (uint16_t)(l->count > rows ? l->count - rows : 0);
-	const font_t *f = panels_large ? FONT_AA_LARGEST : &font_aa_12x24, *sf = ui_layout.small;
-	int need[2] = { 0, 0 };	// the value form the rows need in 12x24, in the small font
+	const font_t *f = panels_large ? FONT_AA_LARGEST : &font_aa_12x24;
+	panels_page_need[0] = panels_page_need[1] = 0;
 	ui_item_t it;
 	for (uint16_t i = top; i < l->count && i < top + rows; i++) {
 		memset(&it, 0, sizeof it);
@@ -2960,17 +2976,11 @@ static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t 
 		const font_t *rf = panels_row_font(&it, focus, w);
 		if (rf->h < f->h)
 			f = rf;
-		if ((focus && (it.flags & UI_ITEM_EDIT)) || (it.flags & UI_ITEM_PREVIEW))
-			continue;	// an open editor's value is whole between its markers; a preview's label is cut
-		int room = w - panels_m()->text_x - 5;
-		for (int k = 0; k < 2; k++) {
-			const font_t *vf = k ? sf : &font_aa_12x24;
-			int n = panels_value_need(vf, vf, &it, room - (it.num ? 2 * vf->w : 0), panels_row_gap(vf));
-			n = n ? panels_tail_forms(it.value, n) : 0;
-			need[k] = n > need[k] ? n : need[k];
-		}
+		// An open editor's value is whole between its markers; a preview's label is cut
+		if (!(focus && (it.flags & UI_ITEM_EDIT)) && !(it.flags & UI_ITEM_PREVIEW))
+			panels_rows_need(&it, w);
 	}
-	panels_page_value = (uint8_t)need[f == sf];
+	panels_page_value = panels_page_need[f == ui_layout.small];
 	return f;
 }
 
