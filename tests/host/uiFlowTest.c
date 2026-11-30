@@ -3062,7 +3062,8 @@ static int check_bar_flows(void)
 #endif
 
 #if CONFIG_UI_THEME_PANELS
-// The full layout's rows reach the bar, so a toast on two lines lies over the last row: it hides it whole (its text gone,
+// A value that is a number stays whole on a row too narrow for it and its label (the label gives way). The full
+// layout's rows reach the bar, so a toast on two lines lies over the last row: it hides it whole (its text gone,
 // not half a line under it) and is a cover, under which a key on a screen that decides picks nothing, then the same key
 // picks once the toast has gone and the rows were drawn uncovered (the zone offer's 1 on 220 x 310, where "No item with
 // that number" takes two lines)
@@ -3076,6 +3077,14 @@ static int check_toast_cover(void)
 		printf("FAIL a two-line toast over the last row: %s\n", err);
 		failed++;
 	}
+#if CONFIG_DUAL_WATCH
+	// A number stays whole, its label giving way: the dual watch channel list's frequency on the 220 x 310 display
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	if (!sim_run("quick 7 ctx 3 expect:shows=Watch_on expect:shows=146.940 expect:layout=0", err, sizeof err)) {
+		printf("FAIL a frequency value cut: %s\n", err);
+		failed++;
+	}
+#endif
 #if CONFIG_ZONE_SHARE
 	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
 	if (!sim_run("zoneoffer:9991234 ctx rows 9 expect:toast=No_item 1 expect:zs_imports=0 wait:3000 1 "

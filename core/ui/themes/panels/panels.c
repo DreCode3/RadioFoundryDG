@@ -2758,6 +2758,13 @@ static void panels_tile_full(const ui_list_t *l, const ui_cell_t *c, const ui_it
 
 // A label and value pair fits room in font f: one of the label's forms and one of the value's (the longest first) side by
 // side, a half character apart as ui_row_text draws them. With an empty value the label alone
+// The gap between a full layout row's label and its value: 3 px in the small font (9x18 where the build has it), so
+// a 220 px row holds one character more; half a character and a pixel in 12x24 and larger, as ui_row_text has it
+static int panels_row_gap(const font_t *f)
+{
+	return f == ui_layout.small && f != &font_aa_12x24 ? 3 : f->w / 2 + 1;
+}
+
 static bool panels_row_fits(const font_t *f, const char *label, const char *value, int room)
 {
 	char lab[sizeof ((ui_item_t *)0)->label], val[sizeof ((ui_item_t *)0)->value];
@@ -2770,17 +2777,34 @@ static bool panels_row_fits(const font_t *f, const char *label, const char *valu
 		bool vmore = value[0] != 0;
 		for (int vl = 0; vmore; vl++) {
 			gfx_text_alt(value, vl, val, sizeof val, &vmore);
-			if (val[0] && lw + f->w / 2 + 1 + gfx_text_width(f, val) <= room)
+			if (val[0] && lw + panels_row_gap(f) + gfx_text_width(f, val) <= room)
 				return true;
 		}
 	}
 	return false;
 }
 
-// A full layout row whose label and value don't fit even the small font: a value of up to four characters (On, 30 s)
-// whole and the label shortened; a longer one (a codeplug name) shortened at its end, keeping four characters, after the
-// label whole in the longest of its forms that leaves it that: the name keeps its start, and the row says what it is.
-// The label in f, the value in vf (Large text)
+// A value that is a number, whatever its unit (146.940, TG 3100, ID 9991234, 60 s, 30s/2m, 16 ch): a digit in it and
+// no run of more than three letters
+static bool panels_numeric(const char *v)
+{
+	bool digit = false;
+	int run = 0;
+	for (; *v; v++) {
+		uint8_t c = (uint8_t)*v;
+		bool letter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c >= 0xC0u;
+		digit = digit || (c >= '0' && c <= '9');
+		run = letter ? run + 1 : 0;
+		if (run > 3)
+			return false;
+	}
+	return digit;
+}
+
+// A full layout row whose label and value don't fit side by side: a number (panels_numeric) or a value of up to four
+// characters (On, Auto) whole and the label shortened at its end; a longer one (a codeplug name) shortened at its end,
+// keeping four characters, after the label whole in the longest of its forms that leaves it that: the name keeps its
+// start, and the row says what it is. The label in f, the value in vf (Large text)
 static void __attribute__((noinline)) panels_row_cut(const font_t *f, const font_t *vf, int x, int ty, int vy, int right,
 	const char *label, const char *value, color_t fg, color_t vfg)
 {
@@ -2789,8 +2813,9 @@ static void __attribute__((noinline)) panels_row_cut(const font_t *f, const font
 	val[0] = 0;
 	for (int level = 0; value[0] && more; level++)
 		gfx_text_alt(value, level, val, sizeof val, &more);
-	int gap = f->w / 2 + 1, vw = gfx_text_width(vf, val), lw = 0;
-	int keep = val[0] ? gap + (vw <= 4 * vf->w ? vw : 4 * vf->w + vf->w) : 0;	// four characters and the ellipsis
+	int gap = panels_row_gap(f), vw = gfx_text_width(vf, val), lw = 0;
+	bool whole = vw <= 4 * vf->w || panels_numeric(val);
+	int keep = val[0] ? gap + (whole ? vw : 4 * vf->w + vf->w) : 0;	// four characters and the ellipsis
 	more = true;
 	for (int level = 0; more; level++) {
 		gfx_text_alt(label, level, lab, sizeof lab, &more);
@@ -2808,6 +2833,37 @@ static void __attribute__((noinline)) panels_row_cut(const font_t *f, const font
 		ui_fit_end(vf, val, right - x - lw - gap, fit, sizeof fit);
 		gfx_text(vf, right - gfx_text_width(vf, fit), vy, fit, vfg);
 	}
+}
+
+// A small-font row whose label and value fit side by side with its narrow gap (panels_row_gap): the longest label form
+// with the longest value form beside it that fits, the value right-aligned. Returns whether it drew it (false: nothing
+// fits, panels_row_cut's)
+static bool __attribute__((noinline)) panels_row_pair(const font_t *f, int x, int ty, int right, const char *label,
+	const char *value, color_t fg, color_t vfg)
+{
+	char lab[sizeof ((ui_item_t *)0)->label], val[sizeof ((ui_item_t *)0)->value];
+	bool lmore = true;
+	for (int ll = 0; lmore; ll++) {
+		gfx_text_alt(label, ll, lab, sizeof lab, &lmore);
+		int lw = gfx_text_width(f, lab);
+		bool vmore = value[0] != 0;
+		val[0] = 0;
+		for (int vl = 0; vmore || vl == 0; vl++) {
+			if (vmore)
+				gfx_text_alt(value, vl, val, sizeof val, &vmore);
+			int vw = gfx_text_width(f, val);
+			int end = x + lw + (vw ? panels_row_gap(f) + vw : 0);
+			if (end <= right && (val[0] || !value[0])) {
+				gfx_text(f, x, ty, lab, fg);
+				if (vw)	// a pixel of margin at the right where it is free, as ui_row_text
+					gfx_text(f, right - vw - (end < right ? 1 : 0), ty, val, vfg);
+				return true;
+			}
+			if (!vmore)
+				break;
+		}
+	}
+	return false;
 }
 
 // The font a full layout row of width w takes on its own: 12x24 where its digit, label and value fit it (each in the
@@ -2852,7 +2908,7 @@ static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t 
 }
 
 // A full layout row in its page's font (panels_rows_font): its digit, label and value, each in the longest of its
-// forms that fits, else the label whole and the value shortened (panels_row_cut). Large text: the labels in 16x32
+// forms that fits (the small font's with its narrow gap, panels_row_pair), else as panels_row_cut has it. Large text: the labels in 16x32
 // where every row's fits, else 12x24, the values in 12x24 on the labels' baseline. A message's preview
 // (UI_ITEM_PREVIEW) is shortened at its end; an open value editor takes the row's font
 static void panels_row_full(const ui_cell_t *c, const ui_item_t *it, color_t fg, color_t vfg)
@@ -2872,10 +2928,13 @@ static void panels_row_full(const ui_cell_t *c, const ui_item_t *it, color_t fg,
 		ui_row_edit(vf, x, vy, right, it->label, it->value, fg, panels_accent, false);
 		return;
 	}
-	if (f == vf && (panels_row_fits(f, it->label, value, right - x) || (it->flags & UI_ITEM_PREVIEW))) {
+	bool narrow_gap = panels_row_gap(f) != f->w / 2 + 1;	// the small font's rows (panels_row_pair)
+	if (f == vf && ((it->flags & UI_ITEM_PREVIEW) || (!narrow_gap && panels_row_fits(f, it->label, value, right - x)))) {
 		ui_row_text(f, x, ty, right, it->label, value, fg, vfg, (it->flags & UI_ITEM_PREVIEW) != 0);
 		return;
 	}
+	if (f == vf && narrow_gap && panels_row_pair(f, x, ty, right, it->label, value, fg, vfg))
+		return;
 	panels_row_cut(f, vf, x, ty, vy, right, it->label, value, fg, vfg);
 }
 
