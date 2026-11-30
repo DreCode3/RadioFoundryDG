@@ -933,6 +933,9 @@ resources spent on diminishing returns):
      Settings title without its page count; cut translations on tiles go to native review; the flash cost (GD-88
      default +5.3 KB) accepted. Short forms where the long label doesn't fit (`{long|short}`): Timeout warning, Monitor
      at start, Answer checks, TG name first, Dual watch reply, Answer GPS, Network at start, Roam in zone, Lock to site.
+   - Decided Nov 29 (user), the last value cuts: the full layout's 9x18 rows keep 3 px between label and value (5
+     before); Message format's value takes "{Automatic|Auto}"; numbers (frequencies, IDs) stay whole and the label gives
+     way, typed names are cut at their end; "⤒ Share channel to..." takes "⤒ Share channel" where it doesn't fit.
    - Process: hold the Discussion post and the PR plan until this lands, then refresh them from one more full CI.
 
 ## Planned, not now
