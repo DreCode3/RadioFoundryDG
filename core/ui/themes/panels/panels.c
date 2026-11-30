@@ -2758,8 +2758,9 @@ static void panels_tile_full(const ui_list_t *l, const ui_cell_t *c, const ui_it
 
 // A label and value pair fits room in font f: one of the label's forms and one of the value's (the longest first) side by
 // side, a half character apart as ui_row_text draws them. With an empty value the label alone
-// The gap between a full layout row's label and its value: 3 px in the small font (9x18 where the build has it), so
-// a 220 px row holds one character more; half a character and a pixel in 12x24 and larger, as ui_row_text has it
+// The least gap between a full layout row's label and its value: 3 px in the small font (9x18 where the build has it),
+// where the usual one doesn't fit, so a 220 px row holds one character more (panels_row_pair); half a character and a
+// pixel in 12x24 and larger, as ui_row_text has it
 static int panels_row_gap(const font_t *f)
 {
 	return f == ui_layout.small && f != &font_aa_12x24 ? 3 : f->w / 2 + 1;
@@ -2835,32 +2836,36 @@ static void __attribute__((noinline)) panels_row_cut(const font_t *f, const font
 	}
 }
 
-// A small-font row whose label and value fit side by side with its narrow gap (panels_row_gap): the longest label form
-// with the longest value form beside it that fits, the value right-aligned. Returns whether it drew it (false: nothing
-// fits, panels_row_cut's)
+// A small-font row whose label and value fit side by side: the longest label form with the longest value form beside
+// it that fits with the usual gap (half a character and a pixel), shorter forms taken for that ("Timeout warning  On"),
+// else with the narrow gap (panels_row_gap: "Position format Degrees"), the value right-aligned. Returns whether it
+// drew it (false: nothing fits, panels_row_cut's)
 static bool __attribute__((noinline)) panels_row_pair(const font_t *f, int x, int ty, int right, const char *label,
 	const char *value, color_t fg, color_t vfg)
 {
 	char lab[sizeof ((ui_item_t *)0)->label], val[sizeof ((ui_item_t *)0)->value];
-	bool lmore = true;
-	for (int ll = 0; lmore; ll++) {
-		gfx_text_alt(label, ll, lab, sizeof lab, &lmore);
-		int lw = gfx_text_width(f, lab);
-		bool vmore = value[0] != 0;
-		val[0] = 0;
-		for (int vl = 0; vmore || vl == 0; vl++) {
-			if (vmore)
-				gfx_text_alt(value, vl, val, sizeof val, &vmore);
-			int vw = gfx_text_width(f, val);
-			int end = x + lw + (vw ? panels_row_gap(f) + vw : 0);
-			if (end <= right && (val[0] || !value[0])) {
-				gfx_text(f, x, ty, lab, fg);
-				if (vw)	// a pixel of margin at the right where it is free, as ui_row_text
-					gfx_text(f, right - vw - (end < right ? 1 : 0), ty, val, vfg);
-				return true;
+	for (int pass = 0; pass < 2; pass++) {
+		int gap = pass ? panels_row_gap(f) : f->w / 2 + 1;
+		bool lmore = true;
+		for (int ll = 0; lmore; ll++) {
+			gfx_text_alt(label, ll, lab, sizeof lab, &lmore);
+			int lw = gfx_text_width(f, lab);
+			bool vmore = value[0] != 0;
+			val[0] = 0;
+			for (int vl = 0; vmore || vl == 0; vl++) {
+				if (vmore)
+					gfx_text_alt(value, vl, val, sizeof val, &vmore);
+				int vw = gfx_text_width(f, val);
+				int end = x + lw + (vw ? gap + vw : 0);
+				if (end <= right && (val[0] || !value[0])) {
+					gfx_text(f, x, ty, lab, fg);
+					if (vw)	// a pixel of margin at the right where it is free, as ui_row_text
+						gfx_text(f, right - vw - (end < right ? 1 : 0), ty, val, vfg);
+					return true;
+				}
+				if (!vmore)
+					break;
 			}
-			if (!vmore)
-				break;
 		}
 	}
 	return false;
