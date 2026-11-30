@@ -43,10 +43,10 @@ can go upstream as pull requests, so write every change as if it were one.
    ([fork-notes/discussion-ui-themes.md](fork-notes/discussion-ui-themes.md)) and the pull request series
    ([fork-notes/upstream-pr-plan.md](fork-notes/upstream-pr-plan.md)).
 
-The pixel baseline is `../rf-base-step8` (`fork-notes/tools/cc.sh`): 1,200 of its 2,939 frames are expected to differ
-from it (Nov 30, 2026, at `a319eb6a`), the decided ones: step 8's 162 and step 10's device feedback (the menu tree, the
-soft key bar, fonts, red and green). Step 11 changed none. Any other difference is a regression. The GD-88's own
-frames, frozen at `226ad2d4`, changed since only in step 10, from the owner's testing on the radio.
+The pixel baseline is `../rf-base-step11` (`fork-notes/tools/cc.sh`), rendered at `a319eb6a` (Nov 30, 2026: steps 8 to
+11, every decided change included): 2,969 frames, none expected to differ. Any difference is a regression or a new
+decision; re-baseline after a decided change. `../rf-base-step8` stays for history (1,200 of its frames differ, from
+steps 8 and 10).
 
 The approved design (theme framework boundary, menu tree, settings groups, naming, layout, Home, order of work) is in
 [fork-notes/gui-plan.md](fork-notes/gui-plan.md). Read it before any GUI work and keep it current when the user
