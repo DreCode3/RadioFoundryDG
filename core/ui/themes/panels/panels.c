@@ -2888,9 +2888,32 @@ static const font_t *panels_row_font(const ui_item_t *it, bool focus, int w)
 	return panels_row_fits(vf, it->label, value, room) ? vf : ui_layout.small;
 }
 
+// The first of a row's value forms ({146.940 FM|146.940}) that fits room beside one of its label's forms, a gap apart:
+// the label in lf, the value in vf. 0 where even its last doesn't (the row is cut, panels_row_cut's, and asks nothing
+// of the others)
+static int panels_value_need(const font_t *lf, const font_t *vf, const ui_item_t *it, int room, int gap)
+{
+	char lab[sizeof it->label], val[sizeof it->value];
+	bool vmore = it->value[0] != 0;
+	for (int vl = 0; vmore; vl++) {
+		gfx_text_alt(it->value, vl, val, sizeof val, &vmore);
+		int vw = gfx_text_width(vf, val);
+		bool lmore = true;
+		for (int ll = 0; lmore; ll++) {
+			gfx_text_alt(it->label, ll, lab, sizeof lab, &lmore);
+			if (gfx_text_width(lf, lab) + (vw ? gap + vw : 0) <= room)
+				return vl;
+		}
+	}
+	return 0;
+}
+
 // The full layout's rows on screen take one font, the smallest any of them needs (panels_row_font), so a list never
-// mixes 12x24 and 9x18 rows (decided Nov 29): their entries from top as ui_draw_list will draw them, rows of them, in
-// cells w wide. noinline: its entry stays off the list's frame
+// mixes 12x24 and 9x18 rows (decided Nov 29); and one form of their values, the shortest any of them needs to keep its
+// whole value beside its label (panels_page_value), so where one row drops a trailing word of its value (a frequency's
+// mode, a unit, a chip) every row does. Their entries from top as ui_draw_list will draw them, rows of them, in cells w
+// wide. noinline: its entry stays off the list's frame
+static uint8_t panels_page_value;	// the value form of the full layout's rows being drawn (from panels_rows_font)
 static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t *l, int rows, int w)
 {
 	uint16_t top = l->top != NULL ? *l->top : 0;
@@ -2900,15 +2923,26 @@ static const font_t *__attribute__((noinline)) panels_rows_font(const ui_list_t 
 		top = (uint16_t)(l->focus - rows + 1);
 	if (top + rows > l->count)
 		top = (uint16_t)(l->count > rows ? l->count - rows : 0);
-	const font_t *f = panels_large ? FONT_AA_LARGEST : &font_aa_12x24;
+	const font_t *f = panels_large ? FONT_AA_LARGEST : &font_aa_12x24, *sf = ui_layout.small;
+	int need[2] = { 0, 0 };	// the value form the rows need in 12x24, in the small font
 	ui_item_t it;
 	for (uint16_t i = top; i < l->count && i < top + rows; i++) {
 		memset(&it, 0, sizeof it);
 		l->item(i, &it);
-		const font_t *rf = panels_row_font(&it, i == l->focus && !(it.flags & UI_ITEM_INFO), w);
+		bool focus = i == l->focus && !(it.flags & UI_ITEM_INFO);
+		const font_t *rf = panels_row_font(&it, focus, w);
 		if (rf->h < f->h)
 			f = rf;
+		if ((focus && (it.flags & UI_ITEM_EDIT)) || (it.flags & UI_ITEM_PREVIEW))
+			continue;	// an open editor's value is whole between its markers; a preview's label is cut
+		int room = w - panels_m()->text_x - 5;
+		for (int k = 0; k < 2; k++) {
+			const font_t *vf = k ? sf : &font_aa_12x24;
+			int n = panels_value_need(vf, vf, &it, room - (it.num ? 2 * vf->w : 0), panels_row_gap(vf));
+			need[k] = n > need[k] ? n : need[k];
+		}
 	}
+	panels_page_value = (uint8_t)need[f == sf];
 	return f;
 }
 
@@ -2924,6 +2958,13 @@ static void panels_row_full(const ui_cell_t *c, const ui_item_t *it, color_t fg,
 	int x = c->x + m->text_x, right = c->x + c->w - 5;
 	bool edit = c->focus && (it->flags & UI_ITEM_EDIT);
 	const char *value = edit ? "" : it->value;
+	char form[sizeof it->value];
+	if (panels_page_value && value[0] && !(it->flags & UI_ITEM_PREVIEW)) {
+		// The value form the page's rows share (panels_rows_font)
+		bool more;
+		gfx_text_alt(value, panels_page_value, form, sizeof form, &more);
+		value = form;
+	}
 	int ty = c->y + (c->h - f->h) / 2, vy = ty + f->ascent - vf->ascent;
 	if (it->num) {
 		char n[3] = { it->num, ' ', 0 };

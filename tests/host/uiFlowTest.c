@@ -3062,7 +3062,8 @@ static int check_bar_flows(void)
 #endif
 
 #if CONFIG_UI_THEME_PANELS
-// A value that is a number stays whole on a row too narrow for it and its label (the label gives way). The full
+// A value that is a number stays whole on a row too narrow for it and its label (the label gives way), and where one
+// row drops its value's trailing word for that, every row on the screen does. The full
 // layout's rows reach the bar, so a toast on two lines lies over the last row: it hides it whole (its text gone,
 // not half a line under it) and is a cover, under which a key on a screen that decides picks nothing, then the same key
 // picks once the toast has gone and the rows were drawn uncovered (the zone offer's 1 on 220 x 310, where "No item with
@@ -3078,9 +3079,11 @@ static int check_toast_cover(void)
 		failed++;
 	}
 #if CONFIG_DUAL_WATCH
-	// A number stays whole, its label giving way: the dual watch channel list's frequency on the 220 x 310 display
+	// A number stays whole, its label giving way: the dual watch channel list's frequency on the 220 x 310 display.
+	// Its row drops the frequency's mode word to fit, and so does every row on the screen
 	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
-	if (!sim_run("quick 7 ctx 3 expect:shows=Watch_on expect:shows=146.940 expect:layout=0", err, sizeof err)) {
+	if (!sim_run("quick 7 ctx 3 expect:shows=Watch_on expect:shows=146.940 expect:shows=147.060 "
+		     "expect:hides=147.060_FM expect:shows=442.100 expect:hides=442.100_DMR expect:layout=0", err, sizeof err)) {
 		printf("FAIL a frequency value cut: %s\n", err);
 		failed++;
 	}
