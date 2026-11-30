@@ -1011,8 +1011,8 @@ msgstr "通话目标：仅 DMR 信道"
 
 #: core/ui/ui_app.c core/ui/ui_menus.c
 msgctxt "SET_LABEL_TG_NAME_FIRST"
-msgid "Talkgroup name first"
-msgstr "通话组名称在前"
+msgid "{Talkgroup|TG} name first"
+msgstr "{通话组|}名称在前"
 
 #: core/ui/ui_app.c
 msgctxt "HOME_TOAST_TG_NUMBER_FIRST"
@@ -3626,8 +3626,8 @@ msgstr "漫游：本版本无"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_IN_THIS_ZONE"
-msgid "Roam in this zone"
-msgstr "在本区域漫游"
+msgid "Roam in {this |}zone"
+msgstr "{在本区域漫游|区域漫游}"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_ROW_ROAM_NOW"
@@ -3636,8 +3636,8 @@ msgstr "立即漫游"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_LOCK_TO_SITE"
-msgid "Lock to this site"
-msgstr "锁定本站点"
+msgid "Lock to {this |}site"
+msgstr "锁定{本|}站点"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_SITE_SURVEY"
@@ -4256,8 +4256,8 @@ msgstr "通话结束音"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_TIMEOUT_WARNING_TONE"
-msgid "Timeout warning tone"
-msgstr "超时警告音"
+msgid "Timeout warning{ tone|}"
+msgstr "超时警告{音|}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BATTERY_TONE"
@@ -4361,13 +4361,13 @@ msgstr "显示主叫别名"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DIGITAL_MONITOR_AT_START"
-msgid "DMR monitor at start"
-msgstr "开机 DMR 监听"
+msgid "{DMR monitor|Monitor} at start"
+msgstr "{开机 DMR 监听|开机监听}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_ANSWER_RADIO_CHECKS"
-msgid "Answer radio checks"
-msgstr "应答电台检查"
+msgid "Answer {radio |}checks"
+msgstr "{应答电台检查|应答检查}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_ANSWER_CALL_ALERTS"
@@ -4401,8 +4401,8 @@ msgstr "调频广播步进"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DUAL_TALK_BACK"
-msgid "Dual watch talk back"
-msgstr "双守候回话"
+msgid "Dual watch {talk back|reply}"
+msgstr "{双守候回话|双守回话}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DUAL_DELAY"
@@ -4446,8 +4446,8 @@ msgstr "发送位置"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_ANSWER_GPS_REQUESTS"
-msgid "Answer GPS requests"
-msgstr "应答 GPS 请求"
+msgid "Answer GPS{ requests|}"
+msgstr "应答 GPS{ 请求|}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_POSITION_SOURCE"
@@ -4491,8 +4491,8 @@ msgstr "TFTP 写入电台频率"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_USB_NETWORK_AT_START"
-msgid "USB network at start"
-msgstr "启动时 USB 网络"
+msgid "{USB network|Network} at start"
+msgstr "启动时{ USB |}网络"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PC_ANSWERS_DATA"

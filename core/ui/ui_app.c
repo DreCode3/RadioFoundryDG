@@ -2727,7 +2727,8 @@ void ui_app_key(const input_event_t *ev)
 			// Saved like Settings > Display > Talkgroup name first, so the choice survives a power cycle
 			ui_svc_setting_set(UI_SET_LABEL_FIRST, !ui_st.label_first);
 			ui_apply_setting(UI_SET_LABEL_FIRST, !ui_st.label_first);
-			ui_toast(ui_st.label_first ? TR(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first") :
+			ui_toast(ui_st.label_first ? TR(SET_LABEL_TG_NAME_FIRST,
+				TEXT_ALT_OPEN "Talkgroup" TEXT_ALT_NEXT "TG" TEXT_ALT_CLOSE " name first") :
 				TR(HOME_TOAST_TG_NUMBER_FIRST, "Talkgroup number first"));
 			return;
 #endif

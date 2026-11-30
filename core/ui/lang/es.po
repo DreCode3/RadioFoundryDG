@@ -1009,8 +1009,8 @@ msgstr "Destino: solo canales DMR"
 
 #: core/ui/ui_app.c core/ui/ui_menus.c
 msgctxt "SET_LABEL_TG_NAME_FIRST"
-msgid "Talkgroup name first"
-msgstr "Nombre del grupo primero"
+msgid "{Talkgroup|TG} name first"
+msgstr "{Nombre del grupo|Nombre} primero"
 
 #: core/ui/ui_app.c
 msgctxt "HOME_TOAST_TG_NUMBER_FIRST"
@@ -3624,8 +3624,8 @@ msgstr "Roaming: no disponible"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_IN_THIS_ZONE"
-msgid "Roam in this zone"
-msgstr "Roaming en esta zona"
+msgid "Roam in {this |}zone"
+msgstr "Roaming en {esta |}zona"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_ROW_ROAM_NOW"
@@ -3634,8 +3634,8 @@ msgstr "Roaming ahora"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_LOCK_TO_SITE"
-msgid "Lock to this site"
-msgstr "Fijar a este sitio"
+msgid "Lock to {this |}site"
+msgstr "Fijar {a este |}sitio"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_SITE_SURVEY"
@@ -4254,8 +4254,8 @@ msgstr "Tono fin de llamada"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_TIMEOUT_WARNING_TONE"
-msgid "Timeout warning tone"
-msgstr "Tono de aviso de tiempo"
+msgid "Timeout warning{ tone|}"
+msgstr "{Tono de aviso|Aviso} de tiempo"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BATTERY_TONE"
@@ -4359,13 +4359,13 @@ msgstr "Ver alias del emisor"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DIGITAL_MONITOR_AT_START"
-msgid "DMR monitor at start"
-msgstr "Monitor DMR al iniciar"
+msgid "{DMR monitor|Monitor} at start"
+msgstr "Monitor {DMR al iniciar|auto}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_ANSWER_RADIO_CHECKS"
-msgid "Answer radio checks"
-msgstr "Responder radio check"
+msgid "Answer {radio |}checks"
+msgstr "Responder {radio |}check"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_ANSWER_CALL_ALERTS"
@@ -4399,8 +4399,8 @@ msgstr "Paso FM comercial"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DUAL_TALK_BACK"
-msgid "Dual watch talk back"
-msgstr "Respuesta doble escucha"
+msgid "Dual watch {talk back|reply}"
+msgstr "Respuesta {doble escucha|doble}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DUAL_DELAY"
@@ -4444,8 +4444,8 @@ msgstr "Enviar posición"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_ANSWER_GPS_REQUESTS"
-msgid "Answer GPS requests"
-msgstr "Responder pet. GPS"
+msgid "Answer GPS{ requests|}"
+msgstr "Responder{ pet.|} GPS"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_POSITION_SOURCE"
@@ -4489,8 +4489,8 @@ msgstr "Escribir TFTP"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_USB_NETWORK_AT_START"
-msgid "USB network at start"
-msgstr "Red USB al iniciar"
+msgid "{USB network|Network} at start"
+msgstr "Red {USB |}al iniciar"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PC_ANSWERS_DATA"

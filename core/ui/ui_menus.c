@@ -6148,8 +6148,10 @@ static uint16_t roam_count(void) { return RM_COUNT; }
 
 static void roam_item(uint16_t i, ui_item_t *it)
 {
-	static const tr_id_t names[] = { TRN(ROAM_LABEL_IN_THIS_ZONE, "Roam in this zone"),
-		TRN(ROAM_ROW_ROAM_NOW, "Roam now"), TRN(ROAM_LABEL_LOCK_TO_SITE, "Lock to this site"),
+	static const tr_id_t names[] = { TRN(ROAM_LABEL_IN_THIS_ZONE,
+		"Roam in " TEXT_ALT_OPEN "this " TEXT_ALT_NEXT TEXT_ALT_CLOSE "zone"),
+		TRN(ROAM_ROW_ROAM_NOW, "Roam now"), TRN(ROAM_LABEL_LOCK_TO_SITE,
+			"Lock to " TEXT_ALT_OPEN "this " TEXT_ALT_NEXT TEXT_ALT_CLOSE "site"),
 		TRN(ROAM_LABEL_SITE_SURVEY, "Site survey"), TRN(ROAM_LABEL_BEACON_INTERVAL, "Beacon interval"),
 		TRN(ROAM_LABEL_BEACON_LENGTH, "Beacon length"), TRN(ROAM_LABEL_WAKE_PROBE, "Wake probe") };
 	str_copy(it->label, sizeof it->label, tr(names[i]));
@@ -7245,7 +7247,8 @@ static const set_item_t s_display[] = {
 	TOGGLE(TRN(SET_LABEL_LARGE_TEXT, "Large text"), "accessibility", UI_SET_LARGE_TEXT),
 	TOGGLE(TRN(SET_LABEL_HINT_ROW, "Hint row"), "help", UI_SET_HINTS),
 #if CONFIG_DMR
-	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
+	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST,
+		TEXT_ALT_OPEN "Talkgroup" TEXT_ALT_NEXT "TG" TEXT_ALT_CLOSE " name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
 #endif
 	DISPLAY_LANGUAGE
@@ -7269,7 +7272,8 @@ static const set_item_t s_tones[] = {
 static const set_item_t s_alert[] = {
 	TOGGLE(TRN(SET_LABEL_TALK_PERMIT_TONE, "Talk permit tone"), NULL, UI_SET_TALK_PERMIT),
 	TOGGLE(TRN(SET_LABEL_CALL_END_TONE, "Call end tone"), NULL, UI_SET_CALL_END_TONE),
-	TOGGLE(TRN(SET_LABEL_TIMEOUT_WARNING_TONE, "Timeout warning tone"), "TOT time-out", UI_SET_TOT_WARN_TONE),
+	TOGGLE(TRN(SET_LABEL_TIMEOUT_WARNING_TONE,
+		"Timeout warning" TEXT_ALT_OPEN " tone" TEXT_ALT_NEXT TEXT_ALT_CLOSE), "TOT time-out", UI_SET_TOT_WARN_TONE),
 	TOGGLE(TRN(SET_LABEL_BATTERY_TONE, "Battery tone"), "low battery", UI_SET_BATTERY_TONE),
 	TOGGLE(TRN(SET_LABEL_TX_DENIED_TONE, "TX denied tone"), "refused", UI_SET_TX_DENY_TONE),
 	TOGGLE(TRN(SET_LABEL_SCAN_STOP_TONE, "Scan stop tone"), NULL, UI_SET_SCAN_TONE),
@@ -7312,9 +7316,11 @@ static const set_item_t s_call[] = {
 	LIST(TRN(SET_LABEL_TX_TIMEOUT, "TX timeout"), "TOT", UI_SET_TOT_S, v_tot, n_tot),
 	TOGGLE(TRN(SET_LABEL_SHOW_TALKER_ALIAS, "Show talker alias"), NULL, UI_SET_ALIAS_SHOW),
 	// DMR, not Digital: the whole name doesn't fit beside its value on a 160 px display, nor two forms in a row's label
-	TOGGLE(TRN(SET_LABEL_DIGITAL_MONITOR_AT_START, "DMR monitor at start"),
+	TOGGLE(TRN(SET_LABEL_DIGITAL_MONITOR_AT_START,
+		TEXT_ALT_OPEN "DMR monitor" TEXT_ALT_NEXT "Monitor" TEXT_ALT_CLOSE " at start"),
 		"digital promiscuous hear all monitor by default", UI_SET_HEAR_ALL_DEFAULT),
-	TOGGLE(TRN(SET_LABEL_ANSWER_RADIO_CHECKS, "Answer radio checks"), NULL, UI_SET_CHECK_REPLY),
+	TOGGLE(TRN(SET_LABEL_ANSWER_RADIO_CHECKS,
+		"Answer " TEXT_ALT_OPEN "radio " TEXT_ALT_NEXT TEXT_ALT_CLOSE "checks"), NULL, UI_SET_CHECK_REPLY),
 	TOGGLE(TRN(SET_LABEL_ANSWER_CALL_ALERTS, "Answer call alerts"), NULL, UI_SET_ALERT_ANSWER),
 #if CONFIG_DMR_SMS
 	LIST(TRN(SET_LABEL_MESSAGE_FORMAT, "Message format"), "SMS text ETSI TMS", UI_SET_MSG_FORMAT, v_msgfmt,
@@ -7335,7 +7341,9 @@ static const set_item_t s_receive[] = {
 		UI_SET_BCAST_STEP, v_bcast_step, n_bcast_step),
 #endif
 #if CONFIG_DUAL_WATCH
-	TOGGLE(TRN(SET_LABEL_DUAL_TALK_BACK, "Dual watch talk back"), "reply other channel A B", UI_SET_DUAL_TALK_BACK),
+	TOGGLE(TRN(SET_LABEL_DUAL_TALK_BACK,
+		"Dual watch " TEXT_ALT_OPEN "talk back" TEXT_ALT_NEXT "reply" TEXT_ALT_CLOSE), "reply other channel A B",
+		UI_SET_DUAL_TALK_BACK),
 	LIST(TRN(SET_LABEL_DUAL_DELAY, "Dual watch delay"), "resume wait reply A B", UI_SET_DUAL_DELAY_MS, v_dual_wait,
 		n_dual_wait),
 #endif
@@ -7358,7 +7366,8 @@ static const set_item_t s_location[] = {
 	TOGGLE(TRX(WORD_GPS, "GPS"), NULL, UI_SET_GPS),
 	LIST(TRN(SET_LABEL_POSITION_FORMAT, "Position format"), NULL, UI_SET_POS_FORMAT, v_posfmt, n_posfmt),
 	LIST(TRN(SET_LABEL_SEND_POSITION, "Send position"), "APRS", UI_SET_POS_SEND_S, v_possend, n_possend),
-	TOGGLE(TRN(SET_LABEL_ANSWER_GPS_REQUESTS, "Answer GPS requests"), "LRRP position location", UI_SET_POS_REPLY),
+	TOGGLE(TRN(SET_LABEL_ANSWER_GPS_REQUESTS,
+		"Answer GPS" TEXT_ALT_OPEN " requests" TEXT_ALT_NEXT TEXT_ALT_CLOSE), "LRRP position location", UI_SET_POS_REPLY),
 #if CONFIG_POSITION
 	// What every position report sends (docs/spec/position.md): DMR GPS Info, LRRP, APRS. After the rows above, so
 	// they keep their places
@@ -7391,7 +7400,8 @@ static const set_item_t s_pc_network[] = {
 	TOGGLE(TRN(SET_LABEL_TFTP_CODEPLUG_WRITE, "TFTP codeplug write"), "network USB programming", UI_SET_TFTP_WRITE),
 #endif
 #if CONFIG_USB_NETWORK && CONFIG_HOSTLINK
-	TOGGLE(TRN(SET_LABEL_USB_NETWORK_AT_START, "USB network at start"), "dispatch control station",
+	TOGGLE(TRN(SET_LABEL_USB_NETWORK_AT_START,
+		TEXT_ALT_OPEN "USB network" TEXT_ALT_NEXT "Network" TEXT_ALT_CLOSE " at start"), "dispatch control station",
 		UI_SET_USB_BOOT_NET),
 #endif
 #if CONFIG_DMR_CONTROL_STATION
