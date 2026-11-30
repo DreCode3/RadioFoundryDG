@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 The RadioFoundry Authors -->
 <!-- Final text for the upstream GitHub Discussions board (Ideas). Fork-only: post the text below the line, not this file.
-     Facts as of feat/gd88-gui at 3c2543d7 (Nov 29, 2026). The CI row and the Measured cost table are from the full CI
-     at 3c2543d7 (fork-notes/tools/ci-par.sh; its summary and size report in ../rf-work.noindex/ci-3c2543d7/). Attach
+     Facts as of feat/gd88-gui at 4923449d (Nov 29, 2026, step 10 included). The CI row and the Measured cost table are
+     still from the full CI at 3c2543d7, before step 10, and are replaced by the next full CI (fork-notes/tools/ci-par.sh; its summary and size report in ../rf-work.noindex/ci-3c2543d7/). Attach
      the images listed at the end; copies with a README are in ../rf-port-out/discussion/. The PR series in detail:
      upstream-pr-plan.md. -->
 
@@ -18,9 +18,10 @@ I'd like your feedback before I open pull requests. On my fork I have built, and
    navigation, Find and Quick. A theme only decides how screens look. Today's look becomes the reference theme
    ("Original") with no visual change.
 2. **A reorganized menu tree** that follows the conventions commercial radios share: a Menu whose entries are numbered
-   1 to 9 in the keypad's order, and Settings in nine groups of one topic each. The order is shared; panels draws the
+   1 to 9 in the keypad's order (9 is Programming: channels, zone editing and the radio's own setup), and Settings in
+   nine groups of one topic each. The order is shared; panels draws the
    Menu as a 3x3 grid and Original as a numbered list.
-3. **A second theme, "panels"**: rounded panes, a two-label soft key bar, Day and Night palettes, and a Commercial and
+3. **A second theme, "panels"**: rounded panes, a soft key bar that names what OK and Back do, Day and Night palettes, and a Commercial and
    an Amateur Home layout. It fits color displays from 158 x 127 up, in a full layout from 220 x 200 and a compact one
    below that. What a screen tells the user stays the same: dual watch, for example, lists the calls heard and names the
    caller in both looks.
@@ -94,6 +95,36 @@ the cell op. Each theme lives in `core/ui/themes/<name>/` behind `CONFIG_UI_THEM
 One difference from my first sketch: there is no shared metrics or icon-set type in the descriptor. Metrics and icons
 belong to the ops that draw them; panels keeps its own tables.
 
+### Panels' full layout: what the user asked for on the radio
+
+I tested the branch on a GD-88 and changed these after using it (the full layout is 220 x 200 and up; the compact
+layout and the original look keep their bars as they were):
+
+- **The bar names the actions.** There is no hint row. The soft key bar's left label says what OK does on that screen
+  (Select, Change, Open, Talk, Save...) and its right label what Back does (Back, Cancel, Undo, Stop scan, Keep
+  editing...). The middle shows the hints for the other keys ("0-9 find", "# more", "Hold OK save"), or a grid's title
+  ("Settings 1/2"). Hint row Off hides the middle; the labels stay. Each screen declares OK's and Back's actions as
+  ids (`SCR_KEYS(ok, back)`), and panels owns the words (`KEY_*` translation keys), so nothing compares shown text.
+  `tools/i18n.py --check` now rejects a translated hint that merges the OK or Back group into another.
+- **The Menu stays 3x3** with Programming at 9, its tiles taking the title row's and the hint row's room ("Programming"
+  whole on one line); on a 220 px wide screen it is two columns. Settings is 3x2 on two pages: 9 is the new **Power**
+  group (Battery saver, Auto power off, Low battery warning, moved from Display), then Radio info and a **Find** tile
+  (0). Both looks share this tree: the original look's lists change with it.
+- **Colors that mean something.** A choice that discards, deletes or resets is bright red (Yes, delete; Remove from
+  zone; Reject...), and a value an editor changed and hasn't saved is bright green, both kept on the focused row. The
+  original look keeps its colors.
+- **Fonts never smaller than the original look's** for the same element on that display, and larger where they fit.
+  On the 240 px class: list rows in 12x24 where every row on the screen fits it, else all in 9x18 (a screen never
+  mixes them), grid labels and Quick's names in 9x18, Quick's values in 12x24, the bar's labels in 16x32 or 12x24.
+  Labels that don't fit take whole-word short forms ("TG name first", "Answer checks"), never a cut word. Numbers stay
+  whole: the label gives way, not the frequency.
+- **Settings with two values switch on OK**, as on/off does, in both looks (Display profile, Day/Night, Theme, FM
+  broadcast step); Language always opens its list.
+
+The fonts now store rows that another glyph already has only once (an accented letter borrows its base letter's rows),
+which frees about 15 KB on the 240 px radios' builds and about 4 KB on the 160 px ones without changing a frame. That
+is its own PR.
+
 ### Options, storage, fit
 
 - **Appearance options** the theme declares (`UI_THEME_OPT_*`). Settings > Display shows the rows of the theme in use
@@ -120,10 +151,10 @@ against the code it replaced.
 | Piece | State |
 |---|---|
 | Reference theme behind the descriptor | Done with no visual change: every frame identical, compared with the fork's pixel-baseline scripts. Upstream's tools show the same: `make -C tests/host ui-gallery` leaves `docs/ux/screens` unchanged |
-| Menu tree, settings groups, naming | Done: a Menu numbered 1 to 9 like the keypad (Contacts, Messages, Call log, Zones, Scan, Location, Connections, Settings, 9 free), a numbered list in Original and a 3x3 grid in panels, nine Settings groups plus Radio info, a page's title is the row that opens it. Task flows, press budgets, information architecture, HIL tests and translations updated |
-| Panels theme | Done: full layout (310 x 240 and 220 x 310), compact layout (158 x 127 to 210 x 176), 23 icons drawn from first principles by a generator script, Day and Night. Dual watch's calls heard under the panes as many as fit (2 on 310 x 240; 3 in Commercial and 2 in Amateur on 220 x 310; 2 on 210 x 176; 1 on 160 px), drawn by the shared dual watch code, and Commercial names a caller coming in |
+| Menu tree, settings groups, naming | Done: a Menu numbered 1 to 9 like the keypad (Contacts, Messages, Call log, Zones, Scan & Roam, Location, Connections, Settings, Programming), a numbered list in Original and a 3x3 grid in panels, nine Settings groups (Power the ninth) plus Radio info and Find, a page's title is the row that opens it, settings with two values switch on OK. On radios without a context key the last caller is the call log's first row, and long OK on a call opens its actions. Task flows, press budgets, information architecture, HIL tests and translations updated |
+| Panels theme | Done: full layout (310 x 240 and 220 x 310), compact layout (158 x 127 to 210 x 176), 24 icons drawn from first principles by a generator script, Day and Night. Dual watch's calls heard under the panes as many as fit (2 on 310 x 240; 3 in Commercial and 2 in Amateur on 220 x 310; 2 on 210 x 176; 1 on 160 px), drawn by the shared dual watch code, and Commercial names a caller coming in |
 | Gallery | Five classes in panels, 189 PNGs each (159 screens and 30 palette and highlight pages): `320x240iR10-panels` (the GD-88 look as the radio draws it; before the dual watch change, each of its frames with a counterpart in my frozen reference renders, 165 of 189, was pixel-identical to it), `240x320i10x5` (220 x 310) and the compact `160x128-panels`, `160x128iL2T1-panels` (158 x 127) and `220x176iR10-panels`. Their night pages draw the Night palette |
-| Text that fits | Text alternates (`{long|short}`) for narrow screens, whole-word short forms in English, Spanish, Italian, French and Chinese, never a font under 8x16 in panels |
+| Text that fits | Text alternates (`{long|short}`) for narrow screens, whole-word short forms in English, Spanish, Italian, French and Chinese, never a font smaller than the original look's for the same element, and never under 8x16 in panels |
 | Host tests | `uiThemeTest` (the framework with test themes), `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` (panels frames checked by structure), `uiPrototypeTest.py` (panels at 310 x 240, and dual watch in every panels class), the layout check (`uiSim --layout`) over every gallery class including the panels ones, `uiFlowTest` (every task flow and press budget on four display and key map pairs on `main`, five with the bring-up branch's 320 x 240 class, and the crawler, updated for the new menu tree; it runs the reference theme, and a second build with panels checks the press budgets of the flows through Settings > Display and of the confirmations in both looks on every color display class, each compact confirmation's pages exactly, then that every choice is drawn and focused in its turn; the crash report's start-up question runs only in the look a class starts in; the original look's confirmations whose text is cut, with their first frame and pages, on its own classes, 128 x 64 included; a choice reached by queued keys) |
 | CI | `tools/ci.sh` on every board at `3c2543d7` (Nov 29, run board by board in parallel by a fork-only script): 802 firmware configurations built with zero warnings, and the checks step passed. Skipped: the similarity scan (it needs the reference trees) and the `uv380_family` board (no `board.mk` yet). The fork's pixel-baseline scripts (not in upstream) compared 2,939 rendered frames with 0 unintended changes; upstream's equivalent is the gallery diff and `uiSim --layout` |
 | Not done | HIL and on-air checks of the new UI; native-speaker review of the French, Italian, Spanish and Chinese wording |
@@ -146,7 +177,10 @@ look's Colors, which pushed the Language, Backlight and Colors flows past their 
 own rows first, then Brightness and Backlight, then Language and Theme. Every flow through it meets its budget in the
 original look on every display class, and the Language and Backlight flows meet theirs in panels on every color class
 (panels has no Colors row, and no flow reaches its own rows). A confirmation whose text doesn't fit above its choices
-is the one exception: it adds one press per page, and in the original look one more to open the text.
+is the one exception: it adds one press per page, and in the original look one more to open the text. With
+Programming at Menu 9, every path through it is one press shorter than from Settings (editing a channel's timeslot
+and saving it takes 6 presses plus the Downs to the row); Radio info is one press further, behind the Find row. On
+radios without a context key, reaching the last caller's actions through the call log takes 5 presses.
 
 Left open:
 
@@ -207,7 +241,8 @@ hand.
 
 ## Measured cost
 
-Image sizes from the full CI at `3c2543d7` (default builds; "panels off" is ci's `no-UI_THEME_PANELS` build):
+Image sizes from the full CI at `3c2543d7` (default builds; "panels off" is ci's `no-UI_THEME_PANELS` build). These
+are before step 10 (the bar that names actions, the font row sharing) and are pending the next full CI:
 
 | Radio | Default image | Panels off | Panels costs |
 |---|---:|---:|---|
@@ -256,7 +291,7 @@ with the GD-88 change after the bring-up merges.
 
 Each one topic, each with its host tests, its gallery PNGs before and after, and its translations:
 
-1. **Space first:** the three size changes above, one small PR each, so later PRs don't fail the 720 KB boards'
+1. **Space first:** the three size changes above and the fonts' shared rows, one small PR each, so later PRs don't fail the 720 KB boards'
    maximal builds. The first also adds an `LTO=3p` mode, link-time optimization of the third-party code alone, which
    the GD-88's maximal build uses later. The MD-UV380's `FONT_AA` skip goes with the PR that needs it, not here: on
    `main` its maximal build fits with `FONT_AA`.
@@ -264,10 +299,11 @@ Each one topic, each with its host tests, its gallery PNGs before and after, and
 3. **UI: a Home key can open Quick settings.** A new key function for the keys a board lists as Home keys; on a radio
    whose right soft key is a Home key, it opens Quick from Home and stays Back in the menus. `keyassignTest`,
    `radioCoreTest`.
-4. **UI: the menu tree, Settings groups and names.** Changes every radio's menus; updates the task flows, press
-   budgets, HIL tests, information architecture and translations.
+4. **UI: the menu tree, Settings groups and names.** Changes every radio's menus, the original look's included
+   (Programming at Menu 9, Settings > Power and Find, two-value settings switching on OK); updates the task flows,
+   press budgets, HIL tests, information architecture and translations.
 5. **UI: text that fits narrow screens.** Short forms and whole-word translations, the wrap fix.
-6. **UI: the panels theme, full layout,** with dual watch's call list, the DM-32UV as its first default, and the
+6. **UI: the panels theme, full layout,** with the bar that names OK's and Back's actions, dual watch's call list, the DM-32UV as its first default, and the
    `240x320i10x5` and `320x240iR10-panels` gallery classes; `uiThemeTestPanels`, `uiPrototypeTest.py`.
 7. **UI: a confirmation's text is read before its choices act.** The reader and the consent guards from "Upstream
    issues found and fixed": shared code that changes the original look on every radio, with `uiFlowTest`'s
@@ -275,6 +311,8 @@ Each one topic, each with its host tests, its gallery PNGs before and after, and
 8. **UI: the panels theme's compact layout.** Its own three gallery classes, and the board lines it needs to pass CI
    on its own: the MD-UV380's `UI_THEME_PANELS` and `FONT_AA` skips in its maximal build, and the larger UI stack on
    the 160 px radios.
+   Then **UI: red destructive choices and green changed values** in panels, both layouts (the original look keeps its
+   colors).
 9. **Per radio:** MD-380 and DB25-D selectable, MD-UV380 kept off, and the GD-88 after the bring-up. The GD-88's
    maximal build uses `LTO=3p` and leaves out the backlight test pages for its room.
 10. Optionally, the UI simulator in a browser (`tests/host/uiLive.py`).
