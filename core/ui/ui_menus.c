@@ -4041,7 +4041,14 @@ enum { CT_NAME, CT_ID, CT_TYPE, CT_TS, CT_SAVE, CT_COUNT, CT_NONE = 0xFF };
 #define CT_PRIVATE_MAX	((uint32_t)CODEPLUG_DMR_ID_MAX)
 
 static contact_t ct;			// the contact being made
-static contact_t ct_orig;		// as the editor opened with it: a row whose value differs shows it changed
+#if CONFIG_UI_THEME_PANELS
+// As the editor opened with it: a row whose value differs shows it changed. Only panels draws that (UI_ITEM_CHANGED),
+// so a build without it keeps no copy
+static contact_t ct_orig;
+#define CT_CHANGED(e)	(e)
+#else
+#define CT_CHANGED(e)	false
+#endif
 static uint8_t ct_edit = CT_NONE;	// the row whose editor is open (the ID)
 // The ID being typed goes in the channel editor's ced_digits, ced_len and ced_val: the two editors are never open at
 // once, and RAM is short
@@ -4062,7 +4069,9 @@ void ui_new_contact(const ui_target_t *t)
 		sb_u32(&b, t->id, 1);	// "TG 3100", "9991234": a name to save with, or to type over
 	}
 	ct_edit = CT_NONE;
+#if CONFIG_UI_THEME_PANELS
 	ct_orig = ct;
+#endif
 	ui_push(SCR_CONTACT_EDIT, 0);
 }
 
@@ -4081,10 +4090,10 @@ static void ct_item(uint16_t i, ui_item_t *it)
 	switch (i) {
 	case CT_NAME:
 		sb_str(&b, ct.name);
-		changed = strcmp(ct.name, ct_orig.name) != 0;
+		changed = CT_CHANGED(strcmp(ct.name, ct_orig.name) != 0);
 		break;
 	case CT_ID:
-		changed = ct.id != ct_orig.id;
+		changed = CT_CHANGED(ct.id != ct_orig.id);
 		if (ct_edit == CT_ID) {
 			it->flags |= UI_ITEM_EDIT;
 			sb_str(&b, ced_digits);
@@ -4096,10 +4105,10 @@ static void ct_item(uint16_t i, ui_item_t *it)
 	case CT_TYPE:
 		sb_str(&b, ct.type == CONTACT_PRIVATE ? TR(VALUE_PRIVATE, "Private") :
 			TR(CONTACT_VALUE_TALKGROUP, "Talkgroup"));
-		changed = ct.type != ct_orig.type;
+		changed = CT_CHANGED(ct.type != ct_orig.type);
 		break;
 	case CT_TS:
-		changed = ct.timeslot != ct_orig.timeslot;
+		changed = CT_CHANGED(ct.timeslot != ct_orig.timeslot);
 		if (ct.timeslot == 0) {
 			sb_str(&b, TR(CONTACT_VALUE_CHANNEL_DEFAULT, "Channel's"));
 		} else {
