@@ -1,9 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 The RadioFoundry Authors -->
 <!-- Final text for the upstream GitHub Discussions board (Ideas). Fork-only: post the text below the line, not this file.
-     The owner's own draft (written outside the repo, in their voice) is the canonical text since Nov 30, 2026; keep
-     this copy and theirs the same. Facts as of feat/gd88-gui at ae090d6e (step 11, the theme cleanup, included). The CI
-     row and the Measured cost table are from the full CI at a3423fd6 (fork-notes/tools/ci-par.sh; its summary and size
+     This copy is the canonical text (Nov 30, 2026). Facts as of feat/gd88-gui at ae090d6e (step 11, the theme cleanup,
+     included). The CI row and the Measured cost table are from the full CI at a3423fd6 (fork-notes/tools/ci-par.sh; its summary and size
      reports in ../rf-work.noindex/ci-a3423fd6/), with 6f446bf7's fix for its four no-UI_SETTINGS builds. Attach the
      images listed at the end; copies with a README are in ../rf-port-out/discussion/. The PR series in detail:
      upstream-pr-plan.md (its PR numbers differ: the post's 2 is the plan's 4). -->
