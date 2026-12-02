@@ -10,6 +10,9 @@ row names another commit). Step 10, the owner's GD-88 device feedback (`9097cd7d
 step 10's commits go](#where-step-10s-commits-go-9097cd7d4923449d); its sizes are from the commits' own builds until
 the next full CI. The design is in [gui-plan.md](gui-plan.md).
 
+Separate from the GUI work, one issue waits to go up before the series: the GD-88 codec map gap
+([gd88-codec-map-gap.md](gd88-codec-map-gap.md)).
+
 ## Rules that shape the split
 
 From `docs/dev/contributing.md`, `.github/PULL_REQUEST_TEMPLATE.md` and CLAUDE.md:
