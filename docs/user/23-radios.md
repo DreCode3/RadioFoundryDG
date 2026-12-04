@@ -17,6 +17,7 @@ and what has been checked on it.
 | [TYT MD-UV380](#tyt-md-uv380) | TYT MD-UV390, Retevis RT3S, TYT MD-UV390 Plus 10 W | Built on the UV380 family code, with the MD-UV380's keys, display, power tables and GPS. Run on radios by community testers. |
 | [TYT MD-9600](#tyt-md-9600) | Retevis RT90 | One image serves every board revision. On a V1-V3 radio, FM and DMR on both bands, DMR voice and data, text messages, roaming, scan, dual watch, APRS, the hotspot, each split duplex half and the USB network services work on air, with every power level checked on a wattmeter on both bands. V4A/V5 boards are detected; on older boards the radio asks for the revision once. Open: V4 boards have not run on a radio, one V4A/V5 report has DMR transmit dropping out (#750), and SFR loses inbound voice frames. |
 | [Retevis RT10](#retevis-rt10) |  | Boots from the boot ROM with the host link, stub entry, the watchdog and the crash log. FM receive with CTCSS/DCS decode, FM transmit, DMR transmit and receive with the radio's own codec, P25 (conventional, and trunked transmit) and NXDN at 4800 bit/s on stored channels, and APRS transmit work on the radio. |
+| [Connect Systems CS120D](#connect-systems-cs120d) | Covalue DR5810S | Bring-up: the board's pins, display and keys are written from the manufacturer's schematic and not yet run on the radio. Open: receive, transmit, the PC link and storage. |
 <!-- end generated -->
 
 [Planned radios](#planned-radios) lists the radios that aren't built yet.
@@ -820,6 +821,12 @@ A 128 x 64 monochrome screen.
 - No hotspot, DTMF, USB network or IP services: they all need the transmitter.
 - No APRS: the radio doesn't pass its received audio to the decoder yet.
 - No air band or broadcast receiver, and no vibration motor.
+
+## Connect Systems CS120D
+
+A UHF handheld (400-480 MHz, the V2 board) with a 128 × 32 display, a 12-key keypad, six front keys, two side keys, a
+top key and a channel switch. The port is in bring-up: nothing runs on the radio yet, and it can't be installed. The
+board's pins and the state of each part are on its [hardware page](../spec/hardware-cs120d.md).
 
 ## Planned radios
 

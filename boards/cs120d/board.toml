@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+# The CS120D's registry entry (tools/boards.py, docs/dev/adding-a-radio.md). Build facts stay in board.mk and
+# config.mk, the memory layout in boards/cs120d/memory.ld.
+
+id = "cs120d"
+name = "Connect Systems CS120D"
+maker = "Connect Systems"
+model = "CS120D"
+also = ["Covalue DR5810S"]
+kind = "handheld"
+order = 21
+# the sixth character of the APRS tocall (docs/spec/aprs.md 4.2): provisional, for a fork-only port
+aprs_tocall = "C"
+
+[docs]
+hardware = "docs/spec/hardware-cs120d.md"
+
+# One-line summaries for the site and the generated tables; the facts are in docs.hardware
+[hardware]
+bands = "400-480 MHz (the UHF V2 board)"
+power = "L / H"
+display = "monochrome, 128 × 32"
+# The UI has no 128x32 class yet: the core draws the 128x64 layouts and the panel shows their top half
+gallery = "128x64"
+clock = { rtc = "unknown", note = "not yet looked for (docs/spec/hardware-cs120d.md)" }
+# No source says yet whether the radio has these
+unconfirmed = { VIBRATE = "whether the radio has a vibration motor" }
+
+[status]
+level = "bring-up"
+summary = """\
+Bring-up: the board's pins, display and keys are written from the manufacturer's schematic and not yet run on the \
+radio. Open: receive, transmit, the PC link and storage."""
+release = "testing"
+
+# The Covalue loader speaks its own protocol on USB bulk endpoints (docs/spec/hardware-cs120d.md 2); no RadioFoundry
+# tool flashes it yet
+[flash]
+family = "usb-bulk-loader"
+keep_codec = false
+stock_versions = ["V2.01.65"]
+backup = { stock = "none", rfoundry = "none", spi_size = 0x1000000 }
+
+# The factory calibration record and the identity record: never erased or written (hardware-cs120d.md 7)
+[[flash.protect]]
+mem = "data"
+start = 0x1000
+end = 0x2000
+what = "factory calibration: the 512-byte RF record at 0x1000, in a sector the stock firmware erases and rewrites whole (hardware-cs120d.md 7)"
+
+[[flash.protect]]
+mem = "data"
+start = 0xFD1000
+end = 0xFD2000
+what = "the six-byte identity record at 0xFD1000 the loader reads at every start (hardware-cs120d.md 7)"
+
+# The loader enters update mode when PTT and the top key are both held at power-on, before it starts the application
+# (hardware-cs120d.md 2.1)
+[flash.bootloader]
+keys = "PTT and the top key"
+hold = ["ptt", "top"]
+steps = [
+	"Turn the radio off and connect the programming cable.",
+	"Hold PTT and the top key.",
+	"Turn the radio on while you hold both keys.",
+	"Release the keys when the LED cycles red, green and orange.",
+]
+sign = "The LED cycles red, green and orange."
+
+# The codec comes from the owner's stock update file once its profile and map are written (hardware-cs120d.md 8)
+[codec]
+tool = "hrc7000_codec"
+profile = "cs120d-a65"
+sources = ["the stock V2.01.65 update file"]
+
+# How the site draws the radio
+[frame]
+shape = "handheld-tall"
+body = "#1f2328"
+accent = "#3a7bd5"
+lens = [24, 34]

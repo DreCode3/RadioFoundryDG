@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+# This board's host tests, included by tests/host/Makefile and run from there. HERE is this directory, read while the
+# file is included; recipes use $< (the test, first) and $^ instead, which keep the paths they were given
+HERE := $(dir $(lastword $(MAKEFILE_LIST)))
+
+# The start-up pin levels and the pin map (hardware-cs120d.md 3)
+TESTS   += cs120dPinsTest
+cs120dPinsTest: $(HERE)cs120dPinsTest.c $(HERE)../boot_pins.h $(HERE)../pins.h
+	$(CC) $(CFLAGS) -I$(dir $<).. -Wshadow -o $@ $<
+
+run-boards:: cs120dPinsTest
+	./cs120dPinsTest
