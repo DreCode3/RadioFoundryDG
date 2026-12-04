@@ -226,6 +226,12 @@ BOARD_SCHEMA = {
         # what it is and where the spec says so (docs/dev/board-registry.md, "Protected regions")
         "protect": _opt(("list", {"mem": _req(tuple(PROTECT_MEMS)), "start": _req(int), "end": _req(int),
                                   "what": _req(str)})),
+        # a loader that takes the vendor's update file (tools/usb_bulk_loader.py): it writes nothing at or above
+        # write_end, and proven_end is the end of what the stock update itself erases. stock: the owner's stock files
+        # the file's transform is derived from, by version (size, the transform's file offset, its SHA-256)
+        "update_file": _opt({"write_end": _req(int), "proven_end": _req(int),
+                             "stock": _req(("list", {"version": _req(str), "size": _req(int),
+                                                     "mask_offset": _req(int), "mask_sha256": _req(str)}))}),
         # a board profile of its platform's stub (platform.toml board_stub): id and tested always, the keys the
         # platform lists in board_stub.keys, nothing another platform's stub takes
         "stub": _opt({"id": _req(int), "tested": _req(bool),
@@ -1491,6 +1497,7 @@ def rfoundry_view(boards):
             # the backup before the install (origbackup.js), or None
             "original_backup": fl.get("original_backup"),
             "stub": b.stub(),
+            "update_file": json.loads(json.dumps(fl["update_file"])) if "update_file" in fl else None,
             "build_options": d.get("build_options", []),		# rfoundry asks with the same words as the site
             # the radio types another open firmware's CPS radio info reports for this radio (board.toml [cps])
             "cps_radio_types": list(d.get("cps", {}).get("radio_types", [])),

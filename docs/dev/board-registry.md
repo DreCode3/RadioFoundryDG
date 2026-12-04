@@ -133,7 +133,7 @@ to the build directory and the image: `make BOARD=<id> BAND=vhf` writes `build/<
 
 | Key | Meaning |
 |---|---|
-| `family` | The flashing route, by protocol: `usb-dfu`, `serial-loader` or `serial-iap` |
+| `family` | The flashing route, by protocol: `usb-dfu`, `serial-loader`, `serial-iap` or `usb-bulk-loader` |
 | `keep_codec` | True when an update leaves the codec in place |
 | `sectors` | Optional: a geometry of the platform other than its `default_sectors` |
 | `stock_download` | Optional: where the stock firmware can be downloaded |
@@ -156,6 +156,13 @@ per-model XOR key's hash and first bytes, never the key). Optional `layout`: the
 added only once it was read on a radio in its bootloader. The flashers then accept no other device. Without it they
 refuse a layout that shows only the bootloader's sectors (from 0x08000000, at most 48 KB): that is the radio's own
 firmware switched on normally, which has the bootloader's IDs and strings but whose erase can reach the bootloader.
+
+`[flash.update_file]` (`usb-bulk-loader`): the loader takes the vendor's update file, which
+`tools/usb_bulk_loader.py` wraps and unwraps. `write_end` is the first program flash address the loader doesn't write
+and `proven_end` the end of what the stock update itself erases; the tool refuses an image whose erase passes
+`write_end`, and one that passes `proven_end` unless asked. Each `[[flash.update_file.stock]]` names a stock file the
+file's transform is derived from: `version`, `size`, `mask_offset` (the file offset of a 256-byte cycle that starts at
+transform index 0) and `mask_sha256`. The transform itself is never stored.
 
 #### Original firmware version
 

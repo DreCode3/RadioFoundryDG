@@ -55,6 +55,18 @@ start = 0xFD1000
 end = 0xFD2000
 what = "the six-byte identity record at 0xFD1000 the loader reads at every start (hardware-cs120d.md 7)"
 
+# The loader's update (hardware-cs120d.md 2.3, 2.4): it writes nothing that starts at or above write_end; the stock
+# V2.01.65 update erases up to proven_end. The update file's transform is derived from the owner's stock file
+[flash.update_file]
+write_end = 0x03200000
+proven_end = 0x0308D000
+
+[[flash.update_file.stock]]
+version = "V2.01.65"
+size = 526094
+mask_offset = 0x7EF80
+mask_sha256 = "201fd139a54f7bcfab9b2cfa0742999eb030965f2e0e274a6e056c3ea0b29ab7"
+
 # The loader enters update mode when PTT and the top key are both held at power-on, before it starts the application
 # (hardware-cs120d.md 2.1)
 [flash.bootloader]

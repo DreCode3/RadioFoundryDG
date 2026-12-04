@@ -1319,6 +1319,7 @@ run-drivers: fd6818Test st7567Test st7735Test st7789Test keymatrixTest sharedPtt
 	./hrc7000AirTest
 	./baofengCalTest
 	python3 -I $(ROOT)/tools/hrc7000_codec.py --self-test
+	python3 -I $(ROOT)/tools/usb_bulk_loader.py --self-test
 .PHONY: run-drivers
 
 # The BK4819 driver: main and LO chips on one shared three-wire bus (docs/spec/hardware-db25d.md 4)

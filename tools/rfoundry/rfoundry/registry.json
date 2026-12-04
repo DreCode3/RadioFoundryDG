@@ -104,6 +104,18 @@
    "original_version": null,
    "original_backup": null,
    "stub": null,
+   "update_file": {
+    "write_end": 52428800,
+    "proven_end": 50909184,
+    "stock": [
+     {
+      "version": "V2.01.65",
+      "size": 526094,
+      "mask_offset": 520064,
+      "mask_sha256": "201fd139a54f7bcfab9b2cfa0742999eb030965f2e0e274a6e056c3ea0b29ab7"
+     }
+    ]
+   },
    "build_options": [],
    "cps_radio_types": []
   },
@@ -243,6 +255,7 @@
      "magic": "TUNE"
     }
    },
+   "update_file": null,
    "build_options": [],
    "cps_radio_types": [
     6
@@ -419,6 +432,7 @@
      "idle": []
     }
    },
+   "update_file": null,
    "build_options": [],
    "cps_radio_types": [
     8,
@@ -544,6 +558,7 @@
      7471104
     ]
    },
+   "update_file": null,
    "build_options": [],
    "cps_radio_types": []
   },
@@ -673,6 +688,7 @@
      7471104
     ]
    },
+   "update_file": null,
    "build_options": [],
    "cps_radio_types": []
   },
@@ -840,6 +856,7 @@
      "idle": []
     }
    },
+   "update_file": null,
    "build_options": [
     {
      "name": "BAND",
@@ -1059,6 +1076,7 @@
      ]
     }
    },
+   "update_file": null,
    "build_options": [],
    "cps_radio_types": [
     5
@@ -1250,6 +1268,7 @@
      "idle": []
     }
    },
+   "update_file": null,
    "build_options": [
     {
      "name": "POWER",
@@ -1387,6 +1406,7 @@
      "data": 2093056
     }
    },
+   "update_file": null,
    "build_options": [],
    "cps_radio_types": []
   }

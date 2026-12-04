@@ -69,6 +69,12 @@ bytes the updater never sends. The transform can be derived from the stock V2.01
 SHA-256, `201fd139a54f7bcfab9b2cfa0742999eb030965f2e0e274a6e056c3ea0b29ab7`; it is never stored in this repository.
 (Clean-room spec, USB captures of one radio.)
 
+[tools/usb_bulk_loader.py](../../tools/usb_bulk_loader.py) wraps a RadioFoundry image in this format, taking the
+transform and header from the owner's stock file each time. It sets the length at `0x14`, keeps `0x6C` to `0x6F` zero,
+pads the image to whole 44-byte blocks with `0xFF` and writes a zero trailer. It refuses an image whose erase would pass
+`0x0308D000`, the end of what the stock update erases, unless asked, and any image whose erase would pass `0x03200000`:
+at most 528,352 and 2,047,980 bytes.
+
 ## 3. Pins
 
 GPIO numbers are pin indices: 0 to 31 bank A, 32 to 63 bank B, 64 to 95 bank C. The full map is
