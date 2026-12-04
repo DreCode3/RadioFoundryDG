@@ -69,6 +69,8 @@ FAMILIES = {
     # loader on the cable, through the RAM stub
     "boot-rom": {"link": "serial-cable", "needs": (), "web": "c7000-stub", "update_mode": None},	# no vendor loader:
     # the SoC's boot ROM serial window on the cable at every power-on, through the RAM stub
+    "usb-bulk-loader": {"link": "usb", "needs": (), "web": None, "update_mode": None},	# a vendor loader started by a
+    # key combination, speaking framed commands on USB bulk endpoints; no RadioFoundry tool or web backend flashes it yet
 }
 # [flash.stub] stock_console: the debug console a stock firmware answers on the cable, by protocol (the web flasher
 # loads the stub through it before RadioFoundry is installed: site/static/js/flasher/usmart.js)

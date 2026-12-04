@@ -15,6 +15,12 @@
 #ifndef HRC_LOADER_CPU_HZ
 #define HRC_LOADER_CPU_HZ	HRC_CPU_HZ
 #endif
+// 1: clock.c parks the CPU on the oscillator and programs the PLL and the bus dividers itself, whatever the loader
+// left. On by default when the loader's rate differs from ours. A board whose loader runs the PLL at a rate that isn't
+// established, or with other bus dividers than ours (APB = CPU / 2), sets it to 1 too
+#ifndef HRC_LOADER_RECLOCK
+#define HRC_LOADER_RECLOCK	(HRC_LOADER_CPU_HZ != HRC_CPU_HZ)
+#endif
 #define HRC_APB_HZ		(HRC_CPU_HZ / 2u)
 #define HRC_LOADER_APB_HZ	(HRC_LOADER_CPU_HZ / 2u)
 

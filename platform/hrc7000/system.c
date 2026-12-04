@@ -112,7 +112,7 @@ HRC_RAMFUNC void hrc_restart(void)
 	__asm__ volatile ("psrclr ie");
 	HRC_CRASH_SOFT_MARK();	// asked for: not the watchdog (crash-log.md 1.3)
 	hrc_rf_safe();
-#if HRC_LOADER_CPU_HZ != HRC_CPU_HZ
+#if HRC_LOADER_RECLOCK
 	hrc_clock_restore_loader();	// the clock manager survives a soft reset: the loader has to start on its own PLL
 #endif
 	QUAD_ENABLE = 0;	// XIP controller back to its reset mode, so the ROM and bootloader can read flash. A soft
@@ -175,7 +175,7 @@ HRC_RAMFUNC static bool enter_stub(uint32_t entry)
 	QUAD_ENABLE = 0;				// XIP controller back to reset mode: the program flash is the SSI's
 	LCSFC_BAUDR = 4;				// (both registers: a later soft reset keeps the divider)
 							// again, as hrc_restart does. No DMA reaches SRAM on this board
-#if HRC_LOADER_CPU_HZ != HRC_CPU_HZ
+#if HRC_LOADER_RECLOCK
 	// The stub is built for the loader's clocks (its UART divisor and tick come from them): put them back, then the
 	// divisor that gives 115200 on them. The transmitter drains first, at our own clock, so the last reply isn't cut
 	hrc_host_uart_drain();

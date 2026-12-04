@@ -4,9 +4,9 @@
 //
 // The Baofeng bootloader starts us with the chip already running (it drives a display and the UART) on the 168 MHz PLL.
 // The PLL steps run only when the system clock still comes from the 24 MHz oscillator (CLK_MGR_CTRL bits 3:2 set), or
-// when the board's loader leaves another rate (HRC_LOADER_CPU_HZ differs from HRC_CPU_HZ: an IAP loader at 72
-// MHz). Reprogramming a PLL the CPU is clocked from is not safe, so that case first moves the SoC clock to the
-// oscillator, then follows the PLL re-configuration flow of the user guide (4.2.3.2). Everything here runs from RAM: it
+// when the board's loader leaves another rate or one we can't rely on (HRC_LOADER_RECLOCK: an IAP loader at 72 MHz).
+// Reprogramming a PLL the CPU is clocked from is not safe, so that case first moves the SoC clock to the oscillator,
+// then follows the PLL re-configuration flow of the user guide (4.2.3.2). Everything here runs from RAM: it
 // changes the XIP flash controller's timing, and polls with a cycle loop (no timer yet).
 #include "platform.h"
 
@@ -24,7 +24,7 @@
 #define PLL_POSTDIV2	2u	// / 2 / 2 = 168 MHz
 #define PLL_OUT_HZ	(HRC_XTAL_HZ / PLL_REFDIV * PLL_FBDIV / PLL_POSTDIV1 / PLL_POSTDIV2)
 _Static_assert(PLL_OUT_HZ == 168000000u, "the PLL set-up below is the 168 MHz one");
-#if HRC_LOADER_CPU_HZ != HRC_CPU_HZ
+#if HRC_LOADER_RECLOCK
 _Static_assert(HRC_CPU_HZ == PLL_OUT_HZ, "a board that reclocks runs at the PLL set-up's rate");
 #endif
 #define POLL_LIMIT	20000u	// x about 100 us: 2 s, then give up and stay on the oscillator
@@ -127,7 +127,7 @@ HRC_RAMFUNC void hrc_clock_init(void)
 			(void)wait_bit(1u << 30);		// switch done
 		}
 	}
-#if HRC_LOADER_CPU_HZ != HRC_CPU_HZ
+#if HRC_LOADER_RECLOCK
 	else {
 		// The loader's PLL (HRC_LOADER_CPU_HZ) runs the CPU: park it on the oscillator, re-program the PLL to ours,
 		// come back. If the new PLL never locks, the loader's setting goes back so the CPU is not left at 24 MHz

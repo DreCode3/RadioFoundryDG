@@ -2,6 +2,7 @@
 # Copyright (c) 2026 The RadioFoundry Authors
 # HR_C7000 feature defaults, read after the board's config.mk (a board's ?= wins) and before config/features.mk.
 # The platform has no USB device driver: the host link (CPS, hotspot, debug link) runs on the programming cable's UART
+# where the radio has one
 CONFIG_USB ?= n
 CONFIG_HOSTLINK ?= y
 # The IP link: PPP on the host port (no USB network adapter), and with it the IP gateway and every service riding it.
@@ -14,8 +15,14 @@ CONFIG_NET_PPP ?= $(if $(and $(filter y,$(CONFIG_HOSTLINK)),$(filter y,$(CONFIG_
 # limit on these radios. Three hold a browser's two and rigctld (TIME_WAIT slots are reused)
 TCP_CONNS ?= 3
 MCU_DEFS += -DTCP_CONNS=$(TCP_CONNS)
-# What no radio on the platform has, one switch per line with the reason (docs/build-config.md, "Unsupported, not
-# written, unconfirmed"): ci's maximal configuration leaves these off. The SoC has a USB controller, but no radio
-# wires it to a connector (docs/spec/hardware-dm32.md 3.11)
+# What a radio on the platform lacks, one switch per line with the reason (docs/build-config.md, "Unsupported, not
+# written, unconfirmed"): ci's maximal configuration leaves these off. The SoC has a USB controller
+# (docs/spec/hardware-dm32.md 3.11); a board that wires it to a connector sets HRC_USB_PORT := y in its config.mk, and
+# there it is a driver not yet written rather than missing hardware
+ifeq ($(HRC_USB_PORT),y)
+BOARD_NOT_WRITTEN += USB	# the platform has no USB device driver yet
+BOARD_NOT_WRITTEN += USB_NETWORK	# needs the USB device driver (above)
+else
 BOARD_UNSUPPORTED += USB	# no USB data port: the host link runs on the programming cable's UART
 BOARD_UNSUPPORTED += USB_NETWORK	# no USB data port for the network adapter: PPP on the host UART stands in
+endif
