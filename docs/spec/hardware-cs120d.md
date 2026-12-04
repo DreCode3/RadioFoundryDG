@@ -191,3 +191,8 @@ Written from the schematic and not yet run: the board's pins and start-up levels
 hold and switch, and diagnostics lines with the raw key, channel switch, battery, power-detect and RSSI readings. The
 radio driver is a stub that refuses to transmit. Open: the radio driver, the USB driver, storage, the battery scale,
 the channel switch's codes and the front keys' places.
+
+Until the UI has 128 x 32 layouts the default build shows a bring-up screen in place of the core's drawing
+(`CS120D_BRINGUP`, `bringup_cs120d.c`): an orientation and column pattern, then the keys held, the raw key and switch
+lines, the raw battery and power-detect readings and the data flash's ID. The bench steps are in
+[cs120d-bringup.md](../testing/cs120d-bringup.md).

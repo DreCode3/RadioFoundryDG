@@ -97,21 +97,42 @@ static void init(void)
 	ready = true;
 }
 
+// With CS120D_BRINGUP the bring-up screen owns the panel: the core's frames are dropped
 static void flush(const void *fb, uint16_t y0, uint16_t y1)
 {
-	if (!ready || fb == NULL) {
+	if (CS120D_BRINGUP || !ready || fb == NULL) {
 		return;
 	}
 	st7567_write_rows(&panel, (const uint8_t *)fb, y0, y1);
+}
+
+bool cs120d_display_ready(void)
+{
+	return ready;
+}
+
+void cs120d_display_frame(const uint8_t *fb)
+{
+	if (ready) {
+		st7567_write_rows(&panel, fb, 0, st7567_rows(&panel));
+	}
 }
 
 // PWM1 on PTA16, with the settings another HR_C7000 board already runs on this channel. The stock firmware only
 // switches the lamp, so dimming is untested on this radio
 static const hrc_backlight_t backlight = { .ch = 1, .cfg = 0x320u, .rpt = 5u, .period = 24000u };
 
-static void set_backlight(uint8_t percent)
+void cs120d_backlight(uint8_t percent)
 {
 	hrc_backlight_pwm(&backlight, percent);
+}
+
+// With CS120D_BRINGUP the bring-up screen sets the backlight, whatever the core's timeout says
+static void set_backlight(uint8_t percent)
+{
+	if (!CS120D_BRINGUP) {
+		cs120d_backlight(percent);
+	}
 }
 
 const hal_display_t cs120d_display = {

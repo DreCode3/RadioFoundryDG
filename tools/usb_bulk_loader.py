@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
 """usb_bulk_loader: the vendor's update file for radios whose loader takes it over USB bulk endpoints (board.toml
-[flash] family "usb-bulk-loader"; the format and the loader are on each board's hardware page, for the CS120D
-docs/spec/hardware-cs120d.md 2.3 and 2.4).
+[flash] family "usb-bulk-loader", with a [flash.update_file] table; the format and the loader are on each such
+board's hardware page).
 
     usb_bulk_loader.py check STOCK                       derive and check the transform from your stock file, check
                                                          that unwrapping and wrapping it again gives the same file

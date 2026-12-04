@@ -23,6 +23,8 @@ enum {
 	KEY_COUNT
 };
 
+// The debounced keys, as the last scan reported them
+uint32_t cs120d_keys(void);
 // Raw key state for the diagnostics page: matrix keys as a bit per strobe * 4 + input, the direct pins in bits 20-24
 uint32_t cs120d_key_raw(void);
 // The channel switch's four contacts as read now, bit 0 = PTB7, 1 = closed
@@ -30,6 +32,16 @@ uint8_t cs120d_chswitch_raw(void);
 // The last raw readings of the battery and power-detect ADC channels
 uint16_t cs120d_battery_raw(void);
 uint16_t cs120d_power_detect_raw(void);
+
+// --- Bring-up (bringup_cs120d.c): CS120D_BRINGUP replaces what the core draws, and its backlight and LED settings,
+// with the bring-up screen, until the UI has 128x32 layouts (board.mk) ---
+#ifndef CS120D_BRINGUP
+#define CS120D_BRINGUP	0
+#endif
+void cs120d_bringup_start(void);
+bool cs120d_display_ready(void);
+void cs120d_display_frame(const uint8_t *fb);	// 32 rows in the core's 1 bpp row format
+void cs120d_backlight(uint8_t percent);
 
 // --- Diagnostics (diag_cs120d.c) ---
 bool cs120d_diag_line(uint8_t i, char *buf, uint8_t len);

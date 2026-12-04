@@ -56,9 +56,12 @@ static bool switch_on(void)
 	return off_count < SWITCH_SAMPLES;
 }
 
+// With CS120D_BRINGUP the bring-up screen cycles the LEDs itself
 static void led(uint8_t which, bool on)
 {
-	hrc_pin_write(which == LED_RED ? PIN_LED_TX : PIN_LED_RX, on);
+	if (!CS120D_BRINGUP) {
+		hrc_pin_write(which == LED_RED ? PIN_LED_TX : PIN_LED_RX, on);
+	}
 }
 
 const hal_power_t cs120d_power = {

@@ -16,3 +16,7 @@ BOARD_DIRS := boards/cs120d drivers/display/st7567 drivers/flash/spi_nor drivers
 # The panel is 128x32 at 1 bit per pixel. The UI has no 128x32 layouts yet, so until it does the core draws its 128x64
 # ones into a 1 KB frame buffer of 64 rows and the panel shows the top 32 (display_cs120d.c)
 MCU_DEFS   += -DGFX_FB_BYTES=1024u -DGFX_MAX_ROWS=64u
+# The bring-up screen (bringup_cs120d.c) in place of the core's drawing, the default until the UI has 128x32 layouts:
+# a pattern for orientation, then the raw keys, switch, battery and data flash ID. CS120D_BRINGUP=0 shows the core's UI
+CS120D_BRINGUP ?= 1
+MCU_DEFS   += -DCS120D_BRINGUP=$(CS120D_BRINGUP)

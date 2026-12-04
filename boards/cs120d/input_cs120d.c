@@ -97,6 +97,11 @@ static uint32_t scan(void)
 	return stable;
 }
 
+uint32_t cs120d_keys(void)
+{
+	return stable;
+}
+
 uint32_t cs120d_key_raw(void)
 {
 	return raw_matrix;

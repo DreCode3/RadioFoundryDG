@@ -126,4 +126,7 @@ void board_init(void)
 	hrc_flash_spi0_configure(&flash_cfg);
 	cs120d_power.init();
 	hrc_flash_spi0.init();
+	if (CS120D_BRINGUP) {
+		cs120d_bringup_start();
+	}
 }
