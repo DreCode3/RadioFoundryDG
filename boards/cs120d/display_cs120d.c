@@ -105,8 +105,8 @@ static void flush(const void *fb, uint16_t y0, uint16_t y1)
 	st7567_write_rows(&panel, (const uint8_t *)fb, y0, y1);
 }
 
-// PWM1 on PTA16 with the settings the DB25-D uses on the same channel (docs/spec/hardware-db25d.md 5). The stock
-// firmware only switches the lamp, so dimming is untested on this radio
+// PWM1 on PTA16, with the settings another HR_C7000 board already runs on this channel. The stock firmware only
+// switches the lamp, so dimming is untested on this radio
 static const hrc_backlight_t backlight = { .ch = 1, .cfg = 0x320u, .rpt = 5u, .period = 24000u };
 
 static void set_backlight(uint8_t percent)

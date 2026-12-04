@@ -7,7 +7,7 @@
 #define CS120D_PINS_H
 
 #define PIN_BACKLIGHT		0x10	// PTA16, LAMP: high = on. Also the SoC's PWM1 output
-#define PIN_FLASH_CS		0x12	// data flash chip select, low = selected (provisional: the other HR_C7000 boards' pin)
+#define PIN_FLASH_CS		0x12	// data flash chip select, low = selected, as a GPIO (hardware-cs120d.md 7)
 #define PIN_IF_PDN		0x17	// PTA23, AK2365A power down
 #define PIN_IF_RSTN		0x18	// PTA24, AK2365A reset, low = in reset
 #define PIN_IF_CLK		0x19	// PTA25, AK2365A serial clock

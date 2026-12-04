@@ -145,8 +145,19 @@ The radio driver is not written yet. (Schematic, clean-room spec.)
 
 ## 7. Data flash
 
-The data flash is a 16 MB W25Q128-class chip (IC401) on SPI0. Its chip-select pin is taken to be PTA18, as on the
-other HR_C7000 radios, and is to be confirmed. The stock firmware uses:
+The data flash is a 16 MB W25Q128-class chip (IC401), alone on its bus:
+
+| Chip pin | SoC pin | Use here |
+| --- | --- | --- |
+| `/CS` | PTA18, pulled up by 100 kΩ | GPIO, low = selected |
+| `CLK`, `DI`, `DO` | PTA20, PTA21, PTA22 | SPI0 clock, master out and master in |
+| `/WP`, `/HOLD` | none, tied high | |
+
+PTA18 is also SPI0's own chip-select output; this build keeps it a GPIO and gives the other three pins to the SPI0
+controller. Stock drives all four pins as GPIO. The program flash is on the SoC's separate program-flash interface.
+(Schematic, SoC guide, clean-room spec.)
+
+The stock firmware uses:
 
 | Address | Contents |
 | --- | --- |
