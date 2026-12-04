@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // ST7567 driver: the init stream, bus begin / end pairing, and the page transposition of a 1 bpp frame buffer
-// (docs/spec/hardware-dm1801pro.md 3)
+// (docs/spec/hardware-dm1801pro.md 3), and a 32-row panel
 #include <stdio.h>
 #include <string.h>
 #include "display/st7567/st7567.h"
@@ -107,11 +107,38 @@ static void test_rows(void)
 	CHECK(n_cmds == 2 && cmds[0] == 0x81 && cmds[1] == 0x3F);
 }
 
+// A 128x32 panel (pages = 4, column 0): init clears four pages only, rows clamp at 32, and the default stays 64 rows
+static void test_short_panel(void)
+{
+	static const st7567_t short_panel = { .bus = &bus, .col_offset = 0, .regulator = 3, .contrast = 0x38, .bias = 0,
+		.pages = 4 };
+	CHECK(st7567_rows(&short_panel) == 32 && st7567_rows(&panel) == 64);
+	clear_log();
+	st7567_init(&short_panel);
+	CHECK(depth == 0 && data_calls == 4 && page_sent[4] == 0 && page_sent[7] == 0);
+	int col0 = 0;
+	for (int i = 0; i + 2 < n_cmds; i++) {
+		if ((cmds[i] & 0xF0) == 0xB0 && cmds[i + 1] == 0x10 && cmds[i + 2] == 0x00) {
+			col0++;
+		}
+	}
+	CHECK(col0 == 4);
+	uint8_t fb[32 * ST7567_WIDTH / 8];
+	memset(fb, 0xFF, sizeof fb);
+	clear_log();
+	st7567_write_rows(&short_panel, fb, 24, 64);	// clamped to 32 rows: page 3 only
+	CHECK(data_calls == 1 && page_sent[3] == 1);
+	clear_log();
+	st7567_write_rows(&short_panel, fb, 32, 40);	// wholly below the panel: nothing
+	CHECK(data_calls == 0 && depth == 0);
+}
+
 int main(void)
 {
 	test_transpose();
 	test_init();
 	test_rows();
+	test_short_panel();
 	if (failures) {
 		printf("st7567Test: %d failures\n", failures);
 		return 1;

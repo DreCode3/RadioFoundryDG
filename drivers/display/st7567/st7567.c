@@ -37,6 +37,16 @@ void st7567_page_bytes(const uint8_t *fb, uint8_t page, uint8_t out[ST7567_WIDTH
 	}
 }
 
+static uint8_t page_count(const st7567_t *p)
+{
+	return (p->pages != 0 && p->pages <= ST7567_PAGES) ? p->pages : (uint8_t)ST7567_PAGES;
+}
+
+uint16_t st7567_rows(const st7567_t *p)
+{
+	return (uint16_t)(page_count(p) * 8u);
+}
+
 static void go_to(const st7567_t *p, uint8_t page)
 {
 	p->bus->cmd((uint8_t)(CMD_PAGE | page));
@@ -64,7 +74,7 @@ void st7567_init(const st7567_t *p)
 	b->cmd(CMD_ALL_PIXELS_OFF);
 	b->cmd(CMD_NORMAL);
 	static const uint8_t zero[ST7567_WIDTH];
-	for (uint8_t pg = 0; pg < ST7567_PAGES; pg++) {
+	for (uint8_t pg = 0; pg < page_count(p); pg++) {
 		go_to(p, pg);
 		b->data(zero, ST7567_WIDTH);
 	}
@@ -74,8 +84,8 @@ void st7567_init(const st7567_t *p)
 
 void st7567_write_rows(const st7567_t *p, const uint8_t *fb, uint16_t y0, uint16_t y1)
 {
-	if (y1 > ST7567_HEIGHT) {
-		y1 = ST7567_HEIGHT;
+	if (y1 > st7567_rows(p)) {
+		y1 = st7567_rows(p);
 	}
 	if (y0 >= y1) {
 		return;
