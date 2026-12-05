@@ -51,6 +51,7 @@ steps 8 and 10).
 The approved design (theme framework boundary, menu tree, settings groups, naming, layout, Home, order of work) is in
 [fork-notes/gui-plan.md](fork-notes/gui-plan.md). Read it before any GUI work and keep it current when the user
 decides something.
+The CS120D's 128 x 32 UI decisions are in [fork-notes/cs120d-ui.md](fork-notes/cs120d-ui.md).
 
 ## Upstream pull request requirements
 
