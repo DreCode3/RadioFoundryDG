@@ -65,21 +65,21 @@ def test_keys_move_the_channel(home):
 
 @pytest.mark.feature("ui_navigation")
 def test_hub_and_back(home):
-    """OK opens the Hub (seven destinations, numbered); a digit opens one; BACK goes up one level; long BACK goes Home
-    from any depth (information-architecture.md, key meanings). A radio without a CONTEXT key has Last caller first,
-    number 0; the others keep their numbers."""
+    """OK opens Menu (eight entries, numbered as the keypad; 9 is empty); a digit opens one; BACK goes up one level;
+    long BACK goes Home from any depth (information-architecture.md, key meanings). A radio without a CONTEXT key has
+    Last caller first, number 0; the others keep their numbers."""
     r = home
     r.press("ok")
     s = wait_screen(r, "hub", "the Hub on OK")
-    assert s["ui.depth"] == "1" and s["ui.count"] in ("7", "8"), s
+    assert s["ui.depth"] == "1" and s["ui.count"] in ("8", "9"), s
     r.press("1")
     s = wait_screen(r, "contacts", "Contacts on 1")
     assert s["ui.depth"] == "2"
     r.press("back")
     wait_screen(r, "hub", "BACK goes up to the Hub")
     if "UI_SETTINGS" in r.features():
-        r.press("7")
-        wait_screen(r, "settings", "Settings on 7")
+        r.press("8")
+        wait_screen(r, "settings", "Settings on 8")
         r.press("2")
         wait_screen(r, "group", "a settings group on 2")
     else:
@@ -148,7 +148,7 @@ def test_key_lock(home):
 @pytest.mark.feature("ui_navigation")
 @pytest.mark.needs_switch("DMR")
 def test_talk_target_picker_on_long_context(home):
-    """Long # opens the talk target picker on a DMR channel (Recent is Hub 3)."""
+    """Long # opens the talk target picker on a DMR channel (the call log is Menu 3)."""
     r = dmr_home(home)
     r.press("context", LONG)
     wait_screen(r, "picker", "talk target picker on long #")
@@ -162,7 +162,7 @@ def test_recent_from_the_hub(home):
     r.press("ok")
     wait_screen(r, "hub")
     r.press("3")
-    wait_screen(r, "recent", "Recent on 3")
+    wait_screen(r, "recent", "the call log on 3")
     r.press("back", LONG)
     wait_screen(r, "home")
 
@@ -170,7 +170,8 @@ def test_recent_from_the_hub(home):
 @pytest.mark.feature("channel_list")
 @pytest.mark.needs_switch("CHANNEL_LIST")
 def test_zones_and_channels_lists(home):
-    """Hub 4 lists the VFO and the zones, hub 5 every channel by number; OK on a channel opens its settings page."""
+    """Menu 4 lists the VFO and the zones, Settings > Programming > Channels (its first row) every channel by number; OK
+    on a channel opens its settings page."""
     r = home
     if "CHANNEL_LIST" not in r.features():
         skip("not_built", "built without CONFIG_CHANNEL_LIST: no Zones or Channels list")
@@ -181,8 +182,10 @@ def test_zones_and_channels_lists(home):
     assert as_int(s.get("ui.count")) >= 2, s			# the VFO and at least one zone
     r.press("back")
     wait_screen(r, "hub")
-    r.press("5")
-    s = wait_screen(r, "channels", "Channels on 5")
+    # Settings > Programming's first row; without the Settings menu, Menu's Settings entry lists it first
+    for k in (("8", "9", "ok") if "UI_SETTINGS" in r.features() else ("8", "ok")):
+        r.press(k)
+    s = wait_screen(r, "channels", "Channels, Programming's first row")
     if as_int(s.get("ui.count")) == 0:
         skip("state", "no channels in the codeplug")
     r.press("ok")
@@ -193,18 +196,23 @@ def test_zones_and_channels_lists(home):
 
 @pytest.mark.feature("diag")
 def test_diagnostics_page(home):
-    """Diagnostics live in Tools (Hub 6, then 7); long BACK on Home no longer opens them."""
+    """Diagnostics live in Settings > Programming, found here by name (Settings 0 is Find); long BACK on Home doesn't
+    open them."""
     r = home
+    if "UI_SETTINGS" not in r.features():
+        # Menu's Settings entry lists Programming's pages, Diagnostics last
+        for k in ("ok", "8", "up"):
+            r.press(k)
+        list_screen = "settings"
+    else:
+        r.open_setting("Diagnostics", "TITLE_DIAGNOSTICS", "3424")	# "diag"
+        list_screen = "group"
     r.press("ok")
-    wait_screen(r, "hub")
-    r.press("6")
-    wait_screen(r, "tools", "Tools on 6")
-    r.press("7")
-    s = r.wait_for(lambda v: v.get("ui.screen") in ("diag", "tools"), sections=("link",), what="diagnostics")
+    s = r.wait_for(lambda v: v.get("ui.screen") in ("diag", list_screen), sections=("link",), what="diagnostics")
     if s["ui.screen"] != "diag":
         skip("not_built", "built without CONFIG_DIAG")
     r.press("back")
-    wait_screen(r, "tools", "BACK leaves the diagnostics")
+    wait_screen(r, list_screen, "BACK leaves the diagnostics")
     r.press("back", LONG)
     wait_screen(r, "home")
 
@@ -464,7 +472,7 @@ def test_picker_focus_target(home):
 
 
 def settings_keys(r, keys):
-    """Run a key sequence from Home (Settings is Hub 7; groups 1-9 then 0), then go Home. A test that uses it for a
+    """Run a key sequence from Home (Settings is Menu 8; groups 1-9, Radio info by Up), then go Home. A test that uses it for a
     feature other than ui_settings carries @pytest.mark.needs_switch("UI_SETTINGS")."""
     if "UI_SETTINGS" not in r.features():
         skip("not_built", "built without CONFIG_UI_SETTINGS: no Settings menu")
@@ -474,31 +482,78 @@ def settings_keys(r, keys):
     wait_screen(r, "home")
 
 
+@pytest.mark.feature("key_assign")
+@pytest.mark.needs_switch("UI_SETTINGS")
+@pytest.mark.codeplug_write
+def test_home_back_key_can_open_quick(home):
+    r = home
+    view = ui(r)
+    if "key.home_back.bit" not in view:
+        skip("no_hw", "no assignable Home key that acts as Back")
+    bit = int(view["key.home_back.bit"])
+    focus = 3 + 2 * int(view["key.home_back.role"])
+    saved = int(view["key.home_back.press"])
+    quick = 22  # KEYFN_QUICK in core/input/keyassign.h
+
+    def assign(function):
+        r.go_home()
+        for key in ("ok", "8", "8", *("down",) * focus):
+            r.press(key)
+        assert ui(r).get("ui.focus") == str(focus)
+        for _ in range(24):
+            before = ui(r)["key.home_back.press"]
+            if before == str(function):
+                r.go_home()
+                return
+            for key in ("ok", "down", "ok"):	# the pick list's next value
+                r.press(key)
+            r.wait_for(lambda v: v.get("key.home_back.press") != before, sections=("link",),
+                       what="the Home key function saved")
+        raise AssertionError(f"the Home key did not offer function {function}")
+
+    def tap():
+        r.link.keys_mask(1 << bit, 100)
+        r.link.wait_keys_idle()
+
+    try:
+        assign(quick)
+        tap()
+        wait_screen(r, "quick")
+        tap()
+        wait_screen(r, "home")
+        r.press("ok")
+        wait_screen(r, "hub")
+        tap()
+        wait_screen(r, "home")
+    finally:
+        assign(saved)
+
+
 @pytest.mark.feature("ui_settings")
 def test_long_press_time_reaches_input(home):
-    """Settings > Keys > Long press time: the gesture engine uses the new time at once (input.long_ms)."""
+    """Settings > Buttons > Long press time: the gesture engine uses the new time at once (input.long_ms)."""
     r = home
     before = as_int(r.view(["link"]).get("input.long_ms"))
     if before is None:
         skip("not_built", "firmware without input.long_ms")
     if before >= 1200:
         skip("state", "the long press time is already at its maximum")
-    settings_keys(r, "ok 7 8 ok up ok")
+    settings_keys(r, "ok 8 8 ok up ok")
     try:
         r.wait_for(lambda x: as_int(x.get("input.long_ms")) == before + 100, sections=("link",),
                    what="long press time +100 ms")
         s = r.view(["storage"])
         assert as_int(s.get("settings.long_press_ms")) == before + 100, s
     finally:
-        settings_keys(r, "ok 7 8 ok down ok")
+        settings_keys(r, "ok 8 8 ok down ok")
     r.wait_for(lambda x: as_int(x.get("input.long_ms")) == before, sections=("link",), what="long press time back")
 
 
 @pytest.mark.feature("vfo")
 @pytest.mark.needs_switch("UI_SETTINGS")
 def test_vfo_step_setting(home):
-    """Settings > Talk & listen > VFO step: the radio core takes the new step (core.vfo_step_hz). OK steps through the
-    list, so going the rest of the way round puts back the step the radio had."""
+    """Settings > Receive & VFO > VFO step: the radio core takes the new step (core.vfo_step_hz). The pick list opens on
+    the step the radio has, so the next one down changes it and the one up from there puts it back."""
     r = home
     if "VFO" not in r.features():
         skip("not_built", "built without the VFO")
@@ -506,25 +561,24 @@ def test_vfo_step_setting(home):
     if core.get("bcast") == "1":
         skip("state", "in the broadcast band the step is the FM broadcast step's")
     before = core["vfo_step_hz"]
-    row = "ok 7 3 down down down down"
-    values = 11 if "AM_RX" in r.features() else 10     # 8.33 kHz is listed with air band receive
-    settings_keys(r, row + " ok")
+    row = "ok 8 5 down"
+    settings_keys(r, row + " ok down ok")
     try:
         r.wait_for(lambda x: x.get("vfo_step_hz") != before, sections=("core",), what="another VFO step")
     finally:
-        settings_keys(r, row + " ok" * (values - 1))
+        settings_keys(r, row + " ok up ok")
     r.wait_for(lambda x: x.get("vfo_step_hz") == before, sections=("core",), what="the VFO step back")
 
 
 @pytest.mark.feature("key_lock")
 def test_auto_lock(home):
-    """Settings > Key lock > Auto lock 30 s locks the keys after 30 s without a key; set back to Off after."""
+    """Settings > Security & keypad lock > Auto lock 30 s locks the keys after 30 s without a key; set back to Off after."""
     r = home
     if r.unlock_key() == "none":
         skip("no_hw", "no key on the radio unlocks: auto lock never locks it")
     if as_int(r.view(["storage"]).get("settings.auto_lock_s"), 0) != 0:
         skip("state", "auto lock is already on")
-    settings_keys(r, "ok 7 9 ok")
+    settings_keys(r, "ok 8 7 ok down ok")	# Auto lock's pick list: Off, then 30 s
     try:
         r.wait_for(lambda x: x.get("settings.auto_lock_s") == "30", sections=("storage",), what="auto lock 30 s")
         assert ui(r)["ui.locked"] == "0"
@@ -544,29 +598,77 @@ def ui_flags(r):
 
 
 @pytest.mark.feature("ui_color")
+@pytest.mark.needs_switch("UI_SETTINGS")
 def test_theme_is_kept(home):
-    """Settings > Display > Theme: Light is stored (settings.theme) and the screen changes; back to Dark after."""
+    """Settings > Display > Colors: Light is stored (settings.theme) and the screen changes; back to Dark after."""
     r = home
     s = storage(r)
     if "settings.theme" not in s:
         skip("not_built", "firmware without settings.theme")
     if s["settings.theme"] != "0":
-        skip("state", "the theme isn't Dark")
+        skip("state", "the colors aren't Dark")
     if r.version().get("display", "").endswith("x1"):
-        skip("no_hw", "a monochrome screen has no themes (the radio says so)")
+        skip("no_hw", "a monochrome screen has no colors to pick (the radio says so)")
+    if "UI_SETTINGS" not in r.features():
+        skip("not_built", "built without CONFIG_UI_SETTINGS: no Settings menu")
     _, before = r.shot_until(lambda d: True, what="Home")
-    settings_keys(r, "ok 7 2 down down ok")
+    # Colors is the reference theme's row, after Theme where the radio has two looks: opened by name, and not there
+    # while the panels look is in use. Its pick list: Dark (checked), Light, High contrast, Night (red)
+    if not r.open_setting("Colors", "SET_LABEL_COLORS", "265677", required=False):
+        skip("state", "no Colors row: the look in use has its own palettes (Settings > Display > Theme)")
+    for k in ("ok", "down", "ok"):
+        r.press(k)
+    r.go_home()
     try:
-        r.wait_for(lambda x: x.get("settings.theme") == "1", sections=("storage",), what="theme Light stored")
-        r.shot_until(lambda d: diff_fraction(before, d) > 0.2, what="Home in the light theme")
+        r.wait_for(lambda x: x.get("settings.theme") == "1", sections=("storage",), what="colors Light stored")
+        r.shot_until(lambda d: diff_fraction(before, d) > 0.2, what="Home in the light colors")
     finally:
-        settings_keys(r, "ok 7 2 down down ok ok")
-    r.wait_for(lambda x: x.get("settings.theme") == "0", sections=("storage",), what="theme Dark again")
+        r.open_setting("Colors", "SET_LABEL_COLORS", "265677")
+        r.press("ok")
+        r.pick_first()
+        r.go_home()
+    r.wait_for(lambda x: x.get("settings.theme") == "0", sections=("storage",), what="colors Dark again")
+
+
+@pytest.mark.feature("ui_theme_panels")
+@pytest.mark.needs_switch("UI_SETTINGS")
+def test_theme_choice_switches_the_look(home):
+    """Settings > Display > Theme (a radio with two looks that fit its display): the other look is stored
+    (settings.gui_theme) and Home changes at once; the look the radio had is put back after (stored by its number
+    where it was 0, the build's default: the same look)."""
+    r = home
+    s = storage(r)
+    if "settings.gui_theme" not in s:
+        skip("not_built", "firmware without settings.gui_theme")
+    if "UI_SETTINGS" not in r.features():
+        skip("not_built", "built without CONFIG_UI_SETTINGS: no Settings menu")
+    stored = s["settings.gui_theme"]
+    _, before = r.shot_until(lambda d: True, what="Home")
+    if not r.open_setting("Theme", "SET_LABEL_THEME", "84363", required=False):
+        skip("other_board", "no Theme row: this firmware has one look for this display")
+    # The pick list checks the look in use and lists two: Down, or Up from the second, picks the other
+    r.press("ok")
+    r.wait_for(lambda v: v.get("ui.screen") == "pick", sections=("link",), what="the Theme pick list")
+    first = as_int(r.view(["link"]).get("ui.focus"), 0) == 0
+    r.press("down" if first else "up")
+    r.press("ok")
+    r.go_home()
+    try:
+        r.wait_for(lambda x: x.get("settings.gui_theme") not in ("", stored), sections=("storage",),
+                   what="the other look stored")
+        r.shot_until(lambda d: diff_fraction(before, d) > 0.2, what="Home in the other look")
+    finally:
+        r.open_setting("Theme", "SET_LABEL_THEME", "84363")
+        r.press("ok")
+        r.wait_for(lambda v: v.get("ui.screen") == "pick", sections=("link",), what="the Theme pick list")
+        r.press("up" if first else "down")
+        r.press("ok")
+        r.go_home()
 
 
 @pytest.mark.feature("ui_settings")
 def test_updown_changes_the_zone(home):
-    """Settings > Keys > Up/Down on Home = Zone: Up on Home moves to the next zone, not the next channel."""
+    """Settings > Buttons > Up/Down on Home = Zone: Up on Home moves to the next zone, not the next channel."""
     r = home
     s = storage(r)
     if "settings.updown_home" not in s:
@@ -576,7 +678,7 @@ def test_updown_changes_the_zone(home):
     if as_int(r.core().get("zone_count"), 2) < 2:
         skip("state", "only one zone")
     zone = as_int(r.core().get("zone_index"))
-    settings_keys(r, "ok 7 8 down down ok")
+    settings_keys(r, "ok 8 8 down down ok down ok")
     try:
         r.wait_for(lambda x: x.get("settings.updown_home") == "1", sections=("storage",), what="Up/Down = Zone")
         r.press("up")
@@ -584,7 +686,7 @@ def test_updown_changes_the_zone(home):
         r.press("down")
         r.wait_for(lambda x: as_int(x.get("zone_index")) == zone, what="the zone back on DOWN")
     finally:
-        settings_keys(r, "ok 7 8 down down ok ok")
+        settings_keys(r, "ok 8 8 down down ok up ok")
     r.wait_for(lambda x: x.get("settings.updown_home") == "0", sections=("storage",), what="Up/Down = Channel again")
 
 
@@ -602,7 +704,7 @@ def test_privacy_key_entry(home):
         skip("not_built", "built without CONFIG_UI_SETTINGS: no Settings menu")
     if s["settings.privacy_type"] != "0":
         skip("state", "a privacy key is set already: not overwriting it")
-    settings_keys(r, "ok 7 4 ok down ok 1 2 3 ok")
+    settings_keys(r, "ok 8 6 ok down ok down ok 1 2 3 ok")
     try:
         r.wait_for(lambda x: x.get("settings.privacy_type") == "1", sections=("storage",), what="key type 8-bit")
         if r.core().get("mode") == "dmr":
@@ -613,14 +715,14 @@ def test_privacy_key_entry(home):
             leave_quick(r)
             r.press("back")
     finally:
-        settings_keys(r, "ok 7 4 ok ok")	# 8-bit -> 16-bit -> Off
+        settings_keys(r, "ok 8 6 ok up ok")	# 8-bit -> Off, the pick list's first value
     r.wait_for(lambda x: x.get("settings.privacy_type") == "0", sections=("storage",), what="the key removed")
 
 
 @pytest.mark.feature("key_lock")
 @pytest.mark.radio_tx
 def test_ptt_when_locked_off(home, pytestconfig):
-    """Settings > Key lock > PTT when locked Off: with the keys locked an injected PTT doesn't transmit and the UI
+    """Settings > Security & keypad lock > PTT when locked Off: with the keys locked an injected PTT doesn't transmit and the UI
     says how to unlock. Marked radio_tx: if the block failed the radio would key up (lowest power), so it does that
     on the DMR test channel (--dmr-freq), not on whatever channel the radio was left on (a receive-only one is refused
     by the TX guard before the radio sees the PTT)."""
@@ -635,7 +737,7 @@ def test_ptt_when_locked_off(home, pytestconfig):
     if r.unlock_key() != "quick":
         skip("no_hw", "the radio has no QUICK key to lock and unlock it with")
     r.lowest_power()
-    settings_keys(r, "ok 7 9 down ok")
+    settings_keys(r, "ok 8 7 down ok")
     try:
         r.wait_for(lambda x: not as_int(x.get("settings.ui_flags"), 0x10) & 0x10, sections=("storage",),
                    what="PTT when locked off")
@@ -654,21 +756,21 @@ def test_ptt_when_locked_off(home, pytestconfig):
     finally:
         if ui(r).get("ui.locked") == "1":
             r.press("quick", LONG)
-        settings_keys(r, "ok 7 9 down ok")
+        settings_keys(r, "ok 8 7 down ok")
     r.wait_for(lambda x: as_int(x.get("settings.ui_flags"), 0) & 0x10, sections=("storage",),
                what="PTT when locked on again")
 
 
 @pytest.mark.feature("usb_network")
 def test_usb_network_switch_row(home):
-    """Tools > USB network: the info page has the one "Switch USB to network" row. The test backs out without
+    """Connections > USB network: the info page has the one "Switch USB to network" row. The test backs out without
     switching (switching drops the serial link; see the HIL steps in docs/user/14-usb-network.md)."""
     r = home
     r.press("ok")
     wait_screen(r, "hub")
-    r.press("6")
-    wait_screen(r, "tools")
-    r.press("4")
+    r.press("7")
+    wait_screen(r, "connections")
+    r.press("2")
     v = r.wait_for(lambda x: x.get("ui.screen") == "info", sections=("link",), what="the USB network page")
     if v.get("ui.count") != "1":
         skip("not_built", "built without CONFIG_USB_NETWORK")
@@ -706,7 +808,7 @@ def test_save_timeslot_to_channel(home):
 @pytest.mark.feature("zone_edit")
 @pytest.mark.codeplug_write
 def test_zone_editor_moves_a_channel(home):
-    """Hub 4, # on the zone in use, # on the channel in use: Channel actions (ui.md 2.2). Move down (Move up on the
+    """Menu 4, # on the zone in use, # on the channel in use: Channel actions (ui.md 2.2). Move down (Move up on the
     last channel) writes the zone off the UI task (storage.job_busy, zone.edits one more, zone.edit_last 0), the menu
     stays open and the radio stays on its channel at the new position; the opposite move puts the zone back."""
     r = home
@@ -752,7 +854,7 @@ def test_zone_editor_moves_a_channel(home):
 @pytest.mark.bench_service
 @pytest.mark.bench_modem
 def test_delete_message(home, request, pytestconfig):
-    """Hub 2 (Messages), OK on the newest, Delete (the last action): the inbox has one message less. Only a message
+    """Menu 2 (Messages), OK on the newest, Delete (the last action): the inbox has one message less. Only a message
     from an isolated bench (RFOUNDRY_HIL_DELETE_MESSAGE=hil) or a disposable inbox
     (RFOUNDRY_HIL_DELETE_MESSAGE=1) can be deleted. On the isolated bench the selected text must start with
     HIL_SMS_PREFIX. With --allow-rf the bench can supply that message."""
@@ -808,16 +910,16 @@ def test_delete_message(home, request, pytestconfig):
 @skip_if(os.environ.get("RFOUNDRY_HIL_FACTORY_RESET") != "1", "opt_in",
          "erases the settings and the native area: set RFOUNDRY_HIL_FACTORY_RESET=1 (and --allow-reboot)")
 def test_factory_reset(home):
-    """Settings > Advanced (0) > Factory reset > Yes: the settings go back to their defaults, the native area is erased
+    """Settings > Programming (9) > Factory reset (its last row) > Yes: the settings go back to their defaults, the native area is erased
     (never the codeplug or calibration), and the radio restarts. The channel position survives only as the default."""
     r = home
     r.version()     # known before the restart: reconnect() checks a radio on another port against it
     zones = r.core().get("zone_count")
-    # Hub digits are the entry numbers in every build (Settings 7), Advanced is group 0, Factory reset its fourth row
-    for k, screen in (("ok", "hub"), ("7", "settings"), ("0", "group")):
+    # Menu digits are the entry numbers in every build (Settings 8), Programming is group 9, Factory reset its last row
+    for k, screen in (("ok", "hub"), ("8", "settings"), ("9", "group")):
         r.press(k)
         wait_screen(r, screen)
-    for k in ("down", "down", "down", "ok"):
+    for k in ("up", "ok"):
         r.press(k)
     wait_screen(r, "confirm", "the confirmation (defaults to No)")
     assert ui(r)["ui.focus"] == "0"

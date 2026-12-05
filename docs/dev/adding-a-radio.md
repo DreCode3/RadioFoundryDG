@@ -6,10 +6,12 @@ A new radio is a new `boards/<b>/` directory, drivers for any chip the tree does
 is new. The core doesn't change. If it seems to need a change, the difference belongs in `board_t` or a `hal_*`
 interface instead, used through a field that other radios leave at its default.
 
-Before writing code, the facts go into a hardware spec, `docs/spec/hardware-<b>.md`, written by the spec side under
-the [clean-room rules](contributing.md#clean-room). Use the hardware spec of a radio on the same platform (`hardware-<id>.md`, [radios.md](../spec/radios.md)) as the model: MCU and memory map, pins, chips, keys, display, power,
-bootloader and image format, calibration, codec location. Start from the radio's entry in
-[radios.md](../spec/radios.md): its chip list and which RadioFoundry drivers it can reuse.
+Before writing code, the spec side collects the facts under the [clean-room rules](contributing.md#clean-room): MCU
+and memory map, pins, chips, keys, display, power, bootloader and image format, calibration, codec location. A new
+radio's detailed hardware notes and bring-up checklist are kept outside the repository. The code states each fact it
+relies on in a comment where it is used, and behavior shared with other radios goes in the generic specs.
+Start from the radio's entry in [radios.md](../spec/radios.md): its chip list and which RadioFoundry drivers it can
+reuse.
 
 ## The files
 
@@ -76,7 +78,7 @@ Look at the boards on your platform for a model (`tools/boards.py list --platfor
 | `battery_low_mv`, `battery_critical_mv` | Battery warning levels; 0 for none |
 | `audio_tap`, `bcast`, `afsk` | Optional: audio path taps, a broadcast FM receiver, APRS AFSK transmit and receive audio |
 | `air`, `baseband` | Optional: the modem chip's air interface provider for the modes the core frames itself (P25, NXDN; [air-interface.md](../spec/air-interface.md) 3), and the sample taps the soft modem receives through (section 6). The platform's DMR glue exports both (`stm32_hrc_air` and `stm32_hrc_baseband`, `hrc_air` and `hrc_baseband`); point the board at them. Without `air`, list `P25`, `P25_TRUNK` and `NXDN` in `BOARD_NOT_WRITTEN` |
-| `gps` | With `CAP_GPS`: the GPS receiver ([hal_gps.h](../../hal/hal_gps.h)): whether the module was heard, and its power for Settings > Location > GPS. The platform drivers export one (`stm32_gps`, `hrc_gps`); the board gives them its UART and a power hook |
+| `gps` | With `CAP_GPS`: the GPS receiver ([hal_gps.h](../../hal/hal_gps.h)): whether the module was heard, and its power for Menu > Location > Location settings > GPS. The platform drivers export one (`stm32_gps`, `hrc_gps`); the board gives them its UART and a power hook |
 
 Optional hooks may be NULL; the core checks them.
 
@@ -107,7 +109,19 @@ over 8), `GFX_MAX_ROWS` (the height) and `GFX_INDEXED=1` for a 16-color panel. W
 40 KB RGB565 default. `boards.py check` requires the buffer to hold the board's `hardware.gallery` class. A 16-color
 board short of RAM whose panel has insets may keep only the safe area: `GFX_FB_SAFE_AREA=1`, `GFX_FB_BYTES` for the
 safe area, and in its `hal_display_t` `fb_safe_area` and a `fill_insets` that paints the insets (the rows then go to
-that window of the panel); the check then sizes the buffer by the gallery class's insets.
+that window of the panel); the check then sizes the buffer by the gallery class's insets. A board whose panel is always the same size may
+set `GFX_MIN_ROWS` to its height too, so the build leaves out what only a shorter display draws (the panels theme's
+compact layout, under 200 rows); a board that finds its panel at start-up leaves it out.
+
+Which looks a radio offers follows from its display. The panels theme fits a color drawable area of at least
+158 x 127, or 220 x 200 with `GFX_MIN_ROWS` 200 or more ([ui.md](../spec/ui.md) 9.6); its `theme.mk` works this out
+as `PANELS_FIT` and makes `UI_THEME_PANELS` unsupported on a board whose `hardware.gallery` class and insets are
+smaller. On a board it fits, `config.mk` chooses: `CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)`
+builds it (not with a hand-set inset that leaves too little room), and `CONFIG_UI_THEME_DEFAULT ?= 1` keeps the
+original look as the one a new radio starts in (Settings > Display > Theme then offers panels). A board whose original look draws the bitmap fonts while panels
+needs the anti-aliased ones turns `CONFIG_FONT_AA` on with panels and adds `-DFONT_AA_THEME_ONLY` to `MCU_DEFS`. A board
+without the flash for it leaves `CONFIG_UI_THEME_PANELS ?= n` and lists it in `MAXIMAL_SKIP`. See [Adding a UI
+theme](ui-themes.md).
 
 ## The drawing
 
@@ -178,8 +192,8 @@ A bring-up page under [docs/testing/](../testing/README.md) is this list made co
 
 What the docs claim for a radio comes from its records, so each step above ends with a recorded run.
 
-1. Add `boards/<b>/board.toml` with `[status] level = "bring-up"`, a `summary` and `[docs] hardware`. A bring-up page
-   (`docs/testing/<b>-bringup.md`, `[docs] bringup`) is optional; with one, the README links the radio to it.
+1. Add `boards/<b>/board.toml` with `[status] level = "bring-up"` and a `summary`. A new radio has no `[docs]`
+   table ([board registry](board-registry.md#docs)), so the README shows its name without a link.
 2. `tools/bringup.py list --radio <b>` shows the checklist: every feature of
    [tests/hil/features.toml](../../tests/hil/features.toml) the board builds, `n/a` for its `BOARD_UNSUPPORTED`
    switches and `not written` for its `BOARD_NOT_WRITTEN` ones. Each needs a reason in `config.mk`; a feature built

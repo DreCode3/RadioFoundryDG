@@ -242,7 +242,7 @@ static color_t raw_pixel(int x, int y)
 }
 
 #if CONFIG_FONT_AA
-// An anti-aliased edge pixel: coverage a (1 or 2 of 3) of fg over what is there. On 1 bpp panels ink from 2 up
+// An anti-aliased edge pixel: coverage a (1 or 2 of 3) of fg over what is there. On 1 bpp displays ink from 2 up
 static void edge_pixel(int x, int y, color_t fg, unsigned a)
 {
 	if (bpp == 1) {
@@ -292,6 +292,24 @@ void gfx_pixel(int x, int y, color_t c)
 	if (x >= clip_x0 && x < clip_x1 && y >= clip_y0 && y < clip_y1)
 		span(x, x + 1, y, c);
 }
+
+#if GFX_COVERAGE
+void gfx_coverage_pixel(int x, int y, color_t fg, unsigned coverage)
+{
+	x += ox;
+	y += oy;
+	if (!coverage || x < clip_x0 || x >= clip_x1 || y < clip_y0 || y >= clip_y1)
+		return;
+#if CONFIG_FONT_AA
+	if (coverage < 3) {
+		edge_pixel(x, y, fg, coverage);
+		return;
+	}
+#endif
+	if (coverage >= 2)
+		span(x, x + 1, y, fg);
+}
+#endif
 
 color_t gfx_get_pixel(int x, int y)
 {
@@ -387,6 +405,20 @@ void gfx_hline(int x, int y, int w, color_t c) { gfx_fill(x, y, w, 1, c); }
 void gfx_vline(int x, int y, int h, color_t c) { gfx_fill(x, y, 1, h, c); }
 
 // gfx_fill directly, not through the line helpers: one frame less on the deepest drawing path (stack-check.md)
+#if GFX_COVERAGE
+void gfx_reserve_colors(const color_t *colors, size_t count)
+{
+#if GFX_INDEXED
+	if (bpp == 4)
+		for (size_t i = 0; i < count; i++)
+			pal_index(colors[i]);
+#else
+	(void)colors;
+	(void)count;
+#endif
+}
+#endif
+
 void gfx_rect(int x, int y, int w, int h, color_t c)
 {
 	gfx_fill(x, y, w, 1, c);
@@ -451,6 +483,13 @@ static void icon_glyph(const font_t *f, int x, int y, uint8_t c, color_t fg)
 		seg(cx + head, back, cx, tip, t, fg);
 		return;
 	}
+	if (c == 0x89) {
+		// Check mark: a short stroke down to the low point, a long one up to the top right
+		int low = bt - t + 1, mid = l + (r - l) / 3;
+		seg(l, tp + (bt - tp) / 2, mid, low, t, fg);
+		seg(mid, low, r - t + 1, tp, t, fg);
+		return;
+	}
 	if (c == 0x86) {
 		// Reply: a riser on the right, the bar back along the lower third, the head at its left end
 		int mid = tp + (bt - tp) * 2 / 3;
@@ -510,6 +549,7 @@ static void fallback_glyph(const font_t *f, int x, int y, uint8_t c, color_t fg)
 	case 0x86:
 	case 0x87:
 	case 0x88:
+	case 0x89:
 		icon_glyph(f, x, y, c, fg);
 		break;
 	default:	// not drawable: a box
@@ -581,7 +621,7 @@ uint32_t gfx_utf8_next(const char *s, int *len)
 			return cp;
 		}
 	}
-	*len = 1;			// ASCII, a glyph byte (0x80..0x88), or Latin-1 text
+	*len = 1;			// ASCII, a glyph byte (0x80..0x89), or Latin-1 text
 	return b[0];
 }
 
@@ -651,18 +691,18 @@ static int text(const font_t *f, int x, int y, const char *s, color_t fg, bool o
 				fallback_glyph(f, x, y, (uint8_t)cp, fg);
 		}
 		if (g != NULL) {
-			int bytes = cp > 0xFF ? CJK_FONT_ROW_BYTES : (f->w * f->bpp + 7) / 8;
-			for (int r = 0; r < rows; r++, g += bytes) {
+			for (int r = 0; r < rows; r++) {
 				int yy = py + top + r;
 				if (yy < clip_y0 || yy >= clip_y1)
 					continue;
+				const uint8_t *row = cp > 0xFF ? g + r * CJK_FONT_ROW_BYTES : font_row(f, g, r);
 				for (int col = 0; col < adv; col++) {
 #if CONFIG_FONT_AA
 					unsigned a = (cp <= 0xFF && f->bpp == 2) ?
-						     (g[col >> 2] >> (6 - 2 * (col & 3))) & 3u :
-						     (g[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
+						     (row[col >> 2] >> (6 - 2 * (col & 3))) & 3u :
+						     (row[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
 #else
-					unsigned a = (g[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
+					unsigned a = (row[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
 #endif
 					int xx = px + col;
 					if (a == 0 || xx < clip_x0 || xx >= clip_x1)
@@ -681,7 +721,6 @@ static int text(const font_t *f, int x, int y, const char *s, color_t fg, bool o
 		x += adv;
 	}
 #else
-	int bytes = (f->w * f->bpp + 7) / 8;
 	for (; *s; s++, x += f->w) {
 		int px = x + ox, py = y + oy;	// panel coordinates for the clip tests and spans
 		if (px >= clip_x1)
@@ -696,16 +735,17 @@ static int text(const font_t *f, int x, int y, const char *s, color_t fg, bool o
 			fallback_glyph(f, x, y, (uint8_t)*s, fg);
 			continue;
 		}
-		for (int r = 0; r < rows; r++, g += bytes) {
+		for (int r = 0; r < rows; r++) {
 			int yy = py + top + r;
 			if (yy < clip_y0 || yy >= clip_y1)
 				continue;
+			const uint8_t *row = font_row(f, g, r);
 			for (int col = 0; col < f->w; col++) {
 #if CONFIG_FONT_AA
-				unsigned a = f->bpp == 2 ? (g[col >> 2] >> (6 - 2 * (col & 3))) & 3u :
-					     (g[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
+				unsigned a = f->bpp == 2 ? (row[col >> 2] >> (6 - 2 * (col & 3))) & 3u :
+					     (row[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
 #else
-				unsigned a = (g[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
+				unsigned a = (row[col >> 3] & (0x80u >> (col & 7))) ? 3u : 0;
 #endif
 				int xx = px + col;
 				if (a == 0 || xx < clip_x0 || xx >= clip_x1)
@@ -734,6 +774,111 @@ int gfx_text(const font_t *f, int x, int y, const char *s, color_t fg)
 {
 	return text(f, x, y, s, fg, false, 0);
 }
+
+#if GFX_COVERAGE
+static unsigned title_coverage(const uint8_t *row, int x, int glyph_bpp)
+{
+#if CONFIG_FONT_AA
+	if (glyph_bpp == 2)
+		return (row[x >> 2] >> (6 - 2 * (x & 3))) & 3u;
+#else
+	(void)glyph_bpp;
+#endif
+	return (row[x >> 3] & (0x80u >> (x & 7))) ? 3u : 0;
+}
+
+bool gfx_text_title(const font_t *f, int cx, int y, int max_w, const char *s, color_t fg, int height_quarters)
+{
+	// Scale the face and add one pixel of weight. Keep the same height on long names by using
+	// the font's native cell width when the wider letterforms don't fit.
+	int wide_scale = height_quarters + 4;
+	int wide = 0, narrow = 0;
+	for (const char *p = s; *p;) {
+		int cell = f->w, seq = 1;
+#if CONFIG_LANG_ZH
+		cell = char_w(f, gfx_utf8_next(p, &seq));
+#endif
+		wide += cell * wide_scale / 8 + 1;
+		narrow += cell + 1;
+		if (narrow > max_w)
+			return false;
+		p += seq;
+	}
+	int scale = wide <= max_w ? wide_scale : 8;
+	int title_w = wide <= max_w ? wide : narrow;
+	int x = cx - title_w / 2, top_y = y - f->ascent * height_quarters / 4;
+	int title_h = f->h * height_quarters / 4;
+#ifdef GFX_FIT_TRACE
+	int ink_top = title_h, ink_end = 0;
+#endif
+	for (const char *p = s; *p;) {
+		int seq = 1, cell = f->w, glyph_bpp = f->bpp, top, count;
+		const uint8_t *glyph;
+#if CONFIG_LANG_ZH
+		uint32_t cp = gfx_utf8_next(p, &seq);
+		if (cp > 0xFF) {
+			cell = CJK_FONT_W;
+			glyph_bpp = 1;
+			top = f->h - CJK_FONT_H;
+			count = CJK_FONT_H;
+			glyph = cjk_font_glyph(cp);
+		} else
+#endif
+		{
+			glyph = font_glyph(f, (uint8_t)*p, &top, &count);
+		}
+		int scaled = cell * scale / 8;
+#ifdef GFX_FIT_TRACE
+		// The scaled cell can extend beyond the reserved band when only its capitals are used.
+		int first = glyph == NULL ? 2 : (top * height_quarters + 3) / 4;
+		int end = glyph == NULL ? title_h - 2 : ((top + count) * height_quarters + 3) / 4;
+		if (end > title_h)
+			end = title_h;
+		if (first < end) {
+			if (first < ink_top)
+				ink_top = first;
+			if (end > ink_end)
+				ink_end = end;
+		}
+#endif
+		if (glyph == NULL) {
+			gfx_rect(x + 1, top_y + 2, scaled - 1, title_h - 4, fg);
+		} else {
+			for (int dy = 0; dy < title_h; dy++) {
+				int row = dy * 4 / height_quarters - top;
+				if (row < 0 || row >= count)
+					continue;
+#if CONFIG_LANG_ZH
+				const uint8_t *data = cp > 0xFF ? glyph + row * CJK_FONT_ROW_BYTES : font_row(f, glyph, row);
+#else
+				const uint8_t *data = font_row(f, glyph, row);
+#endif
+				unsigned prev = 0;
+				for (int dx = 0; dx <= scaled; dx++) {
+					unsigned a = dx < scaled ? title_coverage(data, dx * 8 / scale, glyph_bpp) : 0;
+					unsigned weight = a > prev ? a : prev;
+					prev = a;
+					if (weight == 3) {
+						gfx_pixel(x + dx, top_y + dy, fg);
+#if CONFIG_FONT_AA
+					} else if (weight && x + dx + ox >= clip_x0 && x + dx + ox < clip_x1 &&
+						   top_y + dy + oy >= clip_y0 && top_y + dy + oy < clip_y1) {
+						edge_pixel(x + dx + ox, top_y + dy + oy, fg, weight);
+#endif
+					}
+				}
+			}
+		}
+		x += scaled + 1;
+		p += seq;
+	}
+#ifdef GFX_FIT_TRACE
+	if (ink_top < ink_end)
+		trace(GFX_TRACE_TEXT, cx - title_w / 2, top_y + ink_top, title_w, ink_end - ink_top, s);
+#endif
+	return true;
+}
+#endif
 
 int gfx_text_bg(const font_t *f, int x, int y, const char *s, color_t fg, color_t bg)
 {
@@ -960,7 +1105,14 @@ static uint32_t hash_row(int y)
 	return h;
 }
 
-static void send(int y0, int y1)
+static void (*rest_hook)(void);
+
+void gfx_set_rest(void (*rest)(void))
+{
+	rest_hook = rest;
+}
+
+static void send_rows(int y0, int y1)
 {
 #if GFX_INDEXED
 	if (bpp == 4) {
@@ -969,6 +1121,21 @@ static void send(int y0, int y1)
 	}
 #endif
 	display->flush(fb_words, (uint16_t)y0, (uint16_t)y1);
+}
+
+// In bands that end on a multiple of GFX_SEND_ROWS, so a panel written in 8-row pages never gets a page twice
+static void send(int y0, int y1)
+{
+	while (y0 < y1) {
+		int y = (y0 / GFX_SEND_ROWS + 1) * GFX_SEND_ROWS;
+
+		if (y > y1)
+			y = y1;
+		send_rows(y0, y);
+		y0 = y;
+		if (rest_hook != NULL)
+			rest_hook();
+	}
 }
 
 void gfx_flush(void)

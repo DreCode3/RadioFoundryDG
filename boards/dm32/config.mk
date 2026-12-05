@@ -14,6 +14,8 @@ CONFIG_FONT_XL ?= y
 CONFIG_FONT_AA ?= y
 # FONT_BIG needs FONT_AA: off with it
 CONFIG_FONT_BIG ?= $(CONFIG_FONT_AA)
+# The panels theme is the radio's look on a color build; the original look stays in Settings > Display > Theme
+CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)
 # The bezel hides the panel's edges, in panel pixels: text 6 px from the left or right edge was still clipped on the
 # radio, so 10 px left and right (the 8 px measured on the right leaves no more 8 px columns), 5 px top and bottom
 CONFIG_DISPLAY_INSET_LEFT ?= 10
@@ -34,9 +36,12 @@ CONFIG_NET_USRP ?= n
 # VOX reads the microphone level through hal_power_t.mic_level, which this board doesn't have yet
 CONFIG_VOX ?= n
 # The platform's three TCP connections; a fourth costs about 1.4 KB of main RAM. ci's maximal configuration has
-# every switch but USB and USB_NETWORK (platform/hrc7000/config.mk), and NAND_STORAGE (below), and keeps about
-# 520 B free
+# every switch but USB and USB_NETWORK (platform/hrc7000/config.mk), and NAND_STORAGE and BACKLIGHT_TEST (below)
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is SPI NOR, GD25Q128 class (docs/spec/hardware-dm32.md 10)
+# Left out of tools/ci.sh's maximal configuration for headroom: the backlight test pages (BACKLIGHT_TEST), a bench
+# diagnostic, off by default. The maximal build doesn't fit with them (944 B over, Nov 2026); leaving them out saves
+# 1,860 B and leaves 916 B free. The other boards' maximal builds cover its code
+MAXIMAL_SKIP += BACKLIGHT_TEST
 # What the hardware can do but this radio's driver or glue doesn't yet (docs/build-config.md, "Unsupported, not
 # written, unconfirmed"): off by default, and off in ci's maximal configuration too
 BOARD_NOT_WRITTEN += VOX	# no hal_power_t.mic_level hook yet

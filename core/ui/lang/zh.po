@@ -104,25 +104,330 @@ msgctxt "PART_AGO"
 msgid " ago"
 msgstr " 前"
 
+#: core/ui/themes/panels/panels.c
+msgctxt "SET_VALUE_THEME_PANELS"
+msgid "Panels"
+msgstr "分栏"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_OPEN"
+msgid "Open"
+msgstr "打开"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_SELECT"
+msgid "Select"
+msgstr "选择"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_CHANGE"
+msgid "Change"
+msgstr "更改"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_SAVE"
+msgid "Save"
+msgstr "保存"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_TALK"
+msgid "Talk"
+msgstr "通话"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_GO"
+msgid "Go"
+msgstr "进入"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_SEND"
+msgid "Send"
+msgstr "发送"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_ADD"
+msgid "Add"
+msgstr "添加"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_USE"
+msgid "Use"
+msgstr "使用"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_EDIT"
+msgid "Edit"
+msgstr "编辑"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_NEXT"
+msgid "Next"
+msgstr "下一个"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_DONE"
+msgid "Done"
+msgstr "完成"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_SET"
+msgid "Set"
+msgstr "设定"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_TUNE"
+msgid "Tune"
+msgstr "调谐"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_WATCH"
+msgid "Watch"
+msgstr "守候"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_TRACK"
+msgid "Track"
+msgstr "跟踪"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_STOP"
+msgid "Stop"
+msgstr "停止"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_ACKNOWLEDGE"
+msgid "{Acknowledge|Confirm}"
+msgstr "{确认收到|确认}"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_KEEP"
+msgid "Keep"
+msgstr "保留"
+
+#: core/ui/themes/panels/panels_bar.c core/ui/ui_app.c core/ui/ui_find.c
+msgctxt "FIND_CHIP_MENU"
+msgid "Menu"
+msgstr "菜单"
+
+#: core/ui/themes/panels/panels_bar.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "HINT_BACK"
+msgid "Back"
+msgstr "返回"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_CANCEL"
+msgid "Cancel"
+msgstr "取消"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_DELETE"
+msgid "Delete"
+msgstr "删除"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_KEEP_EDITING"
+msgid "{Keep editing|Resume}"
+msgstr "{继续编辑|继续}"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_HIDE"
+msgid "Hide"
+msgstr "隐藏"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_UNDO"
+msgid "Undo"
+msgstr "撤销"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_END_REPLY"
+msgid "End reply"
+msgstr "结束回复"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_STOP_SCAN"
+msgid "Stop scan"
+msgstr "停止扫描"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_MONITOR_OFF"
+msgid "{Monitor off|Stop}"
+msgstr "{关闭监听|关闭}"
+
+#: core/ui/themes/panels/panels_bar.c
+msgctxt "KEY_DEFAULT"
+msgid "Default"
+msgstr "默认"
+
+#: core/ui/themes/panels/panels_home.c core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "VALUE_ALL_CALL"
+msgid "All call"
+msgstr "全呼"
+
+#: core/ui/themes/panels/panels_home.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "ACT_ROW_PRIVATE_CALL"
+msgid "Private call"
+msgstr "个呼"
+
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
+msgctxt "STATE_SENDING"
+msgid "SENDING"
+msgstr "发送中"
+
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
+msgctxt "CALL_VALUE_PRIVATE_TO"
+msgid "Private to "
+msgstr "个呼至 "
+
+#: core/ui/themes/panels/panels_home.c
+msgctxt "WHY_NO_CODEC_SHORT"
+msgid "No codec"
+msgstr "无编解码器"
+
+#: core/ui/themes/panels/panels_home.c
+msgctxt "CALL_WHY_ENCRYPTED_SHORT"
+msgid "Encrypted"
+msgstr "已加密"
+
+#: core/ui/themes/panels/panels_home.c
+msgctxt "CALL_WHY_OTHER_TG_SHORT"
+msgid "Other TG"
+msgstr "其他通话组"
+
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
+msgctxt "HOME_STATE_NO_TX_FREQ"
+msgid "No TX frequency"
+msgstr "无发射频率"
+
+#: core/ui/themes/panels/panels_home.c core/ui/ui_screens.c
+msgctxt "HOME_STATE_DMR_MODEM_OFF"
+msgid "DMR modem off"
+msgstr "DMR 调制解调器关"
+
+#: core/ui/themes/panels/panels_home.c
+msgctxt "HOME_STATE_NO_TARGET"
+msgid "No talk target"
+msgstr "无通话目标"
+
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
+msgctxt "SET_LABEL_BRIGHTNESS"
+msgid "Brightness"
+msgstr "亮度"
+
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
+msgctxt "CHAN_LABEL_COLOR_CODE"
+msgid "Color code"
+msgstr "色码"
+
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c
+msgctxt "CHAN_LABEL_BANDWIDTH"
+msgid "Bandwidth"
+msgstr "带宽"
+
+#: core/ui/themes/panels/panels_list.c
+msgctxt "QUICK_LABEL_TX_FREQUENCY"
+msgid "TX frequency"
+msgstr "发射频率"
+
+#: core/ui/themes/panels/panels_list.c
+msgctxt "QUICK_LABEL_DMR_MONITOR"
+msgid "DMR monitor"
+msgstr "DMR 监听"
+
+#: core/ui/themes/panels/panels_list.c
+msgctxt "QUICK_LABEL_TG_CONTACT"
+msgid "TG/Contact"
+msgstr "TG/联系人"
+
+#: core/ui/themes/panels/panels_list.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "QUICK_TITLE"
+msgid "Quick"
+msgstr "快捷"
+
+#: core/ui/themes/panels/panels_list.c core/ui/ui_screens.c
+msgctxt "QUICK_HINT_ALL_SETTINGS"
+msgid "{0 All settings  Hold OK save|0 Settings  Hold OK save}"
+msgstr "{0 所有设置  长按 OK 保存|0 设置  长按 OK 保存}"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JAN"
+msgid "Jan"
+msgstr "1月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_FEB"
+msgid "Feb"
+msgstr "2月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_MAR"
+msgid "Mar"
+msgstr "3月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_APR"
+msgid "Apr"
+msgstr "4月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_MAY"
+msgid "May"
+msgstr "5月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JUN"
+msgid "Jun"
+msgstr "6月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_JUL"
+msgid "Jul"
+msgstr "7月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_AUG"
+msgid "Aug"
+msgstr "8月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_SEP"
+msgid "Sep"
+msgstr "9月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_OCT"
+msgid "Oct"
+msgstr "10月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_NOV"
+msgid "Nov"
+msgstr "11月"
+
+#: core/ui/themes/panels/panels_strip.c
+msgctxt "CLOCK_MONTH_DEC"
+msgid "Dec"
+msgstr "12月"
+
+#: core/ui/themes/panels/panels_strip.c core/ui/ui_screens.c
+msgctxt "TOP_STATE_NO_TX"
+msgid "NO TX"
+msgstr "禁发"
+
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"
 msgid "OK Menu  * Quick"
-msgstr "OK 菜单 * 快捷"
+msgstr "OK 菜单  * 快捷"
 
 #: core/ui/ui_app.c
 msgctxt "HOME_HINT_MENU_HOLD_QUICK"
 msgid "OK Menu  Hold OK Quick"
-msgstr "OK 菜单 长按OK 快捷"
+msgstr "OK 菜单  长按 OK 快捷"
 
 #: core/ui/ui_app.c
 msgctxt "CPLUG_TOAST_NOT_SAVED"
 msgid "Not saved"
 msgstr "未保存"
-
-#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_ALL_CALL"
-msgid "All call"
-msgstr "全呼"
 
 #: core/ui/ui_app.c
 msgctxt "TALK_TOAST_FOR_NOW_ONLY"
@@ -316,13 +621,13 @@ msgstr "数字监听关"
 
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "LOCK_HINT_HOLD_STAR"
-msgid "{Keys locked: hold * to unlock|Locked: hold * to unlock}"
-msgstr "{按键已锁：长按 * 解锁|已锁：长按 * 解锁}"
+msgid "{Keys locked: hold * to unlock|Locked: hold * to unlock|Hold * to unlock}"
+msgstr "{按键已锁：长按 * 解锁|已锁：长按 * 解锁|长按 * 解锁}"
 
 #: core/ui/ui_app.c
 msgctxt "LOCK_HINT_HOLD_BACK"
-msgid "{Keys locked: hold Back to unlock|Locked: hold Back to unlock}"
-msgstr "{按键已锁：长按返回解锁|已锁：长按返回解锁}"
+msgid "{Keys locked: hold Back to unlock|Locked: hold Back to unlock|Hold Back to unlock}"
+msgstr "{按键已锁：长按返回解锁|已锁：长按返回解锁|长按返回解锁}"
 
 #: core/ui/ui_app.c
 msgctxt "CHAN_TOAST_VFO_SAVES_ITSELF"
@@ -655,6 +960,11 @@ msgid "No match: Back deletes a key"
 msgstr "无匹配：返回删一位"
 
 #: core/ui/ui_app.c
+msgctxt "HOME_TOAST_KEY_NOT_USED"
+msgid "Not used here"
+msgstr "此处未使用"
+
+#: core/ui/ui_app.c
 msgctxt "SET_TOAST_RX_PAST_BANDS"
 msgid "Receive only. Sensitivity not rated"
 msgstr "仅接收。灵敏度未标定"
@@ -706,8 +1016,8 @@ msgstr "通话目标：仅 DMR 信道"
 
 #: core/ui/ui_app.c core/ui/ui_menus.c
 msgctxt "SET_LABEL_TG_NAME_FIRST"
-msgid "Talkgroup name first"
-msgstr "通话组名称在前"
+msgid "{Talkgroup|TG} name first"
+msgstr "{通话组|}名称在前"
 
 #: core/ui/ui_app.c
 msgctxt "HOME_TOAST_TG_NUMBER_FIRST"
@@ -723,11 +1033,6 @@ msgstr "音量：请用旋钮"
 msgctxt "WHY_VOICE_PROMPTS_NOT_IN_BUILD"
 msgid "Voice prompts: not in this build"
 msgstr "语音提示：本版本无"
-
-#: core/ui/ui_app.c
-msgctxt "HOME_TOAST_KEY_NOT_USED"
-msgid "Not used here"
-msgstr "此处未使用"
 
 #: core/ui/ui_app.c
 msgctxt "AUTOOFF_BANNER_IN_1_MIN"
@@ -1024,11 +1329,6 @@ msgctxt "APRS_TITLE_HEARD"
 msgid "Heard"
 msgstr "收到"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "HINT_BACK"
-msgid "Back"
-msgstr "返回"
-
 #: core/ui/ui_aprs.c
 msgctxt "APRS_EMPTY_NOTHING_HEARD"
 msgid "Nothing heard yet"
@@ -1084,7 +1384,7 @@ msgctxt "APRS_LABEL_PACKETS"
 msgid "Packets"
 msgstr "数据包"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK 选  返回"
@@ -1284,9 +1584,9 @@ msgctxt "DUAL_ROW_STOP_ON_A"
 msgid "Stop, stay on A"
 msgstr "停止，留在 A"
 
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TITLE"
-msgid "Dual Watch"
+#: core/ui/ui_dual.c core/ui/ui_menus.c
+msgctxt "WORD_DUAL_WATCH"
+msgid "Dual watch"
 msgstr "双守候"
 
 #: core/ui/ui_dual.c core/ui/ui_menus.c
@@ -1330,19 +1630,34 @@ msgid "Messages"
 msgstr "消息"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_RECENT"
-msgid "Recent"
-msgstr "最近"
+msgctxt "TITLE_CALL_LOG"
+msgid "Call log"
+msgstr "通话记录"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_CHANNELS"
-msgid "Channels"
-msgstr "信道"
+msgctxt "TITLE_ZONES"
+msgid "Zones"
+msgstr "区域"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_TOOLS"
-msgid "Tools"
-msgstr "工具"
+msgctxt "TITLE_ROAMING"
+msgid "Roaming"
+msgstr "漫游"
+
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_SCAN_ROAM"
+msgid "Scan & Roam"
+msgstr "扫描与漫游"
+
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_LOCATION"
+msgid "Location"
+msgstr "位置"
+
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_CONNECTIONS"
+msgid "{Connections|Links}"
+msgstr "{连接|连接}"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "TITLE_SETTINGS"
@@ -1350,9 +1665,14 @@ msgid "Settings"
 msgstr "设置"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_ROAMING"
-msgid "Roaming"
-msgstr "漫游"
+msgctxt "SET_ROW_PROGRAMMING"
+msgid "Programming"
+msgstr "写频"
+
+#: core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "SET_ROW_DATA_SERVICES"
+msgid "Data services"
+msgstr "数据服务"
 
 #: core/ui/ui_find.c
 msgctxt "FIND_ROW_CH"
@@ -1375,9 +1695,9 @@ msgid "{Contact|}"
 msgstr "{联系人|}"
 
 #: core/ui/ui_find.c
-msgctxt "FIND_ROW_TALK_TO_TG"
-msgid "Talk to TG "
-msgstr "通话 TG "
+msgctxt "FIND_ROW_USE_TG"
+msgid "Use TG "
+msgstr "使用 TG "
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "CHIP_NOT_SAVED"
@@ -1405,19 +1725,14 @@ msgid "Phone call "
 msgstr "电话 "
 
 #: core/ui/ui_find.c
-msgctxt "FIND_CHIP_MENU"
-msgid "Menu"
-msgstr "菜单"
-
-#: core/ui/ui_find.c
 msgctxt "FIND_TOAST_NO_ACTIONS"
 msgid "No actions for this result"
 msgstr "此结果无操作"
 
 #: core/ui/ui_find.c
 msgctxt "FIND_HINT"
-msgid "PTT talk  OK open  # more"
-msgstr "PTT 通话  OK 打开  # 更多"
+msgid "{PTT talk  OK open  # more|OK open  # more}"
+msgstr "{PTT 通话  OK 打开  # 更多|OK 打开  # 更多}"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_TITLE_STATUS"
@@ -1464,12 +1779,12 @@ msgctxt "GPS_STATE_2D_FIX"
 msgid "2D Fix"
 msgstr "2D 定位"
 
-#: core/ui/ui_gps.c
+#: core/ui/ui_gps.c core/ui/ui_menus.c
 msgctxt "GPS_STATE_FIX"
 msgid "Fix"
 msgstr "定位"
 
-#: core/ui/ui_gps.c
+#: core/ui/ui_gps.c core/ui/ui_menus.c
 msgctxt "GPS_STATE_SEARCHING"
 msgid "Searching"
 msgstr "搜索中"
@@ -1478,6 +1793,16 @@ msgstr "搜索中"
 msgctxt "GPS_STATE_NO_SIGNAL"
 msgid "No signal"
 msgstr "无信号"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LAT"
+msgid "Lat"
+msgstr "纬度"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LON"
+msgid "Lon"
+msgstr "经度"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_BODY_USED"
@@ -1493,16 +1818,6 @@ msgstr " 可见"
 msgctxt "GPS_LABEL_SATS"
 msgid "Sats"
 msgstr "卫星"
-
-#: core/ui/ui_gps.c
-msgctxt "GPS_LABEL_LAT"
-msgid "Lat"
-msgstr "纬度"
-
-#: core/ui/ui_gps.c
-msgctxt "GPS_LABEL_LON"
-msgid "Lon"
-msgstr "经度"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_LABEL_ALT"
@@ -1541,8 +1856,8 @@ msgstr "无 GPS 或已关闭"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_FIX_SETTINGS_LOCATION"
-msgid "Settings > Location"
-msgstr "设置 > 位置"
+msgid "Location settings"
+msgstr "位置设置"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_HINT"
@@ -1550,44 +1865,24 @@ msgid "Up Down page  Back"
 msgstr "上下翻页  返回"
 
 #: core/ui/ui_menus.c
-msgctxt "HUB_ROW_LAST_CALLER"
-msgid "Last caller"
-msgstr "最近来电"
-
-#: core/ui/ui_menus.c
-msgctxt "TITLE_ZONES"
-msgid "Zones"
-msgstr "区域"
-
-#: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " 新建"
 
 #: core/ui/ui_menus.c
-msgctxt "HUB_VALUE_SCANNING"
-msgid "Scanning"
-msgstr "扫描中"
+msgctxt "TITLE_MENU"
+msgid "Menu"
+msgstr "菜单"
 
 #: core/ui/ui_menus.c
-msgctxt "WHY_CHANNELS_NOT_IN_BUILD"
-msgid "Channels: not in this build"
-msgstr "信道：本版本无"
+msgctxt "HINT_1_9_OPEN_BACK"
+msgid "1-9 open  Back"
+msgstr "1-9 打开  返回"
 
 #: core/ui/ui_menus.c
-msgctxt "HINT_1_7_OPEN_BACK"
-msgid "1-7 open  Back"
-msgstr "1-7 打开  返回"
-
-#: core/ui/ui_menus.c
-msgctxt "ACT_ROW_TALK_TO"
-msgid "Talk to "
-msgstr "通话对象 "
-
-#: core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "ACT_ROW_PRIVATE_CALL"
-msgid "Private call"
-msgstr "个呼"
+msgctxt "ACT_ROW_USE"
+msgid "Use "
+msgstr "使用 "
 
 #: core/ui/ui_menus.c
 msgctxt "ACT_ROW_RADIO_CHECK"
@@ -1686,8 +1981,8 @@ msgstr "正在请求 "
 
 #: core/ui/ui_menus.c
 msgctxt "ACT_HINT"
-msgid "1-9 pick  PTT talk  Back"
-msgstr "1-9 选  PTT 通话  返回"
+msgid "{1-9 pick  PTT talk  Back|1-9 pick  PTT talk}"
+msgstr "{1-9 选  PTT 通话  返回|1-9 选  PTT 通话}"
 
 #: core/ui/ui_menus.c
 msgctxt "MSG_BODY_CANNED_OK"
@@ -1785,14 +2080,29 @@ msgid "Contacts: not in this build"
 msgstr "联系人：本版本无"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_ZONE_OFFERS"
+msgid "Zone offers"
+msgstr "区域分享"
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_ROW_NEW_APRS"
 msgid "New APRS message"
 msgstr "新 APRS 消息"
 
 #: core/ui/ui_menus.c
 msgctxt "MSG_HINT_LIST"
-msgid "OK open  # reply  Back"
-msgstr "OK 打开  # 回复  返回"
+msgid "{OK open  # reply  Back|OK open  # reply}"
+msgstr "{OK 打开  # 回复  返回|OK 打开  # 回复}"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_OK_OPEN_BACK"
+msgid "OK open  Back"
+msgstr "OK 打开  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_HINT_NEW"
+msgid "OK compose  Back"
+msgstr "OK 写消息  返回"
 
 #: core/ui/ui_menus.c
 msgctxt "MSG_EMPTY"
@@ -1866,7 +2176,7 @@ msgstr "PTT 通话  # 更多  返回"
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_ROW_CREATE"
-msgid "Create New Zone"
+msgid "Create new zone"
 msgstr "新建区域"
 
 #: core/ui/ui_menus.c
@@ -1941,8 +2251,8 @@ msgstr "⤒ 共享区域至……"
 
 #: core/ui/ui_menus.c
 msgctxt "SHARE_ROW_CHANNEL_TO"
-msgid "⤒ Share channel to..."
-msgstr "⤒ 共享信道至……"
+msgid "⤒ Share channel{ to...|}"
+msgstr "⤒ 共享信道{至……|}"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_ZONE_SHARING_NOT_IN_BUILD"
@@ -1986,7 +2296,7 @@ msgstr "发送中"
 
 #: core/ui/ui_menus.c
 msgctxt "SHARE_TITLE_TO"
-msgid "Share To"
+msgid "Share to"
 msgstr "共享至"
 
 #: core/ui/ui_menus.c
@@ -2065,16 +2375,6 @@ msgid " trunked channels unavailable: system not set up"
 msgstr " 个集群信道不可用：系统未设置"
 
 #: core/ui/ui_menus.c
-msgctxt "SHARE_TITLE_CHANNEL_RECEIVED"
-msgid "{Channel Share Received ⤓|Ch Share Received ⤓|Ch Received ⤓|Ch Received}"
-msgstr "{收到信道共享 ⤓|收到信道共享 ⤓|收到信道 ⤓|收到信道}"
-
-#: core/ui/ui_menus.c
-msgctxt "SHARE_TITLE_ZONE_RECEIVED"
-msgid "{Zone Share Received ⤓|Zone Received ⤓|Zone Received}"
-msgstr "{收到区域共享 ⤓|收到区域 ⤓|收到区域}"
-
-#: core/ui/ui_menus.c
 msgctxt "SHARE_EMPTY_NO_SHARE_WAITING"
 msgid "No share waiting"
 msgstr "无待处理共享"
@@ -2106,7 +2406,7 @@ msgstr "{ 个信道| 信道}"
 
 #: core/ui/ui_menus.c
 msgctxt "SHARE_TITLE_ADD_TO_ZONE"
-msgid "Add to Zone"
+msgid "Add to zone"
 msgstr "添加到区域"
 
 #: core/ui/ui_menus.c
@@ -2126,8 +2426,8 @@ msgstr "{OK 进入  # 共享  0-9 查找|OK 进入  # 共享}"
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_HINT_CHANNELS"
-msgid "OK go  0-9 find  Back"
-msgstr "OK 进入  0-9 查找  返回"
+msgid "{OK go  0-9 find  Back|OK go  0-9 find}"
+msgstr "{OK 进入  0-9 查找  返回|OK 进入  0-9 查找}"
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_EMPTY_NO_CHANNELS"
@@ -2205,6 +2505,11 @@ msgid "No free channel"
 msgstr "无空闲信道"
 
 #: core/ui/ui_menus.c
+msgctxt "TITLE_CHANNELS"
+msgid "Channels"
+msgstr "信道"
+
+#: core/ui/ui_menus.c
 msgctxt "CHAN_HINT_LIST"
 msgid "{OK details  # go  0-9 find|OK details  # go}"
 msgstr "{OK 详情  # 进入  0-9 查找|OK 详情  # 进入}"
@@ -2216,7 +2521,7 @@ msgstr "无信道"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_TITLE_NEW"
-msgid "New Channel"
+msgid "New channel"
 msgstr "新建信道"
 
 #: core/ui/ui_menus.c
@@ -2255,11 +2560,6 @@ msgid "RX only"
 msgstr "仅接收"
 
 #: core/ui/ui_menus.c
-msgctxt "CHAN_LABEL_BANDWIDTH"
-msgid "Bandwidth"
-msgstr "带宽"
-
-#: core/ui/ui_menus.c
 msgctxt "CHAN_LABEL_RX_TONE"
 msgid "RX CTCSS/DCS"
 msgstr "接收亚音"
@@ -2278,11 +2578,6 @@ msgstr "突发音"
 msgctxt "CHAN_AES_KEY"
 msgid "AES key"
 msgstr "AES 密钥"
-
-#: core/ui/ui_menus.c
-msgctxt "CHAN_LABEL_COLOR_CODE"
-msgid "Color code"
-msgstr "色码"
 
 #: core/ui/ui_menus.c
 msgctxt "LABEL_TIMESLOT"
@@ -2491,8 +2786,8 @@ msgstr "空信道"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_OK_CHANGE_HOLD_OK_SAVE"
-msgid "{OK change  hold OK save  Back|OK change  hold OK save}"
-msgstr "{OK 改  长按 OK 保存  返回|OK 改  长按 OK 保存}"
+msgid "{OK change  Hold OK save  Back|OK change  Hold OK save|Hold OK save}"
+msgstr "{OK 改  长按 OK 保存  返回|OK 改  长按 OK 保存|长按 OK 保存}"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_HINT_TUNE"
@@ -2531,7 +2826,7 @@ msgstr "放弃本信道的更改？"
 
 #: core/ui/ui_menus.c
 msgctxt "DISCARD_TITLE"
-msgid "Unsaved Changes"
+msgid "Unsaved changes"
 msgstr "未保存的更改"
 
 #: core/ui/ui_menus.c
@@ -2601,7 +2896,7 @@ msgstr "ID 最大 16777214"
 
 #: core/ui/ui_menus.c
 msgctxt "CONTACT_TITLE_NEW"
-msgid "New Contact"
+msgid "New contact"
 msgstr "新建联系人"
 
 #: core/ui/ui_menus.c
@@ -2666,7 +2961,7 @@ msgstr "已加入 "
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_TITLE_ADD_CHANNEL"
-msgid "Add Channel"
+msgid "Add channel"
 msgstr "添加信道"
 
 #: core/ui/ui_menus.c
@@ -2683,6 +2978,16 @@ msgstr "所有信道已在其中"
 msgctxt "ZONE_VALUE_IN"
 msgid "In"
 msgstr "在"
+
+#: core/ui/ui_menus.c
+msgctxt "ZONE_TITLE_IN_ZONES"
+msgid "In zones"
+msgstr "所在区域"
+
+#: core/ui/ui_menus.c
+msgctxt "ZONE_HINT_IN_ZONES"
+msgid "OK in/out  Back"
+msgstr "OK 加入/移出  返回"
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_ROW_RENAME"
@@ -2766,7 +3071,7 @@ msgstr "？信道保留。"
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_TITLE_DELETE"
-msgid "Delete Zone"
+msgid "Delete zone"
 msgstr "删除区域"
 
 #: core/ui/ui_menus.c
@@ -2775,24 +3080,19 @@ msgid "OK choose  Back cancel"
 msgstr "OK 选  返回取消"
 
 #: core/ui/ui_menus.c
-msgctxt "CHAN_TITLE_TX_CONTACT"
-msgid "TX Contact"
-msgstr "发射联系人"
-
-#: core/ui/ui_menus.c
-msgctxt "CHAN_TITLE_RX_GROUP_LIST"
-msgid "RX Group List"
-msgstr "接收组列表"
-
-#: core/ui/ui_menus.c
 msgctxt "HINT_OK_PICK_FIND_BACK"
-msgid "OK pick  0-9 find  Back"
-msgstr "OK 选  0-9 查找  返回"
+msgid "{OK pick  0-9 find  Back|OK pick  0-9 find}"
+msgstr "{OK 选  0-9 查找  返回|OK 选  0-9 查找}"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_EMPTY_NONE_STORED"
 msgid "None stored"
 msgstr "未存储"
+
+#: core/ui/ui_menus.c
+msgctxt "TITLE_GPS_STATUS"
+msgid "GPS status"
+msgstr "GPS 状态"
 
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_HOTSPOT"
@@ -2810,14 +3110,14 @@ msgid "Codeplug"
 msgstr "电台频率"
 
 #: core/ui/ui_menus.c
-msgctxt "USBNET_TITLE"
-msgid "USB Network"
+msgctxt "CONN_ROW_USB_NETWORK"
+msgid "USB network"
 msgstr "USB 网络"
 
 #: core/ui/ui_menus.c
-msgctxt "SFR_TITLE"
-msgid "Single-Freq Repeater"
-msgstr "单频中继"
+msgctxt "SET_ROW_SFR_STATUS"
+msgid "SFR status"
+msgstr "SFR 状态"
 
 #: core/ui/ui_menus.c
 msgctxt "SFR_VALUE_USER"
@@ -2841,8 +3141,8 @@ msgstr "中继台（ERDM 式）"
 
 #: core/ui/ui_menus.c
 msgctxt "POS_BODY_NO_GPS_OR_OFF"
-msgid "No GPS, or it is off (Settings > Location)"
-msgstr "无 GPS 或已关闭（设置 > 位置）"
+msgid "No GPS, or it is off (Location settings)"
+msgstr "无 GPS 或已关闭（位置设置）"
 
 #: core/ui/ui_menus.c
 msgctxt "POS_BODY_NO_FIX_GO_OUTSIDE"
@@ -3100,14 +3400,14 @@ msgid "Typing: not in this build"
 msgstr "输入：本版本无"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_TITLE_MY_RADIO"
-msgid "My Radio"
-msgstr "我的电台"
+msgctxt "SET_ROW_DMR_ID_AND_NAME"
+msgid "DMR ID and name"
+msgstr "DMR ID 和名称"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_TYPE_OK_EDIT_SAVE_BACK"
-msgid "0-9 type  OK edit/save  Back"
-msgstr "0-9 输入  OK 编辑/保存  返回"
+msgid "{0-9 type  OK edit/save  Back|0-9 type  OK edit/save}"
+msgstr "{0-9 输入  OK 编辑/保存  返回|0-9 输入  OK 编辑/保存}"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_OK_EDIT_BACK"
@@ -3150,13 +3450,8 @@ msgid "ARS: "
 msgstr "ARS： "
 
 #: core/ui/ui_menus.c
-msgctxt "DATA_TITLE"
-msgid "Data Services"
-msgstr "数据服务"
-
-#: core/ui/ui_menus.c
-msgctxt "TRIM_TITLE"
-msgid "Freq Trim"
+msgctxt "SET_ROW_FREQUENCY_TRIM"
+msgid "Frequency trim"
 msgstr "频率微调"
 
 #: core/ui/ui_menus.c
@@ -3336,8 +3631,8 @@ msgstr "漫游：本版本无"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_IN_THIS_ZONE"
-msgid "Roam in this zone"
-msgstr "在本区域漫游"
+msgid "Roam in {this |}zone"
+msgstr "{在本区域漫游|区域漫游}"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_ROW_ROAM_NOW"
@@ -3346,8 +3641,8 @@ msgstr "立即漫游"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_LOCK_TO_SITE"
-msgid "Lock to this site"
-msgstr "锁定本站点"
+msgid "Lock to {this |}site"
+msgstr "锁定{本|}站点"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_LABEL_SITE_SURVEY"
@@ -3520,8 +3815,8 @@ msgid "Crash record cleared"
 msgstr "崩溃记录已清除"
 
 #: core/ui/ui_menus.c
-msgctxt "CRASH_TITLE"
-msgid "Crash Log"
+msgctxt "SET_ROW_CRASH_LOG"
+msgid "Crash log"
 msgstr "崩溃日志"
 
 #: core/ui/ui_menus.c
@@ -3536,13 +3831,13 @@ msgstr "此联系人"
 
 #: core/ui/ui_menus.c
 msgctxt "CRASH_TITLE_SEND_TO"
-msgid "Send To"
+msgid "Send to"
 msgstr "发送至"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_FIND_OK_PICK_BACK"
-msgid "0-9 find  OK pick  Back"
-msgstr "0-9 查找  OK 选  返回"
+msgid "{0-9 find  OK pick  Back|0-9 find  OK pick}"
+msgstr "{0-9 查找  OK 选  返回|0-9 查找  OK 选}"
 
 #: core/ui/ui_menus.c
 msgctxt "CRASH_TOAST_SENT"
@@ -3555,34 +3850,29 @@ msgid "Crash report not sent"
 msgstr "崩溃报告未发送"
 
 #: core/ui/ui_menus.c
-msgctxt "TOOLS_HINT_OPEN_BACK"
+msgctxt "MENU_HINT_OPEN_BACK"
 msgid " open  Back"
 msgstr " 打开  返回"
 
 #: core/ui/ui_menus.c
-msgctxt "TOOLS_ROW_USB_NETWORK"
-msgid "USB network"
-msgstr "USB 网络"
+msgctxt "HUB_VALUE_SCANNING"
+msgid "Scanning"
+msgstr "扫描中"
 
 #: core/ui/ui_menus.c
-msgctxt "TOOLS_ROW_SFR"
-msgid "Single-freq repeater"
-msgstr "单频中继"
-
-#: core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "TITLE_DIAGNOSTICS"
-msgid "Diagnostics"
-msgstr "诊断"
+msgctxt "SET_ROW_LOCATION_SETTINGS"
+msgid "Location settings"
+msgstr "位置设置"
 
 #: core/ui/ui_menus.c
-msgctxt "TOOLS_ROW_SHARES_RECEIVED"
-msgid "Zones/Chs Received"
-msgstr "收到的区域/信道"
+msgctxt "SET_EMPTY_USE_QDMR"
+msgid "Set them with qdmr"
+msgstr "请用 qdmr 设置"
 
 #: core/ui/ui_menus.c
-msgctxt "WORD_DUAL_WATCH"
-msgid "Dual watch"
-msgstr "双守候"
+msgctxt "SET_ROW_PC_NETWORK"
+msgid "PC and network"
+msgstr "电脑与网络"
 
 #: core/ui/ui_menus.c
 msgctxt "TOOLS_VALUE_USB_NETWORK"
@@ -3593,6 +3883,16 @@ msgstr "网络"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "串口"
+
+#: core/ui/ui_menus.c
+msgctxt "WHY_CHANNELS_NOT_IN_BUILD"
+msgid "Channels: not in this build"
+msgstr "信道：本版本无"
+
+#: core/ui/ui_menus.c
+msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"
+msgid "Diagnostics: not in this build"
+msgstr "诊断：本版本无"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
@@ -3680,6 +3980,26 @@ msgid "Pink"
 msgstr "粉"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_PROFILE_COMMERCIAL"
+msgid "Commercial"
+msgstr "商用"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_PROFILE_AMATEUR"
+msgid "Amateur"
+msgstr "业余"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_DISPLAY_DAY"
+msgid "Day"
+msgstr "日间"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_DISPLAY_NIGHT"
+msgid "Night"
+msgstr "夜间"
+
+#: core/ui/ui_menus.c
 msgctxt "VALUE_3_MIN"
 msgid "3 min"
 msgstr "3 分钟"
@@ -3725,8 +4045,8 @@ msgid "Next zone"
 msgstr "下一区域"
 
 #: core/ui/ui_menus.c
-msgctxt "KEYFN_VALUE_PREV_ZONE"
-msgid "Prev zone"
+msgctxt "KEYFN_VALUE_PREVIOUS_ZONE"
+msgid "Previous zone"
 msgstr "上一区域"
 
 #: core/ui/ui_menus.c
@@ -3740,9 +4060,9 @@ msgid "Monitor toggle"
 msgstr "锁定监听"
 
 #: core/ui/ui_menus.c
-msgctxt "WORD_KEY_LOCK"
-msgid "Key lock"
-msgstr "按键锁"
+msgctxt "WORD_KEYPAD_LOCK"
+msgid "Keypad lock"
+msgstr "键盘锁"
 
 #: core/ui/ui_menus.c
 msgctxt "KEYFN_VALUE_HOME_ZONE"
@@ -3781,8 +4101,8 @@ msgstr "信道"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
-msgid "Automatic"
-msgstr "自动"
+msgid "{Automatic|Auto}"
+msgstr "{自动|自动}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_ETSI_SHORT"
@@ -3829,10 +4149,70 @@ msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "扬声器+空中"
 
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LANGUAGE"
+msgid "Language"
+msgstr "语言"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_GUI_PROFILE"
+msgid "{Display profile|Profile}"
+msgstr "{显示配置|显示配置}"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DAY_NIGHT"
+msgid "Day/Night"
+msgstr "日间/夜间"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_GPS_CLOCK"
+msgid "GPS clock"
+msgstr "GPS 时钟"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_COLORS"
+msgid "Colors"
+msgstr "配色"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_HIGHLIGHT_COLOR"
+msgid "Highlight color"
+msgstr "高亮颜色"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FILLED_STATUS_BAR"
+msgid "Filled status bar"
+msgstr "状态栏填充"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_BACKLIGHT"
+msgid "Backlight"
+msgstr "背光"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_THEME"
+msgid "Theme"
+msgstr "主题"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LARGE_TEXT"
+msgid "Large text"
+msgstr "大字体"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_HINT_ROW"
+msgid "Hint row"
+msgstr "提示行"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
 msgstr "音量"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TONE_VOLUME"
+msgid "Tone volume"
+msgstr "提示音音量"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_TONES"
@@ -3840,9 +4220,24 @@ msgid "Key tones"
 msgstr "按键音"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_TONE_VOLUME"
-msgid "Tone volume"
-msgstr "提示音音量"
+msgctxt "SET_LABEL_VOICE_PROMPTS"
+msgid "Voice prompts"
+msgstr "语音提示"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_VIBRATE"
+msgid "Vibrate"
+msgstr "振动"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_ALERT_TONES"
+msgid "Alert tones"
+msgstr "提示音"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_SIGNALING_TONES"
+msgid "Signaling tones"
+msgstr "信令音"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_TALK_PERMIT_TONE"
@@ -3855,9 +4250,9 @@ msgid "Call end tone"
 msgstr "通话结束音"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_TOT_WARNING_TONE"
-msgid "TOT warning tone"
-msgstr "超时警告音"
+msgctxt "SET_LABEL_TIMEOUT_WARNING_TONE"
+msgid "Timeout warning{ tone|}"
+msgstr "超时警告{音|}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BATTERY_TONE"
@@ -3880,19 +4275,9 @@ msgid "Emergency tone"
 msgstr "紧急提示音"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_VOICE_PROMPTS"
-msgid "Voice prompts"
-msgstr "语音提示"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MESSAGE_TONE"
 msgid "Message tone"
 msgstr "消息提示音"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_VIBRATE"
-msgid "Vibrate"
-msgstr "振动"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_DMR_START_TONE"
@@ -3940,76 +4325,6 @@ msgid "Idle steps"
 msgstr "空闲步骤"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_BRIGHTNESS"
-msgid "Brightness"
-msgstr "亮度"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_BACKLIGHT_DIM_OFF"
-msgid "Backlight Dim/Off"
-msgstr "背光变暗/关闭"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_THEME"
-msgid "Theme"
-msgstr "主题"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_HIGHLIGHT_COLOR"
-msgid "Highlight color"
-msgstr "高亮颜色"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_FILLED_STATUS_BAR"
-msgid "Filled status bar"
-msgstr "状态栏填充"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_LARGE_TEXT"
-msgid "Large text"
-msgstr "大字体"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_HINT_ROW"
-msgid "Hint row"
-msgstr "提示行"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_LANGUAGE"
-msgid "Language"
-msgstr "语言"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_REPLY_WINDOW"
-msgid "Reply window"
-msgstr "回复窗口"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_TX_TIMEOUT"
-msgid "TX timeout"
-msgstr "发射超时"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_DEFAULT_SQUELCH"
-msgid "Default squelch"
-msgstr "默认静噪"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_DEFAULT_POWER"
-msgid "Default power"
-msgstr "默认功率"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_VFO_STEP"
-msgid "VFO step"
-msgstr "VFO 步进"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_FM_BROADCAST_STEP"
-msgid "FM broadcast step"
-msgstr "调频广播步进"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MIC_GAIN"
 msgid "Mic gain"
 msgstr "麦克风增益"
@@ -4025,9 +4340,19 @@ msgid "Mic noise reduction"
 msgstr "麦克风降噪"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_MONITOR_BY_DEFAULT"
-msgid "Monitor by default"
-msgstr "默认监听"
+msgctxt "SET_LABEL_REPLY_WINDOW"
+msgid "Reply window"
+msgstr "回复窗口"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TX_TIMEOUT"
+msgid "TX timeout"
+msgstr "发射超时"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DEFAULT_POWER"
+msgid "Default power"
+msgstr "默认功率"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SHOW_TALKER_ALIAS"
@@ -4035,24 +4360,54 @@ msgid "Show talker alias"
 msgstr "显示主叫别名"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DIGITAL_MONITOR_AT_START"
+msgid "{DMR monitor|Monitor} at start"
+msgstr "{开机 DMR 监听|开机监听}"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_ANSWER_RADIO_CHECKS"
+msgid "Answer {radio |}checks"
+msgstr "{应答电台检查|应答检查}"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_ANSWER_CALL_ALERTS"
+msgid "Answer call alerts"
+msgstr "应答呼叫提示"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_MESSAGE_FORMAT"
+msgid "Message format"
+msgstr "消息格式"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_ACCEPT_ZONE_SHARES"
+msgid "Accept zone shares"
+msgstr "接受区域共享"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DEFAULT_SQUELCH"
+msgid "Default squelch"
+msgstr "默认静噪"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_VFO_STEP"
+msgid "VFO step"
+msgstr "VFO 步进"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FM_BROADCAST_STEP"
+msgid "FM broadcast step"
+msgstr "调频广播步进"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DUAL_TALK_BACK"
-msgid "Dual watch talk back"
-msgstr "双守候回话"
+msgid "Dual watch {talk back|reply}"
+msgstr "{双守候回话|双守回话}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DUAL_DELAY"
 msgid "Dual watch delay"
 msgstr "双守候延时"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_SFR_RECEIVE"
-msgid "SFR receive"
-msgstr "单频中继接收"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_SFR_CW_ID"
-msgid "SFR CW ID"
-msgstr "单频中继 CW ID"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
@@ -4091,8 +4446,8 @@ msgstr "发送位置"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_ANSWER_GPS_REQUESTS"
-msgid "Answer GPS requests"
-msgstr "应答 GPS 请求"
+msgid "Answer GPS{ requests|}"
+msgstr "应答 GPS{ 请求|}"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_POSITION_SOURCE"
@@ -4115,19 +4470,19 @@ msgid "Save GPS position"
 msgstr "保存 GPS 位置"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SFR_RECEIVE"
+msgid "SFR receive"
+msgstr "单频中继接收"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SFR_CW_ID"
+msgid "SFR CW ID"
+msgstr "单频中继 CW ID"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HOTSPOT_ALLOWED"
 msgid "Hotspot allowed"
 msgstr "允许热点"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_ANSWER_RADIO_CHECKS"
-msgid "Answer radio checks"
-msgstr "应答电台检查"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_ANSWER_CALL_ALERTS"
-msgid "Answer call alerts"
-msgstr "应答呼叫提示"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_TFTP_CODEPLUG_WRITE"
@@ -4135,19 +4490,9 @@ msgid "TFTP codeplug write"
 msgstr "TFTP 写入电台频率"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_MESSAGE_FORMAT"
-msgid "Message format"
-msgstr "消息格式"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_ACCEPT_ZONE_SHARES"
-msgid "Accept zone shares"
-msgstr "接受区域共享"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_USB_NETWORK_AT_START"
-msgid "USB network at start"
-msgstr "启动时 USB 网络"
+msgid "{USB network|Network} at start"
+msgstr "启动时{ USB |}网络"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PC_ANSWERS_DATA"
@@ -4160,19 +4505,9 @@ msgid "USB address"
 msgstr "USB 地址"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_DATA_SERVICES"
-msgid "Data services"
-msgstr "数据服务"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_AUTO_POWER_OFF"
-msgid "Auto power off"
-msgstr "自动关机"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_LOW_BATTERY_WARNING"
-msgid "Low battery warning"
-msgstr "低电量提示"
+msgctxt "SET_LABEL_RIGHT_SOFT_KEY"
+msgid "Right soft key"
+msgstr "返回键"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_N"
@@ -4200,19 +4535,19 @@ msgid "Up/Down on Home"
 msgstr "主页上下键"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_DMR_ID_AND_NAME"
-msgid "DMR ID and name"
-msgstr "DMR ID 和名称"
+msgctxt "SET_LABEL_AUTO_POWER_OFF"
+msgid "Auto power off"
+msgstr "自动关机"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_FACTORY_RESET"
-msgid "Factory reset"
-msgstr "恢复出厂设置"
+msgctxt "SET_LABEL_LOW_BATTERY_WARNING"
+msgid "Low battery warning"
+msgstr "低电量提示"
 
-#: core/ui/ui_menus.c
-msgctxt "SET_ROW_CRASH_LOG"
-msgid "Crash log"
-msgstr "崩溃日志"
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "TITLE_DIAGNOSTICS"
+msgid "Diagnostics"
+msgstr "诊断"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_RX_PAST_BANDS"
@@ -4220,14 +4555,14 @@ msgid "RX past bands"
 msgstr "超频段接收"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_FREQ_TRIM"
-msgid "Freq trim"
-msgstr "频率微调"
+msgctxt "SET_ROW_FACTORY_RESET"
+msgid "Factory reset"
+msgstr "恢复出厂设置"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_SOUND"
-msgid "Sound"
-msgstr "声音"
+msgctxt "SET_ROW_BATTERY"
+msgid "Battery"
+msgstr "电池"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_DISPLAY"
@@ -4235,14 +4570,24 @@ msgid "Display"
 msgstr "显示"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_TALK_LISTEN"
-msgid "Talk & listen"
-msgstr "通话与收听"
+msgctxt "SET_ROW_TONES_ALERTS"
+msgid "Tones & alerts"
+msgstr "音调与提示"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_TITLE_TALK_LISTEN"
-msgid "Talk & Listen"
-msgstr "通话与收听"
+msgctxt "SET_ROW_AUDIO"
+msgid "Audio"
+msgstr "音频"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_CALL_SETTINGS"
+msgid "Call settings"
+msgstr "呼叫设置"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_RECEIVE_VFO"
+msgid "Receive & VFO"
+msgstr "接收与 VFO"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_PRIVACY"
@@ -4250,54 +4595,34 @@ msgid "Privacy"
 msgstr "加密"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_LOCATION"
-msgid "Location"
-msgstr "位置"
+msgctxt "SET_ROW_SECURITY_LOCK"
+msgid "Security & keypad lock"
+msgstr "安全与键盘锁"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_CONNECTIONS"
-msgid "Connections"
-msgstr "连接"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_ROW_POWER_SAVING"
-msgid "Power saving"
-msgstr "省电"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_TITLE_POWER_SAVING"
-msgid "Power Saving"
-msgstr "省电"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_ROW_KEYS"
-msgid "Keys"
+msgctxt "SET_ROW_BUTTONS"
+msgid "Buttons"
 msgstr "按键"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_MY_RADIO"
-msgid "My radio"
-msgstr "我的电台"
+msgctxt "SET_ROW_POWER"
+msgid "Power"
+msgstr "电源"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_SIGNALING_TONES"
-msgid "Signaling tones"
-msgstr "信令音"
+msgctxt "SET_ROW_RADIO_INFO"
+msgid "Radio info"
+msgstr "电台信息"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_TITLE_SIGNALING_TONES"
-msgid "Signaling Tones"
-msgstr "信令音"
+msgctxt "SET_ROW_FIND"
+msgid "Find"
+msgstr "查找"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_ROW_ADVANCED"
-msgid "Advanced"
-msgstr "高级"
-
-#: core/ui/ui_menus.c
-msgctxt "HINT_0_9_OPEN_BACK"
-msgid "0-9 open  Back"
-msgstr "0-9 打开  返回"
+msgctxt "SET_HINT_OPEN_FIND_BACK"
+msgid "{1-9 open  0 find  Back|1-9 open  Back}"
+msgstr "{1-9 打开  0 查找  返回|1-9 打开  返回}"
 
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "HOME_LABEL_STEP"
@@ -4313,21 +4638,6 @@ msgstr "标准音"
 msgctxt "SIG_LABEL_LENGTH"
 msgid "Length: "
 msgstr "长度: "
-
-#: core/ui/ui_menus.c
-msgctxt "SIG_TITLE_START_TONE"
-msgid "Start Tone"
-msgstr "起始音"
-
-#: core/ui/ui_menus.c
-msgctxt "SIG_TITLE_END_TONE"
-msgid "End Tone"
-msgstr "结束音"
-
-#: core/ui/ui_menus.c
-msgctxt "SIG_TITLE_IDLE_TONE"
-msgid "Idle Tone"
-msgstr "空闲音"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_TOAST_NOT_CHANGED"
@@ -4346,8 +4656,8 @@ msgstr "，步进 "
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_HINT_TYPE_OK_NEXT_BACK"
-msgid "0-9 type  OK next  Back"
-msgstr "0-9 输入  OK 下一步  返回"
+msgid "{0-9 type  OK next  Back|0-9 type  OK next}"
+msgstr "{0-9 输入  OK 下一步  返回|0-9 输入  OK 下一步}"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_VALUE_STANDARD"
@@ -4445,11 +4755,6 @@ msgid "DMR position: not in this build"
 msgstr "DMR 定位：本版本无"
 
 #: core/ui/ui_menus.c
-msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"
-msgid "Diagnostics: not in this build"
-msgstr "诊断：本版本无"
-
-#: core/ui/ui_menus.c
 msgctxt "GPS_POSITION_SAVED"
 msgid "GPS position saved"
 msgstr "GPS 位置已保存"
@@ -4468,6 +4773,21 @@ msgstr "设置更改即保存"
 msgctxt "HINT_OK_CHANGE_BACK"
 msgid "OK change  Back"
 msgstr "OK 改  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_OK_SAVE_BACK_CANCEL"
+msgid "OK save  Back cancel"
+msgstr "OK 保存  返回取消"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_OK_SAVE_BACK"
+msgid "OK save  Back"
+msgstr "OK 保存  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "HW_HINT"
+msgid "OK next  Hold OK store"
+msgstr "OK 换  长按 OK 存储"
 
 #: core/ui/ui_menus.c
 msgctxt "RESET_ROW_KEEP"
@@ -4493,16 +4813,6 @@ msgstr "重置：本版本无"
 msgctxt "RESET_ASK"
 msgid "Reset all settings to factory defaults? Channels stay. This can't be undone."
 msgstr "恢复所有设置为出厂值？信道保留，且无法撤销。"
-
-#: core/ui/ui_menus.c
-msgctxt "RESET_TITLE"
-msgid "Factory Reset"
-msgstr "恢复出厂设置"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_EMPTY_USE_QDMR"
-msgid "Set them with qdmr"
-msgstr "请用 qdmr 设置"
 
 #: core/ui/ui_menus.c
 msgctxt "PICKER_CHIP_CURRENT"
@@ -4531,13 +4841,13 @@ msgstr "选择联系人……"
 
 #: core/ui/ui_menus.c
 msgctxt "PICKER_TITLE"
-msgid "Talk to"
-msgstr "通话对象"
+msgid "{Talkgroup / Contact|TG / Contact}"
+msgstr "{通话组 / 联系人|TG / 联系人}"
 
 #: core/ui/ui_menus.c
 msgctxt "PICKER_HINT"
-msgid "{PTT once  OK use  Hold OK set|OK use  Hold OK set}"
-msgstr "{PTT 一次  OK 使用  长按 OK 设定|OK 使用  长按 OK 设定}"
+msgid "{PTT once  OK use  Hold OK set|OK use  Hold OK set|Hold OK set}"
+msgstr "{PTT 一次  OK 使用  长按 OK 设定|OK 使用  长按 OK 设定|长按 OK 设定}"
 
 #: core/ui/ui_menus.c
 msgctxt "SCAN_ROW_SKIP_FOR_NOW"
@@ -4563,11 +4873,6 @@ msgstr "扫描停在此处"
 msgctxt "SCAN_TOAST_LISTS_USE_QDMR"
 msgid "Edit scan lists in qdmr"
 msgstr "在 qdmr 中编辑扫描列表"
-
-#: core/ui/ui_menus.c
-msgctxt "LANG_VALUE_IN_USE"
-msgid "In use"
-msgstr "使用中"
 
 #: core/ui/ui_menus.c
 msgctxt "CPLUG_ROW_CANCEL"
@@ -4700,14 +5005,9 @@ msgid "No passes in next 24h"
 msgstr "未来 24 小时无过境"
 
 #: core/ui/ui_satellite.c
-msgctxt "NEXT_PASSES"
-msgid "Next passes"
-msgstr "后续过境"
-
-#: core/ui/ui_satellite.c
 msgctxt "UP_DOWN_PICK_BACK"
 msgid "Up Down pick  Back"
-msgstr "返回 上下选择"
+msgstr "上下选择  返回"
 
 #: core/ui/ui_satellite.c
 msgctxt "CATALOG"
@@ -4741,13 +5041,13 @@ msgstr "超出预报"
 
 #: core/ui/ui_satellite.c
 msgctxt "UP_DOWN_SATELLITE_OK_TRACK"
-msgid "Up Down satellite  OK track  Hold OK arm  # TLE  Back"
-msgstr "上下选择卫星  OK track  长按 OK 启动  # TLE  返回"
+msgid "{Up Down satellite  OK track  Hold OK arm  # TLE  Back|OK track  Hold OK arm}"
+msgstr "{上下选择卫星  OK track  长按 OK 启动  # TLE  返回|OK track  长按 OK 启动}"
 
 #: core/ui/ui_satellite.c
 msgctxt "UP_DOWN_SATELLITE_OK_TRACK_2"
-msgid "Up Down satellite  OK track  # TLE  Back"
-msgstr "返回 上下选择卫星  OK track  # TLE"
+msgid "{Up Down satellite  OK track  # TLE  Back|OK track  # TLE  Back}"
+msgstr "{上下选择卫星  OK track  # TLE  返回|OK track  # TLE  返回}"
 
 #: core/ui/ui_satellite.c
 msgctxt "SO_50_ARM_REQUESTED"
@@ -4768,11 +5068,6 @@ msgstr "跟踪已停止"
 msgctxt "TOP_STATE_IDLE"
 msgid "IDLE"
 msgstr "空闲"
-
-#: core/ui/ui_screens.c
-msgctxt "TOP_STATE_NO_TX"
-msgid "NO TX"
-msgstr "禁发"
 
 #: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_DUAL"
@@ -4830,11 +5125,6 @@ msgid "Following"
 msgstr "监听"
 
 #: core/ui/ui_screens.c
-msgctxt "HOME_STATE_NO_TX_FREQ"
-msgid "No TX frequency"
-msgstr "无发射频率"
-
-#: core/ui/ui_screens.c
 msgctxt "HOME_CHIP_BROADCAST_FM"
 msgid "Broadcast FM"
 msgstr "调频广播"
@@ -4855,9 +5145,9 @@ msgid "Turn the radio off and on"
 msgstr "请关机再开机"
 
 #: core/ui/ui_screens.c
-msgctxt "HW_FIX_SETTINGS_PATH"
-msgid "Settings>Advanced>Hardware"
-msgstr "设置>高级>Hardware"
+msgctxt "HW_FIX_MENU_PATH"
+msgid "Menu>Programming>Hardware"
+msgstr "菜单>写频>Hardware"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_RX_ONLY"
@@ -5095,11 +5385,6 @@ msgid "Private to you"
 msgstr "发给你的个呼"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_VALUE_PRIVATE_TO"
-msgid "Private to "
-msgstr "个呼至 "
-
-#: core/ui/ui_screens.c
 msgctxt "HOME_STATE_SFR_SENDING_ID"
 msgid "Sending ID"
 msgstr "正在发送 ID"
@@ -5113,11 +5398,6 @@ msgstr "中继中"
 msgctxt "HOME_STATE_SFR_REPEATER"
 msgid "SFR repeater"
 msgstr "单频中继"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_STATE_DMR_MODEM_OFF"
-msgid "DMR modem off"
-msgstr "DMR 调制解调器关"
 
 #: core/ui/ui_screens.c
 msgctxt "TRUNK_TITLE_INCOMING_CALL"
@@ -5260,11 +5540,6 @@ msgid ", category B only"
 msgstr "，仅 B 类"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_BODY_PRIVATE_ID"
-msgid "Private "
-msgstr "个呼 "
-
-#: core/ui/ui_screens.c
 msgctxt "STATE_TALKING"
 msgid "TALKING"
 msgstr "通话中"
@@ -5288,6 +5563,21 @@ msgstr "已准许"
 msgctxt "CALL_STATE_ENDING"
 msgid "ENDING"
 msgstr "结束中"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_WHY_ENCRYPTED"
+msgid "Encrypted: not played"
+msgstr "已加密：不播放"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_WHY_OTHER_TG"
+msgid "Other TG: not played"
+msgstr "其他通话组：不播放"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_BODY_PRIVATE_ID"
+msgid "Private "
+msgstr "个呼 "
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_BODY_TO_PRIVATE"
@@ -5320,16 +5610,6 @@ msgid " EMERGENCY"
 msgstr " 紧急"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_WHY_ENCRYPTED"
-msgid "Encrypted: not played"
-msgstr "已加密：不播放"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_WHY_OTHER_TG"
-msgid "Other TG: not played"
-msgstr "其他通话组：不播放"
-
-#: core/ui/ui_screens.c
 msgctxt "CALL_HINT_MON_DMON"
 msgid "MON: digital monitor"
 msgstr "MON：数字监听"
@@ -5343,11 +5623,6 @@ msgstr "静噪打开"
 msgctxt "STATE_RECEIVING"
 msgid "Receiving"
 msgstr "接收中"
-
-#: core/ui/ui_screens.c
-msgctxt "STATE_SENDING"
-msgid "SENDING"
-msgstr "发送中"
 
 #: core/ui/ui_screens.c
 msgctxt "ACTIVITY_BODY_LEFT_OF"
@@ -5406,8 +5681,8 @@ msgstr "数字监听  返回 关闭"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_HINT_UNSAVED"
-msgid "Back undo  Hold OK save"
-msgstr "返回 撤销  长按 OK 保存"
+msgid "{Back undo  Hold OK save|Hold OK save}"
+msgstr "{返回 撤销  长按 OK 保存|长按 OK 保存}"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_HINT_TALK_TARGET_VFO"
@@ -5421,8 +5696,8 @@ msgstr "{返回：信道通话组|返回 默认目标}"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_HINT_VFO"
-msgid "0-9 freq  * Quick  Up/Dn"
-msgstr "0-9 频率  * 快捷  上下"
+msgid "{0-9 freq  * Quick  Up/Dn|0-9 freq  Up/Dn}"
+msgstr "{0-9 频率  * 快捷  上下|0-9 频率  上下}"
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_BODY_HEARD"
@@ -5435,6 +5710,11 @@ msgid "Busy"
 msgstr "忙"
 
 #: core/ui/ui_screens.c
+msgctxt "DUAL_STATE_RECEIVING_ON_BOTH"
+msgid "{Receiving on A and B|A and B receiving}"
+msgstr "{正在接收 A 和 B|A 和 B 接收中}"
+
+#: core/ui/ui_screens.c
 msgctxt "DUAL_STATE_SENDING_ON"
 msgid "SENDING on "
 msgstr "正在发送于 "
@@ -5443,11 +5723,6 @@ msgstr "正在发送于 "
 msgctxt "DUAL_STATE_TALKING_ON"
 msgid "TALKING on "
 msgstr "正在通话于 "
-
-#: core/ui/ui_screens.c
-msgctxt "DUAL_STATE_RECEIVING_ON_BOTH"
-msgid "Receiving on A and B"
-msgstr "正在接收 A 和 B"
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_STATE_RECEIVING_ON"
@@ -5620,9 +5895,9 @@ msgid "{Privacy|Priv}"
 msgstr "{加密|加密}"
 
 #: core/ui/ui_screens.c
-msgctxt "QUICK_LABEL_TALK_TO"
-msgid "{Talk to|Talk}"
-msgstr "{通话对象|通话}"
+msgctxt "QUICK_LABEL_TALKGROUP_CONTACT"
+msgid "{TG / Contact|TG}"
+msgstr "{TG/联系人|TG}"
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_COPY_TO_VFO"
@@ -5665,19 +5940,9 @@ msgid "  OK sets"
 msgstr "  OK 设定"
 
 #: core/ui/ui_screens.c
-msgctxt "QUICK_TITLE"
-msgid "Quick"
-msgstr "快捷"
-
-#: core/ui/ui_screens.c
 msgctxt "QUICK_HINT"
-msgid "1-9 change  Hold OK save"
-msgstr "1-9 更改  长按 OK 保存"
-
-#: core/ui/ui_screens.c
-msgctxt "QUICK_HINT_ALL_SETTINGS"
-msgid "0 All settings  Hold OK save"
-msgstr "0 所有设置  长按 OK 保存"
+msgid "{1-9 change  Hold OK save|Hold OK save}"
+msgstr "{1-9 更改  长按 OK 保存|长按 OK 保存}"
 
 #: core/ui/ui_screens.c
 msgctxt "DIAG_VARIANT_MISMATCH"
@@ -5688,6 +5953,11 @@ msgstr "此固件可能用于本电台的其他版本"
 msgctxt "DIAG_HINT"
 msgid "* more  Back"
 msgstr "* 更多  返回"
+
+#: core/ui/ui_screens.c
+msgctxt "SET_VALUE_THEME_ORIGINAL"
+msgid "Original"
+msgstr "原版"
 
 #: core/ui/ui_svc_storage.c
 msgctxt "STORE_ERR_CODEPLUG_WRITE"

@@ -16,7 +16,7 @@
 
 typedef enum {
 	SCR_HOME, SCR_QUICK, SCR_HUB, SCR_FIND, SCR_ACTIONS, SCR_CONTACTS, SCR_MESSAGES, SCR_MESSAGE, SCR_COMPOSE,
-	SCR_RECENT, SCR_ZONES, SCR_ZONE, SCR_TOOLS, SCR_SETTINGS, SCR_GROUP, SCR_PICKER, SCR_INFO, SCR_CONFIRM,
+	SCR_RECENT, SCR_ZONES, SCR_ZONE, SCR_SETTINGS, SCR_GROUP, SCR_PICKER, SCR_INFO, SCR_CONFIRM,
 	SCR_DIAG, SCR_EMERGENCY, SCR_INCOMING_CALL, SCR_SCAN, SCR_ROAM, SCR_APRS, SCR_APRS_HEARD, SCR_FIXED_POS, SCR_ABOUT,
 	SCR_VOLUME,			// the volume editor (VOL key, radios without a knob)
 	SCR_CHANNELS, SCR_CHANNEL,	// every codeplug channel by number; one channel's settings (arg = its number)
@@ -27,13 +27,13 @@ typedef enum {
 	// Zone sharing (CONFIG_ZONE_SHARE): send the zone or channel (SCR_SHARE only without the zone editor, whose menus
 	// send them), to whom; an offer, its channels, the zone a channel joins
 	SCR_SHARE, SCR_SHARE_TO, SCR_OFFER, SCR_OFFER_PREVIEW, SCR_OFFER_ZONE,
-	SCR_HWOPT,			// the board's hardware options (Settings > Advanced > Hardware; hal_hwopt.h)
+	SCR_HWOPT,			// the board's hardware options (Menu > Programming > Hardware; hal_hwopt.h)
 	SCR_ZCHANNEL, SCR_ZPICK, SCR_ZONEEDIT, SCR_ZONEDEL,	// the zone editor (ui.md 2.2): Channel actions, Add
 								// channel, Zone options, Delete zone
 	SCR_CHZONES,			// the channel editor's Zones: in which zones the channel is (arg = its number)
-	SCR_DMR_ID,			// the radio's own DMR ID (Settings > My radio)
-	SCR_REF_TRIM,			// the reference trim (Settings > Advanced > Freq trim)
-	SCR_GPS,			// Tools > Position's pages (CONFIG_GPS_SKY): status, sky, signal, grid
+	SCR_DMR_ID,			// the radio's own DMR ID (Menu > Programming > DMR ID and name)
+	SCR_REF_TRIM,			// the reference trim (Menu > Programming > Frequency trim)
+	SCR_GPS,			// Menu > Location > GPS status's pages (CONFIG_GPS_SKY): status, sky, signal, grid
 	SCR_CONTACT_EDIT,		// the contact editor (CONFIG_CONTACT_EDIT): a new contact, from ui_target
 	SCR_LANGUAGE,			// Settings > Display > Language: every language, those not built dimmed
 	SCR_CP_FOREIGN,			// another firmware's codeplug: what the first edit does with it (ui_svc_codeplug_answer)
@@ -41,16 +41,26 @@ typedef enum {
 	SCR_APRS_STATION,		// a heard station's actions
 	SCR_MESSAGE_TEXT,		// message body editor
 	SCR_MESSAGE_READ,		// a message's whole text, scrolled (the message screen's Full message row)
-	SCR_DATA_SERVICES,		// Settings > Connections > Data services: ARS server, IP gateway (CONFIG_DMR_ARS / _IP_GATEWAY)
-	SCR_SATELLITE_PASSES,		// Tools > Satellite: predict and select the next installed-TLE passes
+	SCR_DATA_SERVICES,		// Menu > Connections > Data services: ARS server, IP gateway (CONFIG_DMR_ARS / _IP_GATEWAY)
+	SCR_SATELLITE_PASSES,		// Menu > Location > Satellite: predict and select the next installed-TLE passes
 	SCR_SATELLITE,			// selected satellite: live pass details and tracking controls
 	SCR_SATELLITE_TEXT,		// one 69-character TLE line
 	SCR_SIG_CHAIN,			// Settings > Signaling tones: one event's five steps (arg = sig_event_t)
 #if CONFIG_BACKLIGHT_TEST
-	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
+	SCR_BL_TEST,			// Menu > Programming > Backlight tests
+#endif
+	SCR_SCAN_MENU, SCR_LOCATION, SCR_CONNECTIONS,	// Menu 5, 6 and 7
+#if CONFIG_UI_SETTINGS
+	SCR_SET_PICK,			// a setting's values to pick from (arg: its group << 8 | its row in the group's table)
 #endif
 	SCR_COUNT
 } ui_scr_t;
+
+// Menu > Programming: SCR_GROUP's argument for its group (ui_menus.c G_PROGRAMMING), so Find opens it as Menu 9 does
+#define UI_GROUP_PROGRAMMING	10u
+
+// Menu > Connections > Data services (SCR_DATA_SERVICES): the ARS server and the IP gateway
+#define UI_DATA_SERVICES	(CONFIG_DMR && (CONFIG_DMR_ARS || CONFIG_DMR_IP_GATEWAY))
 
 // Screen flags
 #define SF_LIST		0x01u	// drawn and driven as a list (ui_draw_list)
@@ -60,9 +70,39 @@ typedef enum {
 #define SF_FIND		0x10u	// digits type the query (Find)
 #define SF_NO_STRIP	0x20u	// no status strip while the radio is idle (About: the owner's call); RX / TX bring it back
 #define SF_HINT_FN	0x40u	// the hint is built when drawn (hint_fn), not a marked text (hint)
+// OK does more on a row than open or pick it (send, go, add, use, tune, change, edit and save, talk ...); Back more
+// than leave (keep editing): a theme that leaves a list's usual OK and Back hints out keeps that key's
+// (ui_list_t.ok_acts, back_acts)
+#define SF_OK_ACTS	0x80u
+#define SF_BACK_ACTS	0x100u
+// A confirmation: its body names the thing and the consequence (P7). In every theme its rows take a key only once the
+// screen was drawn with no banner over it since it came on top (Back still leaves): a key queued while it opened picks
+// nothing unseen, and a key picks only a row drawn. A body that doesn't fit whole above the rows is read whole on a page
+// of its own before they take a key: first with a theme that has UI_THEME_OPT_BODY_FIRST, else after the first frame's
+// rows under the cut text (decided as it is drawn, so a theme or layout change under it is followed), OK then the
+// rows. SF_CONFIRM_ASK: the same where the screen is opened to ask (its frame's arg 1: the crash report's question
+// after a restart); opened from a menu it is a list
+#define SF_CONFIRM	0x200u
+#define SF_CONFIRM_ASK	0x400u
+// A pick list whose OK writes at once (Add to zone): no key but Back until it was drawn uncovered, as a confirmation
+#define SF_DRAWN_FIRST	0x800u
+// What OK and Back do on the screen (ui_scr_def_t.keys, UI_KEYS): set with SCR_KEYS(ok, back) in its definition, and
+// by a hint_fn (UI_HINT_KEYS) where they follow its focused row. With them, UI_KEYS_OK_ACTS where the row's OK does more
+// than open or pick it (SF_OK_ACTS for a whole list; UI_HINT_OK_ACTS). Only a theme that names the keys' actions reads
+// them (UI_THEME_KEYS), so without one nothing is set
+#if UI_THEME_KEYS
+#define SCR_KEYS(ok, back)	.keys = UI_KEYS(ok, back),
+#define UI_HINT_KEYS(p, ok, back)	(*(p) = (uint16_t)((*(p) & UI_KEYS_OK_ACTS) | UI_KEYS(ok, back)))
+#define UI_HINT_OK_ACTS(p, v)	(*(p) = (uint16_t)((v) ? *(p) | UI_KEYS_OK_ACTS : *(p) & ~UI_KEYS_OK_ACTS))
+#else
+#define SCR_KEYS(ok, back)
+#define UI_HINT_KEYS(p, ok, back)	((void)(p))
+#define UI_HINT_OK_ACTS(p, v)	((void)(p))
+#endif
 
 typedef struct {
 	uint8_t scr;
+	uint8_t confirm;	// a confirmation's body on its page before the rows, or its rows (SF_CONFIRM; ui_app.c)
 	uint16_t focus, top;
 	uint16_t arg;		// zone index, settings group, message index, info page
 } ui_frame_t;
@@ -79,6 +119,9 @@ typedef struct {
 #if CONFIG_SATELLITE_TLE
 void ui_menus_satellite_text(char *target, uint8_t line, void (*done)(void));
 void ui_satellite_passes_tick(void);
+#endif
+#if UI_THEME_SELECT && CONFIG_UI_SETTINGS
+void ui_menus_init(void);	// the Theme setting's choices from the registered themes, at start
 #endif
 
 // A filtered list's raw row and its label (NULL: empty); false stops the pass
@@ -100,13 +143,19 @@ typedef struct {
 
 typedef struct {
 	const char *name;	// the debug link's / simulator's name for it
-	uint8_t flags;
+	uint16_t flags;
 	tr_id_t prefix;		// title (TRN; TR_NONE: none)
 	union {
 		tr_id_t hint;			// TRN; TR_NONE: none
-		const char *(*hint_fn)(void);	// SF_HINT_FN: the hint, built in the language in use
+		// SF_HINT_FN: the hint, built in the language in use. *keys comes in as the screen's (keys, with
+		// UI_KEYS_OK_ACTS from SF_OK_ACTS); it changes them where they follow the focused row (UI_HINT_KEYS,
+		// UI_HINT_OK_ACTS). NULL in a build without UI_THEME_KEYS
+		const char *(*hint_fn)(uint16_t *keys);
 	};
 	tr_id_t empty;		// shown when count is 0 (TRN; TR_NONE: none)
+#if UI_THEME_KEYS
+	uint16_t keys;		// what OK and Back do here (SCR_KEYS): 0 names neither (a padding slot where tr_id_t is 2 bytes)
+#endif
 	uint16_t (*count)(void);
 	void (*item)(uint16_t i, ui_item_t *it);
 	void (*select)(uint16_t i, bool hold);		// SELECT; hold = long SELECT (save / make permanent)
@@ -157,7 +206,7 @@ void ui_talk(const ui_target_t *t, bool permanent);
 bool ui_has_action(uint8_t action);
 // A setting the UI acts on itself changed (brightness, hints, large text, theme, lock, Home keys, ...)
 void ui_apply_setting(uint8_t id, int32_t v);
-// Scan on / off (quick 7, Tools 1, long SK2), with a toast that says what scans: the zone, or the band in the VFO
+// Scan on / off (quick 7, Menu > Scan 1, long SK2), with a toast that says what scans: the zone, or the band in the VFO
 void ui_scan_toggle(void);
 void ui_monitor_toggle(void);	// a side key set to Monitor toggle: what quick tile 5 does
 void ui_scan_skip(void);	// a side key set to Scan skip: skip the channel that stopped the scan
@@ -190,6 +239,16 @@ const char *ui_filter_text(void);
 void ui_filter_reset(void);
 void ui_filter_rebuild(void);
 void ui_menus_save_failed(void);	// a codeplug write failed: what waited for it is dropped (ui_menus.c)
+#ifdef UI_SET_TRACE
+void ui_set_trace(void);		// host builds: a settings row's visibility checked (ui_menus.c, the simulator counts)
+#endif
+// The serial of what confirmation scr decides on where its text alone doesn't say it (a zone offer's), else 0: of the
+// body last read (its draw's), or now (a cheap look, no record read)
+#if CONFIG_ZONE_SHARE
+uint32_t ui_menus_confirm_serial(uint8_t scr, bool now);
+#else
+#define ui_menus_confirm_serial(scr, now)	((void)(scr), (void)(now), 0u)
+#endif
 #if CONFIG_ZONE_EDIT
 // A list shows again, or the codeplug changed under it (ui_menus.c): the zone editor's focus follows its change
 void ui_menus_resume(void);
@@ -239,6 +298,12 @@ bool ui_emergency_key(const input_event_t *ev);
 void ui_diag_draw(void);
 bool ui_diag_key(const input_event_t *ev);
 void ui_home_draw(void);
+#if CONFIG_KEY_ASSIGN
+const char *ui_home_soft_key_label(void);
+#if UI_THEME_KEYS
+bool ui_home_soft_key_back(void);	// ... it does Back's own job (its function the default)
+#endif
+#endif
 bool ui_home_key(const input_event_t *ev);
 #if CONFIG_DMR
 bool ui_talk_step(int dir);	// Up / Down set to Talk target: the next talk target (false: nothing to step through)

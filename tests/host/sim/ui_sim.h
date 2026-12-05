@@ -17,9 +17,16 @@ typedef struct {
 	uint8_t bpp;
 	uint8_t inset;		// left and right
 	uint8_t inset_tb;	// top and bottom
-	bool aa;		// anti-aliased fonts: the radio is built with CONFIG_FONT_AA
+	bool aa;		// anti-aliased fonts in the original look: the radio is built with CONFIG_FONT_AA for both looks
+				// (the panels theme draws them always)
 	bool big;		// lists and labels one size up: the radio is built with CONFIG_FONT_BIG
 	bool safe;		// the frame buffer holds the safe area only, as the radio builds it (hal_display_t fb_safe_area)
+	uint8_t inset_right;	// extra inset on the right only
+	bool gui_profiles;	// prototype display settings on this simulated panel
+	bool panels;		// the class's radio starts in the panels theme (its build's default): the gallery shows it
+	uint8_t inset_left;	// extra inset on the left only
+	uint8_t inset_top;	// extra inset at the top only
+	bool home_back;		// the radio's Back key is a Home soft key (board_t home_keys), as on the profile geometry
 } sim_geom_t;
 
 // K full keypad, M navigation keys, V a mobile's front panel + hand-mic keypad, F few keys, P that front panel

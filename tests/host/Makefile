@@ -28,6 +28,8 @@ DATA    := $(CORE)/dmr/dmrData.c
 FRAME   := $(CORE)/hotspot/dmrDataFrame.c $(CORE)/dmr/fec/dmrFec.c $(CORE)/dmr/fec/dmrSoftComb.c
 # Accept invalid CRC's repeat check (core/fec/rx_seen.c): every test of the DMR call, Tier III or P25 trunking
 RXSEEN  := $(CORE)/fec/rx_seen.c
+# The board queries hal/board.h declares (band and GPS), out of line: every test whose sources ask them
+BOARDQ  := $(CORE)/app/board_query.c
 
 TSHARK  ?= $(firstword $(wildcard /Applications/Wireshark*.app/Contents/MacOS/tshark) $(shell command -v tshark))
 
@@ -223,6 +225,14 @@ zoneShareSvcTest: zoneShareSvcTest.c $(CORE)/dmr/zoneShareSvc.c $(CORE)/dmr/zone
 	$(CC) $(CFLAGS) -Wshadow -o $@ zoneShareSvcTest.c $(CORE)/dmr/zoneShareSvc.c $(CORE)/dmr/zoneShare.c \
 		$(CORE)/dmr/dmrAirQueue.c $(DATA) $(FRAME)
 
+# The UI's calls for a waiting offer (core/ui/ui_svc_zone.c) against a stand-in service: the serial the UI compares
+# before it acts, Reject and the import by serial
+TESTS   += uiSvcZoneTest
+uiSvcZoneTest: uiSvcZoneTest.c $(CORE)/ui/ui_svc_zone.c $(CORE)/ui/ui_svc.h $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c \
+		$(CORE)/dmr/zone_share_api.h stubs/ui_svc_zone/FreeRTOS.h
+	$(CC) $(CFLAGS) $(CORE_HAL) -I$(CORE)/ui -Istubs/ui_svc_zone -DCONFIG_ZONE_SHARE=1 -o $@ uiSvcZoneTest.c \
+		$(CORE)/ui/ui_svc_zone.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c
+
 TESTS   += zoneShareTest zoneShareModesTest
 # (without a mode that has systems: a share then carries no modes part)
 zoneShareTest: zoneShareTest.c fuzz.h $(CORE)/dmr/zoneShare.c $(CORE)/dmr/zoneShare.h
@@ -283,6 +293,7 @@ run: $(TESTS)
 	./zoneShareTest
 	./zoneShareModesTest
 	./zoneShareSvcTest
+	./uiSvcZoneTest
 	./ipGatewayTest
 	./ipGatewayTest16
 	./ipGatewayTestShared
@@ -320,7 +331,7 @@ T3RADIO := $(CORE)/radio/radio_trunk.c $(CORE)/radio/radio_trunk_cp.c $(CORE)/co
 RFEAT   := $(CORE)/radio/scan.c $(CORE)/radio/beep.c $(CORE)/radio/spk_aux.c $(CORE)/radio/sigtone.c $(CORE)/radio/battery.c $(CORE)/radio/roam.c $(CORE)/radio/radio_am.c $(CORE)/radio/radio_bcast.c \
            $(CORE)/radio/vibe.c $(CORE)/radio/mic_gain.c $(CORE)/radio/ref_trim.c $(CORE)/radio/pa_keyup.c $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_shift.c \
            $(CORE)/codeplug/zone_settle.c \
-           $(CORE)/radio/radio_sfr.c $(CORE)/radio/radio_cwid.c $(CORE)/radio/tx_limit.c $(T3RADIO)
+           $(CORE)/radio/radio_sfr.c $(CORE)/radio/radio_cwid.c $(CORE)/radio/tx_limit.c $(T3RADIO) $(BOARDQ)
 RCORE   := radioCoreTest.c $(CORE)/radio/radio_sm.c $(CORE)/codeplug/codeplug_keys.c $(CORE)/radio/tones.c $(RFEAT) $(CORE)/dmr/call/dmr_call.c $(CORE)/dmr/fec/dmrCach.c \
            $(CORE)/dmr/call/dmr_lc.c $(CORE)/dmr/fec/dmrFec.c $(CORE)/dmr/fec/dmrSoftComb.c $(CORE)/dmr/ambe/ambeVoice.c $(CORE)/dmr/ambe/ambeFec.c \
            $(CORE)/dmr/dmrPrivacy.c $(CORE)/dmr/dmrAes.c $(CORE)/radio/radio_aes.c sim/dmr_sim_modem.c $(CORE)/dmr/dmrData.c $(CORE)/dmr/dmrDataService.c \
@@ -337,7 +348,7 @@ RCORE   := radioCoreTest.c $(CORE)/radio/radio_sm.c $(CORE)/codeplug/codeplug_ke
 
 radioCoreTest: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
                $(CORE)/ui/ui_svc.h
-	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 -DCONFIG_UI_THEME_PANELS=1 \
 		-DCONFIG_SATELLITE_TLE=1 -o $@ $(RCORE) -lm
 
 # The same with the DMR VFO off (CONFIG_VFO_DMR=0): the VFO stays analog and nothing about it changes
@@ -345,6 +356,14 @@ TESTS   += radioCoreTestNoVfoDmr
 radioCoreTestNoVfoDmr: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
                        $(CORE)/ui/ui_svc.h
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 -DCONFIG_VFO_DMR=0 -o $@ $(RCORE) -lm
+
+# The same with a theme picker but no panels theme (UI_THEME_SELECT alone: a build with another theme beside the
+# original look): the Theme choice is still saved
+TESTS   += radioCoreTestThemeSelect
+radioCoreTestThemeSelect: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
+                          $(CORE)/ui/ui_svc.h
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
+		-DUI_THEME_SELECT=1 -o $@ $(RCORE) -lm
 
 # The same with air band receive off (CONFIG_AM_RX=0)
 TESTS   += radioCoreTestNoAm
@@ -461,7 +480,7 @@ APRSRT  := aprsRadioTest.c $(CORE)/radio/radio_sm.c $(CORE)/codeplug/codeplug_ke
            $(CORE)/radio/battery.c $(CORE)/radio/morse.c $(CORE)/settings/settings.c $(CORE)/storage/storage.c \
            $(CORE)/radio/radio_am.c $(CORE)/radio/radio_bcast.c $(CORE)/aprs/aprs.c $(CORE)/aprs/aprs_ax25.c $(CORE)/aprs/aprs_dmr.c $(CORE)/aprs/aprs_host.c $(APRSLIB) \
            $(CORE)/usbaudio/audio_mux.c $(CORE)/usbaudio/pcm_slip.c $(CORE)/ui/ui_svc_aprs.c \
-           $(POSLIB) $(CORE)/ui/ui_svc_position.c
+           $(POSLIB) $(CORE)/ui/ui_svc_position.c $(BOARDQ)
 
 aprsRadioTest: $(APRSRT) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/aprs/*.h)
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. $(FMONLY) -o $@ $(APRSRT) -lm
@@ -501,6 +520,15 @@ serialmicTest: serialmicTest.c $(ROOT)/drivers/input/serialmic/serialmic.c $(ROO
 TESTS   += rx2LinkTest
 rx2LinkTest: rx2LinkTest.c $(CORE)/rx2/rx2_link.c $(CORE)/rx2/rx2_link.h $(ROOT)/hal/hal_rx2.h
 	$(CC) $(CFLAGS) $(CORE_HAL) -o $@ rx2LinkTest.c $(CORE)/rx2/rx2_link.c
+# The second receiver's SoC as the main SoC's second DMR transmitter (core/rx2/rx2_dmr.c) over the link
+TESTS   += rx2DmrTest
+rx2DmrTest: rx2DmrTest.c $(CORE)/rx2/rx2_dmr.c $(CORE)/rx2/rx2_dmr.h $(CORE)/rx2/rx2_link.c $(CORE)/rx2/rx2_link.h \
+            $(ROOT)/hal/hal_dmr_modem.h
+	$(CC) $(CFLAGS) $(CORE_HAL) -o $@ rx2DmrTest.c $(CORE)/rx2/rx2_dmr.c $(CORE)/rx2/rx2_link.c
+# The debug link's peek and poke (core/debuglink/dl_mem.c): widths, the arming key, pins
+TESTS   += dlMemTest
+dlMemTest: dlMemTest.c $(CORE)/debuglink/dl_mem.c $(CORE)/debuglink/dl_mem.h $(CORE)/debuglink/debuglink_proto.h
+	$(CC) $(CFLAGS) $(CORE_HAL) -o $@ dlMemTest.c $(CORE)/debuglink/dl_mem.c
 TESTS   += miclevelTest
 miclevelTest: miclevelTest.c $(ROOT)/drivers/audio/miclevel/miclevel.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ miclevelTest.c -lm
@@ -517,17 +545,23 @@ miclimitTest: miclimitTest.c $(CORE)/dsp/miclimit.h
 TESTS   += batteryTest
 batteryTest: batteryTest.c $(ROOT)/drivers/power/battery/battery.h
 	$(CC) $(CFLAGS) -I$(ROOT)/drivers -Wshadow -o $@ batteryTest.c
-# The band check of hal/board.h, which the core and the radios share
+# The volume knob curve the radios share (drivers/power/knob)
+TESTS   += knobTest
+knobTest: knobTest.c $(ROOT)/drivers/power/knob/knob.h
+	$(CC) $(CFLAGS) -I$(ROOT)/drivers -Wshadow -o $@ knobTest.c
+# The band check of hal/board.h (core/app/board_query.c), which the core and the radios share
 TESTS   += boardBandTest
-boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
+boardBandTest: boardBandTest.c $(ROOT)/hal/board.h $(BOARDQ)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c $(BOARDQ)
 
 run: run-core
-run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25T radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
-          rx2LinkTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest
+run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestThemeSelect radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25T radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
+          rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest knobTest afskTonegenTest
 	./aprsRadioTest
+	./afskTonegenTest
 	./radioCoreTest
 	./radioCoreTestNoVfoDmr
+	./radioCoreTestThemeSelect
 	./radioCoreTestNoAm
 	./radioCoreTestP25
 	./radioCoreTestNxdn
@@ -546,12 +580,15 @@ run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoAm radioCoreTestP25
 	./miclevelTest
 	./resampleTest
 	./rx2LinkTest
+	./rx2DmrTest
+	./dlMemTest
 	./keyassignTest
 	./volumePotTest
 	./powerSwitchTest
 	./powerKeyTest
 	./boardBandTest
 	./batteryTest
+	./knobTest
 .PHONY: run-core
 
 # The read-only codeplug (open-firmware layout and built-in channels), on fake flash images
@@ -559,7 +596,7 @@ FLASH_HAL := -I$(ROOT)/hal -Wshadow
 TESTS   += codeplugTest
 
 codeplugTest: codeplugTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/codeplug.h $(CORE)/codeplug/dmr_iddb.c $(CORE)/codeplug/dmr_iddb.h $(CORE)/storage/storage.c
-	$(CC) $(CFLAGS) $(FLASH_HAL) -o $@ codeplugTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/dmr_iddb.c $(CORE)/storage/storage.c -lm
+	$(CC) $(CFLAGS) $(FLASH_HAL) -o $@ codeplugTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/dmr_iddb.c $(CORE)/storage/storage.c $(BOARDQ) -lm
 
 # The text editor's Back: one character per press, a Chinese name by its three UTF-8 bytes (core/ui/text_edit.h)
 TESTS += textEditTest
@@ -575,13 +612,13 @@ run-text: textEditTest
 TESTS   += codeplugNoCompactTest
 
 codeplugNoCompactTest: codeplugTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/codeplug.h $(CORE)/codeplug/dmr_iddb.c $(CORE)/codeplug/dmr_iddb.h $(CORE)/storage/storage.c
-	$(CC) $(CFLAGS) $(FLASH_HAL) -DCONFIG_IDDB_COMPACT=0 -o $@ codeplugTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/dmr_iddb.c $(CORE)/storage/storage.c -lm
+	$(CC) $(CFLAGS) $(FLASH_HAL) -DCONFIG_IDDB_COMPACT=0 -o $@ codeplugTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/dmr_iddb.c $(CORE)/storage/storage.c $(BOARDQ) -lm
 
 # The power byte on 2-, 3- and 9-level radios
 TESTS   += codeplugPower2Test codeplugPower3Test codeplugPower9Test
 
 codeplugPower%Test: codeplugPowerTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/codeplug.h $(CORE)/codeplug/dmr_iddb.c $(CORE)/storage/storage.c
-	$(CC) $(CFLAGS) $(FLASH_HAL) -DPOWER_COUNT=$* -o $@ codeplugPowerTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/dmr_iddb.c $(CORE)/storage/storage.c
+	$(CC) $(CFLAGS) $(FLASH_HAL) -DPOWER_COUNT=$* -o $@ codeplugPowerTest.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/dmr_iddb.c $(CORE)/storage/storage.c $(BOARDQ)
 
 # The calibration curve every board's reader shares
 TESTS   += calCurveTest sqlRssiTest
@@ -650,7 +687,8 @@ gpsBaudTest: gpsBaudTest.c $(ROOT)/drivers/gps/gps_rx/gps_baud.c $(ROOT)/drivers
 	$(CC) $(CFLAGS) -Wshadow -o $@ gpsBaudTest.c $(ROOT)/drivers/gps/gps_rx/gps_baud.c \
 		$(ROOT)/drivers/gps/gps_rx/gps_rx.c $(ROOT)/drivers/gps/nmea_line/nmea_line.c
 
-# When a GPS module is powered: the start-up probe, then Settings > Location > GPS (drivers/gps/gps_rx/gps_power.c)
+# When a GPS module is powered: the start-up probe, then Menu > Location > Location settings > GPS
+# (drivers/gps/gps_rx/gps_power.c)
 TESTS   += gpsPowerTest
 gpsPowerTest: gpsPowerTest.c $(ROOT)/drivers/gps/gps_rx/gps_power.c $(ROOT)/drivers/gps/gps_rx/gps_power.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ gpsPowerTest.c $(ROOT)/drivers/gps/gps_rx/gps_power.c
@@ -706,18 +744,58 @@ $(error tools/i18n.py --gen failed (above))
 endif
 # UI drawing: text helpers, changed-row flushing, Home and quick settings at each display class (out/*.ppm to look at)
 UI      := $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c $(CORE)/ui/ui_screens.c $(CORE)/ui/ui_svc_stub.c \
-           $(CORE)/dmr/trunk/t3_sys.c
+           $(CORE)/dmr/trunk/t3_sys.c $(sort $(wildcard $(CORE)/ui/themes/panels/*.c)) $(BOARDQ)
 TESTS   += gfxTest
 
 gfxTest: gfxTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -Iout/gen -Wshadow -DGFX_INDEXED=1 -DCONFIG_NET_WEBCTL=1 -o $@ gfxTest.c $(UI)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Iout/gen -Wshadow -DGFX_INDEXED=1 -DGFX_MAX_ROWS=240u -DCONFIG_NET_WEBCTL=1 -o $@ gfxTest.c $(UI)
 
 # The same with a CJK catalog (CONFIG_LANG_ZH): text is UTF-8, a character of it is a 16 px glyph of the CJK face, widths
 # add up in pixels, and a cut keeps whole characters (core/ui/cjk_font.h, docs/spec/ui.md 2.5)
 CJK     := $(CORE)/ui/cjk_font.c $(CORE)/ui/cjk_font_data.c
 TESTS   += gfxTestZh
 gfxTestZh: gfxTest.c $(UI) $(CJK) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -Iout/gen -Wshadow -DGFX_INDEXED=1 -DCONFIG_NET_WEBCTL=1 -DCONFIG_LANG_ZH=1 -o $@ gfxTest.c $(UI) $(CJK)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Iout/gen -Wshadow -DGFX_INDEXED=1 -DGFX_MAX_ROWS=240u -DCONFIG_NET_WEBCTL=1 -DCONFIG_LANG_ZH=1 -o $@ gfxTest.c $(UI) $(CJK)
+
+# The theme framework (core/ui/ui_theme.h) with themes of the test's own in use (UI_THEME_SELECT): an op left NULL
+# reaches the reference theme's and draws the same frame, a palette without a colors op stays as it is, and the list
+# frame scrolls and places the cells of a geometry the reference theme doesn't have. Under AddressSanitizer, for the
+# geometry out of bounds: a width read past the columns lands in the next variable without it
+TESTS   += uiThemeTest
+uiThemeTest: uiThemeTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -I$(ROOT)/hal -Iout/gen -Wshadow -DGFX_INDEXED=1 \
+	      -DGFX_MAX_ROWS=320u -DCONFIG_NET_WEBCTL=1 -DUI_THEME_SELECT=1 -o $@ uiThemeTest.c $(UI)
+# The same with the panels theme built (CONFIG_UI_THEME_PANELS): the reference theme's frames are the same, the
+# panels theme is picked where it fits, and its own frames hold their structure (GFX_FIT_TRACE: the test sees every text
+# drawn and every text shortened)
+TESTS   += uiThemeTestPanels
+uiThemeTestPanels: uiThemeTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/themes/*/*.h $(CORE)/ui/fonts/*.inc)
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -I$(ROOT)/hal -Iout/gen -Wshadow -DGFX_INDEXED=1 \
+	      -DGFX_MAX_ROWS=320u -DCONFIG_NET_WEBCTL=1 -DCONFIG_UI_THEME_PANELS=1 -DGFX_FIT_TRACE -o $@ uiThemeTest.c $(UI)
+# ... with the original theme as the build's default (CONFIG_UI_THEME_DEFAULT=1, a board whose display holds panels but
+# starts in the original look): the default picks it, and a radio starts with Talkgroup name first off. Its panel has
+# 320 rows at least (GFX_MIN_ROWS): no compact layout, so panels doesn't fit a display under 200 px high. Its original
+# look keeps the bitmap fonts, the anti-aliased ones panels' only (FONT_AA_THEME_ONLY)
+TESTS   += uiThemeTestPanelsOriginal
+uiThemeTestPanelsOriginal: uiThemeTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/themes/*/*.h $(CORE)/ui/fonts/*.inc)
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -I$(ROOT)/hal -Iout/gen -Wshadow -DGFX_INDEXED=1 \
+	      -DGFX_MAX_ROWS=320u -DGFX_MIN_ROWS=320u -DCONFIG_NET_WEBCTL=1 -DCONFIG_UI_THEME_PANELS=1 \
+	      -DCONFIG_UI_THEME_DEFAULT=1 -DFONT_AA_THEME_ONLY -DGFX_FIT_TRACE \
+	      -o $@ uiThemeTest.c $(UI)
+
+# The panels icon masks a switch leaves out (tools/profile_icons.py): the tables built with UI_SETTINGS, DMR_ROAMING or
+# both off carry no mask of an icon only that feature draws, and the other icons' pixels are the same
+TESTS   += panelsIconsTest
+PANELS_ICONS_OFF := no_settings,-DCONFIG_UI_SETTINGS=0 no_roaming,-DCONFIG_DMR_ROAMING=0 \
+                    neither,-DCONFIG_UI_SETTINGS=0,-DCONFIG_DMR_ROAMING=0
+PANELS_ICONS_NAME = $(firstword $(subst $(comma), ,$(1)))
+comma := ,
+panelsIconsTest: panelsIconsTest.c $(CORE)/ui/themes/panels/panels_icons.h $(LANG_H) $(wildcard $(CORE)/ui/*.h)
+	@mkdir -p out
+	$(foreach v,$(PANELS_ICONS_OFF),$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_DMR=1 -DVARIANT=$(call PANELS_ICONS_NAME,$(v)) \
+	      $(wordlist 2,9,$(subst $(comma), ,$(v))) -c -o out/panelsIcons-$(call PANELS_ICONS_NAME,$(v)).o panelsIconsTest.c &&) true
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_DMR=1 -DCONFIG_UI_SETTINGS=1 -DCONFIG_DMR_ROAMING=1 -o $@ panelsIconsTest.c \
+	      $(foreach v,$(PANELS_ICONS_OFF),out/panelsIcons-$(call PANELS_ICONS_NAME,$(v)).o)
 
 # The frame buffer's last bytes with a GFX_FB_BYTES that is not a multiple of 4 (the DM-32UV's, sized from its insets):
 # a safe area of exactly that size, drawn to its bottom right corner. Always under AddressSanitizer, which is what sees
@@ -738,6 +816,13 @@ i18nTestNoLang: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/u
 i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
 	$(CC) $(CFLAGS) -Iout/gen -Wshadow -DCONFIG_FONT_XL=1 -DFONT_BOTH -DCONFIG_LANG_DEFAULT_ES=1 -o $@ i18nTest.c $(I18N)
 
+# Every font's glyph rows through the reader, rows borrowed from other glyphs included, against the converter's hash
+# (core/ui/fonts.c font_row, tools/fontconv.py)
+TESTS   += fontRowsTest
+fontRowsTest: fontRowsTest.c $(CORE)/ui/fonts.c $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
+	$(CC) $(CFLAGS) -Wshadow -DCONFIG_FONT_XL=1 -DCONFIG_FONT_AA=1 -DCONFIG_FONT_BIG=1 -DCONFIG_LANG_ES=1 -DFONT_BOTH \
+	      -o $@ fontRowsTest.c
+
 # The UI host simulator (tests/host/sim/ui_sim.c): the whole of core/ui against a simulated radio, codeplug and
 # board at any display geometry and key map. uiFlowTest runs the task flows of docs/ux/task-flows.md against their
 # press budgets, crawls every screen (BACK leaves it, long BACK reaches Home, the status strip is drawn) and checks
@@ -747,15 +832,16 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
            $(CORE)/radio/radio_bcast.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
-           $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
+           $(CORE)/support/support_info.c $(CORE)/input/keyassign.c sim/ui_sim.c sim/ui_png.c
 # The About page's data header, as the firmware build makes it (tools/gen_about.py; the STM32F4 list stands in)
 ABOUT_H := out/gen/rfoundry_about.h
 $(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/AUTHORS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
 UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen \
-           '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE
-UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
-TESTS   += uiFlowTest uiFlowTestNoColor uiSim
-TESTS   += uiFlowTestSatellite
+           '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE \
+           -DUI_SET_TRACE
+UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(CORE)/input/keyassign.h $(wildcard $(CORE)/ui/*.h $(CORE)/ui/themes/*/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
+TESTS   += uiFlowTest uiFlowTestNoColor uiSim uiSimNoSettings uiSimFr uiSimIt uiSimZh
+TESTS   += uiFlowTestSatellite uiFlowTestPanels
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ uiFlowTest.c $(UIAPP) -lz
@@ -763,22 +849,52 @@ uiFlowTest: uiFlowTest.c $(UIDEPS)
 # The same flows built as a radio with only a monochrome screen builds them (CONFIG_UI_COLOR=n): no color rows;
 # without a translation (CONFIG_LANG_ES=n): the Language screen dims Spanish; and with the backlight tests
 # (CONFIG_BACKLIGHT_TEST=y, off in uiFlowTest): their screen, and the Advanced rows below it one further down; and
-# without privacy (CONFIG_DMR_PRIVACY=n): Settings > Privacy dimmed; and without air band receive
-# (CONFIG_AM_RX=n): no 8.33 kHz VFO step.
+# without privacy (CONFIG_DMR_PRIVACY=n): Settings > Privacy dimmed; without air band receive
+# (CONFIG_AM_RX=n): no 8.33 kHz VFO step; and without SFR dual-path receive (CONFIG_SFR_DUALPATH_RX=n): SFR receive's
+# two values switch on OK.
 # uiFlowTest has P25 and NXDN (CONFIG_P25, CONFIG_NXDN) and this one not: their home screen flows run in the first
 uiFlowTestNoColor: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_UI_COLOR=0 -DCONFIG_LANG_ES=0 -DCONFIG_BACKLIGHT_TEST=1 -DCONFIG_DMR_PRIVACY=0 \
-		-DCONFIG_AM_RX=0 -o $@ \
+		-DCONFIG_AM_RX=0 -DCONFIG_SFR_DUALPATH_RX=0 -o $@ \
 		uiFlowTest.c $(UIAPP) -lz
 
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
+# The same flows built with the panels theme (CONFIG_UI_THEME_PANELS, so a theme choice: UI_THEME_SELECT), on the
+# displays where it is the look in use: the task flows' press budgets hold with its Settings > Display rows too
+uiFlowTestPanels: uiFlowTest.c $(UIDEPS)
+	$(CC) $(UIFLAGS) -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ \
+		uiFlowTest.c $(UIAPP) -lz
+
 # UI_LANG=<code> also builds that language in (CONFIG_LANG_<CODE>=1), so a gallery can render in a language that is
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese
 UI_LANG_FLAG := $(if $(UI_LANG),-DCONFIG_LANG_$(shell echo '$(UI_LANG)' | tr a-z A-Z)=1)
-uiSim: uiSim.c $(UIDEPS) $(CJK)
-	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
+# The simulator built without the Settings menu (CONFIG_UI_SETTINGS=n): run-ui walks Menu's Settings entry, which
+# then lists Programming's pages, to each of them
+uiSimNoSettings: uiSim.c Makefile $(UIDEPS)
+	$(CC) $(UIFLAGS) -DCONFIG_UI_SETTINGS=0 -o $@ uiSim.c $(UIAPP) -lz
+
+# The simulator with French built in (CONFIG_LANG_FR): run-ui checks the channel editor's Zones hint in French; with P25
+# trunking, uiPrototypeTest checks a P25 system's refusal, among the longest French reasons
+uiSimFr: uiSim.c Makefile $(UIDEPS)
+	$(CC) $(UIFLAGS) -DCONFIG_LANG_FR=1 -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -o $@ uiSim.c \
+		$(UIAPP) -lz
+
+# The simulator with Italian built in (CONFIG_LANG_IT): run-ui checks that panels Home's call type too wide for its
+# line takes the smaller font on 220 x 310 ("Chiamata privata"), not an ellipsis
+uiSimIt: uiSim.c Makefile $(UIDEPS)
+	$(CC) $(UIFLAGS) -DCONFIG_LANG_IT=1 -DCONFIG_UI_THEME_PANELS=1 -o $@ uiSim.c $(UIAPP) -lz
+
+# The simulator with Chinese built in (CONFIG_LANG_ZH and its CJK face): uiPrototypeTest checks the panels theme's bars
+# with Chinese labels (their 8x16 height, the unlock sentence centered). Italian too, so a test can check that English
+# and Italian wrap as in a build without Chinese (ui_wrap_line's CJK path)
+uiSimZh: uiSim.c Makefile $(UIDEPS) $(CJK)
+	$(CC) $(UIFLAGS) -DCONFIG_LANG_ZH=1 -DCONFIG_LANG_IT=1 -DCONFIG_UI_THEME_PANELS=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
+
+uiSim: uiSim.c Makefile $(UIDEPS) $(CJK)
+	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_UI_THEME_PANELS=1 -DCONFIG_SATELLITE_TLE=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 \
+		-o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
 # The beep reel (tools/beep_reel.py). BEEP_DIR picks the beep.c and beep.h to build with, so CI can build the base
 # commit's beeps for a before and after comparison. We copy that beep.h into out/beep/radio/ and put out/beep first on
@@ -814,17 +930,53 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel
+run-ui: gfxTest gfxTestZh uiThemeTest uiThemeTestPanels uiThemeTestPanelsOriginal panelsIconsTest gfxFbEdgeTest fontRowsTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestPanels uiSim uiSimNoSettings uiSimFr uiSimIt uiSimZh beepReel
 	./gfxTest
 	./gfxTestZh
+	./uiThemeTest
+	./uiThemeTestPanels
+	./uiThemeTestPanelsOriginal
+	./panelsIconsTest
 	./gfxFbEdgeTest
+	./fontRowsTest
 	./i18nTest
 	./i18nTestNoLang
 	./i18nTestDefault
 	./uiFlowTest
 	./uiFlowTestNoColor
 	./uiFlowTestSatellite
+	./uiFlowTestPanels
 	./uiSim --layout
+	# French: the full panels layout's bar names OK's and Back's actions in the language in use, no English left
+	UI_LANG=fr ./uiSimFr --geom 320x240iR10 --script "ok 9 ok ok up up up up ok expect:screen=chzones expect:hides=Back expect:bar=Modifier|Retour|" --out /dev/null
+	# The gallery's scripts name rows in English (row:Label): a translated gallery and its ellipsis audit reach every screen
+	UI_LANG=fr ./uiSimFr --sheets out/sheets-fr 160x128-panels > /dev/null
+	UI_LANG=fr ./uiSimFr --ellipsis 160x128-panels > /dev/null
+	UI_LANG=it ./uiSimIt --geom 240x320i10x5 --script "ok 8 1 row:Language ok row:Italiano ok long:back 9 9 9 1 2 3 4 ok wait:5000 pttdown expect:shows=Chiamata_privata expect:layout=0" --out /dev/null
+	./uiSimNoSettings --script "ok 8 expect:screen=settings expect:shows=Set_them_with_qdmr expect:count=0 back expect:screen=hub" --out /dev/null
+	./uiSimNoSettings --script "ok 9 expect:screen=programming expect:shows=Programming expect:focus=Channels ok expect:screen=channels" --out /dev/null
+	./uiSimNoSettings --script "ok 9 row:Zones ok expect:screen=zones" --out /dev/null
+	./uiSimNoSettings --script "ok 9 row:VFO ok expect:screen=home expect:vfo=1" --out /dev/null
+	./uiSimNoSettings --script "ok 9 row:Diagnostics ok expect:screen=diag back expect:screen=programming" --out /dev/null
+	./uiSimNoSettings --script "7 7 6 4 ok expect:screen=programming expect:focus=Channels" --out /dev/null
+	./uiSimNoSettings --script "ok 7 5 expect:screen=connections expect:toast=Set_them_with_qdmr" --out /dev/null
+	# One position read a second on Home: panels with the GPS clock off and on, its compact layout, and the original look
+	# (native and switched to). Only panels, whose fix mark goes with the GPS switch at once, reads the GPS power on every
+	# tick (20 a second), the second's own read taking that tick's; the original look reads it once a second, with the icon
+	./uiSim --geom 320x240iR10-panels --script "gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=200" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "gps:fix ok 8 1 row:GPS_clock ok long:back wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
+	./uiSim --geom 160x128-panels --script "gps:fix wait:2000 posreads:0 wait:10000 expect:posreads=10" --out /dev/null
+	./uiSim --geom 320x240 --script "gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme ok long:back gps:fix wait:2000 posreads:0 powerreads:0 wait:10000 expect:posreads=10 expect:powerreads=10" --out /dev/null
+	# Picking a value checks which settings rows show only as far as the list's redraw needs, and once more up to the row
+	# picked from where the theme changed (its appearance rows above it): no other scan of the group. The Theme row
+	# switches the two looks in place on OK, with the same one pass up to it. The full panels layout reads the rows on
+	# its screen once more before it draws them, for the one font they share (217 and 745 without that read)
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=238" --out /dev/null
+	./uiSim --geom 160x128-panels --script "ok 8 1 row:Backlight ok down setchecks:0 ok expect:setchecks=208" --out /dev/null
+	./uiSim --geom 320x240iR10-panels --script "ok 8 1 row:Theme setchecks:0 ok expect:focus=Theme expect:setchecks=782" --out /dev/null
+	python3 uiPrototypeTest.py
+	python3 uiLiveTest.py
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
 .PHONY: run-ui ui-gallery ui-sheets
 
@@ -905,7 +1057,7 @@ refTrimTest: refTrimTest.c $(CORE)/radio/ref_trim.c $(CORE)/radio/ref_trim.h $(R
 # of it with the report (core/ui/ui_svc_crash.c), the debug link's (core/debuglink/debuglink_crash.c)
 TESTS   += crashTest
 CRASHT  := crashTest.c $(CORE)/crash/crash.c $(CORE)/crash/crash_trace.c $(CORE)/ui/ui_svc_crash.c $(CORE)/debuglink/debuglink_crash.c \
-	   $(CORE)/debuglink/dl_fmt.c
+	   $(CORE)/debuglink/dl_crash_view.c $(CORE)/debuglink/dl_fmt.c
 crashTest: $(CRASHT) $(CORE)/crash/crash.h $(ROOT)/hal/hal_crash.h $(CORE)/ui/ui_svc.h $(CORE)/debuglink/debuglink.h \
 	   $(CORE)/debuglink/debuglink_proto.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ $(CRASHT)
@@ -1185,13 +1337,28 @@ run-debuglinkRx2: debuglinkRx2Test
 	./debuglinkRx2Test
 .PHONY: run-debuglinkRx2
 
-# DL_CMD_CHIP_REG, RF chip and SoC registers on the debug link (core/debuglink/debuglink_chipreg.c): the board's hooks
+# A second SoC's own debug link server (core/rx2/rx2_dl.c, rx2-link.md 2.3): the main SoC's reply layouts, READ_MEM's
+# windows, the restart's token, the restart and crash tests only after the reply, the log ring, CHIP_REG. Board and
+# clock faked
+RX2SRV  := rx2DlTest.c $(CORE)/rx2/rx2_dl.c $(CORE)/debuglink/dl_fmt.c $(CORE)/debuglink/dlog.c $(CORE)/debuglink/dl_chip.c \
+	   $(CORE)/debuglink/dl_crash_view.c $(CORE)/debuglink/dl_mem.c $(CORE)/debuglink/dl_mem_target.c \
+	   $(CORE)/debuglink/debuglink_chipreg.c
+TESTS   += rx2DlTest
+rx2DlTest: $(RX2SRV) $(CORE)/rx2/rx2_dl.h $(CORE)/rx2/rx2_link.h $(CORE)/debuglink/debuglink_proto.h $(ROOT)/hal/hal_system.h
+	$(CC) $(CFLAGS) -Iwatchdog_stub -I$(ROOT)/hal -Wshadow -DDLOG_NO_RTOS -DCONFIG_RX2_DL_SERVER=1 -DCONFIG_CRASH_LOG=0 \
+		-o $@ $(RX2SRV)
+
+run: run-rx2Dl
+run-rx2Dl: rx2DlTest
+	./rx2DlTest
+.PHONY: run-rx2Dl
+# DL_CMD_CHIP_REG, RF chip and SoC registers and peek and poke on the debug link (core/debuglink/debuglink_chipreg.c): the board's hooks
 # and the transmit check are faked
 CHIPREG := debuglinkChipRegTest.c $(CORE)/debuglink/debuglink_chipreg.c
 TESTS   += debuglinkChipRegTest
 debuglinkChipRegTest: $(CHIPREG) $(ROOT)/hal/board.h $(ROOT)/hal/hal_system.h $(CORE)/debuglink/debuglink.h \
 		$(CORE)/debuglink/debuglink_proto.h
-	$(CC) $(CFLAGS) -Iwatchdog_stub -I$(ROOT)/hal -Wshadow -o $@ $(CHIPREG)
+	$(CC) $(CFLAGS) -Iwatchdog_stub -I$(ROOT)/hal -Wshadow -DCONFIG_DEBUG_MEM=1 -o $@ $(CHIPREG)
 
 run: run-debuglinkChipReg
 run-debuglinkChipReg: debuglinkChipRegTest
@@ -1297,12 +1464,18 @@ TESTS   += lis3dhTest
 lis3dhTest: lis3dhTest.c $(ROOT)/drivers/sensor/lis3dh/lis3dh.c $(ROOT)/drivers/sensor/lis3dh/lis3dh.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ lis3dhTest.c $(ROOT)/drivers/sensor/lis3dh/lis3dh.c
 
+# The ILI9341-class panel driver: its init streams and windows (drivers/display/ili9341)
+TESTS   += ili9341Test
+ili9341Test: ili9341Test.c $(ROOT)/drivers/display/ili9341/ili9341.c $(ROOT)/drivers/display/ili9341/ili9341.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ ili9341Test.c $(ROOT)/drivers/display/ili9341/ili9341.c
+
 baofengCalTest: baofengCalTest.c $(ROOT)/drivers/cal/baofeng/baofeng_cal.c $(ROOT)/drivers/cal/baofeng/baofeng_cal.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ baofengCalTest.c $(ROOT)/drivers/cal/baofeng/baofeng_cal.c
 
 run: run-drivers
 run-drivers: fd6818Test st7567Test st7735Test st7789Test keymatrixTest sharedPttTest chswitchTest plugPttTest hrc7000DmrTest hrc7000AirTest baofengCalTest rda5807mTest \
-             lis3dhTest hrc7000BsTest hrc7000DmrTestSplit
+             lis3dhTest hrc7000BsTest hrc7000DmrTestSplit ili9341Test
+	./ili9341Test
 	./hrc7000BsTest
 	./hrc7000DmrTestSplit
 	./lis3dhTest
@@ -1334,6 +1507,9 @@ TESTS   += fd6818shTest
 # The superhet chip ops each of those drivers provides: filled in, and the same writes as the driver's own calls
 TESTS   += superhetTest
 
+# Superhet chip detection: every main / LO pair found and bound, parts not driven left alone, the sub-audio source
+TESTS   += superhetChipsTest
+
 # The RF register bus on a bit-banged I2C bus: frames, byte order, no acknowledge, the critical section
 TESTS   += rfbusI2cTest
 
@@ -1351,6 +1527,10 @@ SUPERHET_SRC := $(ROOT)/drivers/rf/bk4819/bk4819.c $(ROOT)/drivers/rf/bk4819/bk4
 	$(ROOT)/drivers/rf/at1141/at1141.c $(ROOT)/drivers/rf/at1141/at1141_superhet.c $(RFBUS) $(SUBAUDIO)
 superhetTest: superhetTest.c $(SUPERHET_SRC) $(ROOT)/drivers/rf/superhet/superhet.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ superhetTest.c $(SUPERHET_SRC) -lm
+
+superhetChipsTest: superhetChipsTest.c $(SUPERHET_SRC) $(ROOT)/drivers/rf/superhet/superhet_chips.c \
+		$(ROOT)/drivers/rf/superhet/superhet_chips.h $(ROOT)/drivers/rf/superhet/superhet.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ superhetChipsTest.c $(ROOT)/drivers/rf/superhet/superhet_chips.c $(SUPERHET_SRC) -lm
 
 bk4819Test: bk4819Test.c $(ROOT)/drivers/rf/bk4819/bk4819.c $(RFBUS) $(ROOT)/drivers/rf/bk4819/bk4819.h $(SUBAUDIO)
 	$(CC) $(CFLAGS) -Wshadow -o $@ bk4819Test.c $(ROOT)/drivers/rf/bk4819/bk4819.c $(RFBUS) $(SUBAUDIO)
@@ -1393,12 +1573,13 @@ hrc7000CodecSlotTest: hrc7000CodecSlotTest.c $(ROOT)/platform/hrc7000/codec_slot
 	$(CC) $(CFLAGS) -Wshadow -o $@ hrc7000CodecSlotTest.c
 
 run: run-platform
-run-platform: bk4819Test at1141Test fd6818shTest superhetTest rfbusI2cTest hrc7000ClockTest hrc7000UartFormatTest hrc7000CodecSlotTest \
+run-platform: bk4819Test at1141Test fd6818shTest superhetTest superhetChipsTest rfbusI2cTest hrc7000ClockTest hrc7000UartFormatTest hrc7000CodecSlotTest \
 		hrc7000IrqStallTest hrc7000UartIdleTest hrc7000RfburstTest
 	./bk4819Test
 	./at1141Test
 	./fd6818shTest
 	./superhetTest
+	./superhetChipsTest
 	./rfbusI2cTest
 	./hrc7000ClockTest
 	./hrc7000UartFormatTest
@@ -1464,7 +1645,7 @@ run-ppp: pppTest pppPeer
 MDNST   := mdnsTest.c $(CORE)/net/mdns.c $(CORE)/dmr/ipGateway.c $(DATA)
 TFTPT   := tftpTest.c $(CORE)/net/tftp.c $(CORE)/net/tftp_codeplug.c $(CORE)/net/tftp_iddb.c $(CORE)/dmr/ipGateway.c $(DATA) \
            $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/dmr_iddb.c $(CORE)/storage/storage.c \
-           sim/sim_flash.c
+           sim/sim_flash.c $(BOARDQ)
 TESTS   += mdnsTest tftpTest
 
 mdnsTest: $(MDNST) $(CORE)/net/mdns.h $(CORE)/dmr/ipGateway.h
@@ -1490,22 +1671,29 @@ endif
 
 # The sector journal and the settings store on a simulated NOR flash, with power cuts at every point of a write
 STORE   := $(CORE)/storage/storage.c $(CORE)/settings/settings.c sim/sim_flash.c
-TESTS   += settingsTest
+TESTS   += settingsTest settingsTestPanels
 
 settingsTest: settingsTest.c $(STORE) $(wildcard $(CORE)/storage/*.h $(CORE)/settings/*.h sim/sim_flash.h)
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_RADIO_DETOUR=1 -o $@ settingsTest.c $(STORE)
+# The same with the panels theme built: the defaults are the same (Talkgroup name first follows the theme a radio
+# starts in, not the build)
+settingsTestPanels: settingsTest.c $(STORE) $(wildcard $(CORE)/storage/*.h $(CORE)/settings/*.h sim/sim_flash.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_RADIO_DETOUR=1 -DCONFIG_UI_THEME_PANELS=1 -o $@ settingsTest.c \
+		$(STORE)
 
 run: run-settings
-run-settings: settingsTest spiNorTest spiNandTest nandSectorsTest
+run-settings: settingsTest settingsTestPanels spiNorTest spiNandTest spiNandLutTest nandSectorsTest
 	./settingsTest
+	./settingsTestPanels
 	./spiNorTest
 	./spiNandTest
+	./spiNandLutTest
 	./nandSectorsTest
 .PHONY: run-settings
 
 TESTS   += satelliteStoreTest
 SAT_STORE := $(CORE)/debuglink/debuglink_satellite.c $(CORE)/satellite/store.c $(CORE)/satellite/orbit.c \
-	$(CORE)/satellite/frequency.c $(CORE)/storage/storage.c sim/sim_flash.c
+	$(CORE)/satellite/frequency.c $(CORE)/storage/storage.c sim/sim_flash.c $(BOARDQ)
 TESTS   += satelliteChannelsTest
 TESTS   += satelliteOrbitTest
 TESTS   += satelliteServiceTest
@@ -1554,12 +1742,25 @@ spiNandTest: spiNandTest.c $(ROOT)/drivers/flash/spi_nand/spi_nand.c $(ROOT)/dri
              $(ROOT)/drivers/bus/spi_bus.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ spiNandTest.c $(ROOT)/drivers/flash/spi_nand/spi_nand.c
 
+# APRS AFSK through an RF chip's tone generator: one tone write per change, the timer at the baud rate, refusals
+TESTS   += afskTonegenTest
+
+afskTonegenTest: afskTonegenTest.c $(ROOT)/drivers/audio/afsk_tonegen/afsk_tonegen.c \
+                 $(ROOT)/drivers/audio/afsk_tonegen/afsk_tonegen.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ afskTonegenTest.c $(ROOT)/drivers/audio/afsk_tonegen/afsk_tonegen.c
+
+# The factory block map over an SPI NAND: the shift block 0 gives, bad blocks, the reserved pool, no table
+TESTS   += spiNandLutTest
+
+spiNandLutTest: spiNandLutTest.c $(ROOT)/drivers/flash/spi_nand/spi_nand_lut.c $(ROOT)/drivers/flash/spi_nand/spi_nand_lut.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ spiNandLutTest.c $(ROOT)/drivers/flash/spi_nand/spi_nand_lut.c
+
 # NOR-like 4 KB sectors over NAND (drivers/flash/nand_sectors) on a simulated NAND: bad and worn blocks, garbage
 # collection, wear leveling, a power cut at every operation of a write, an erase and a garbage collection (torn pages
 # of several kinds), then core/storage and core/settings on top across reboots and cuts
 # and the open-firmware CPS writing a whole codeplug through the DB25-D's sector replace, with cuts
 NSECT   := $(ROOT)/drivers/flash/nand_sectors/nand_sectors.c $(CORE)/storage/storage.c $(CORE)/settings/settings.c \
-           $(CORE)/cps/cps_openfw.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c
+           $(CORE)/cps/cps_openfw.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(BOARDQ)
 TESTS   += nandSectorsTest
 
 nandSectorsTest: nandSectorsTest.c $(NSECT) $(ROOT)/drivers/flash/nand_sectors/nand_sectors.h \
@@ -1568,7 +1769,7 @@ nandSectorsTest: nandSectorsTest.c $(NSECT) $(ROOT)/drivers/flash/nand_sectors/n
 
 # Codeplug editing: the open-firmware record encoder, the built-in set made a stored codeplug, zones / contacts / lists,
 # the round trip read -> write -> read, power cuts during an edit
-CPEDIT  := $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/storage/storage.c sim/sim_flash.c
+CPEDIT  := $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/storage/storage.c sim/sim_flash.c $(BOARDQ)
 TESTS   += codeplugEditTest
 
 codeplugEditTest: codeplugEditTest.c $(CPEDIT) $(wildcard $(CORE)/codeplug/*.h $(CORE)/storage/*.h sim/sim_flash.h)
@@ -1593,7 +1794,7 @@ run-cpkv: codeplugKvTest
 # The generic channel-mode layer (core/codeplug/codeplug_tag.c, codeplug_records.c) with a synthetic kind: tags, the
 # live rule, writes that rename, make plain or meet a stale tag, unknown kinds, a full area, the mode record families
 TESTS   += codeplugTagTest
-CPTAG   := $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/storage/storage.c sim/sim_flash.c
+CPTAG   := $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/storage/storage.c sim/sim_flash.c $(BOARDQ)
 
 codeplugTagTest: codeplugTagTest.c $(CPTAG) $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/codeplug_records.c \
                  $(wildcard $(CORE)/codeplug/*.h $(CORE)/storage/*.h sim/sim_flash.h)
@@ -1674,7 +1875,7 @@ run-zimport: zoneImportTest zoneImportModesTest zoneImportNxdnTest
 
 # The open-firmware CPS shim against a simulated flash, driven like qdmr's UV380 driver (core/cps)
 CPS     := $(CORE)/cps/cps_openfw.c $(CORE)/codeplug/codeplug.c $(CORE)/codeplug/codeplug_kv.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/settings/settings.c \
-           $(CORE)/storage/storage.c sim/sim_flash.c
+           $(CORE)/storage/storage.c sim/sim_flash.c $(BOARDQ)
 TESTS   += cpsTest
 
 cpsTest: cpsTest.c $(CPS) $(wildcard $(CORE)/cps/*.h $(CORE)/codeplug/*.h $(CORE)/settings/*.h $(CORE)/storage/*.h)
@@ -1817,7 +2018,7 @@ endif
 # engine and the radio core; tshark checks netSvcTest.pcap
 NETSVC  := netSvcTest.c netSvcCases.c $(CORE)/net/net.c $(CORE)/hostlink/hostlink_view.c $(CORE)/net/tcp.c $(CORE)/net/kiss_tcp.c $(CORE)/aprs/kiss.c \
            $(CORE)/net/http.c $(CORE)/net/radio_ctl.c $(CORE)/net/rigctld.c $(CORE)/net/aprsis.c $(CORE)/net/webctl.c $(CORE)/net/ws.c \
-           $(CORE)/dmr/ipGateway.c $(CORE)/debuglink/dl_fmt.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c $(DATA)
+           $(CORE)/dmr/ipGateway.c $(CORE)/debuglink/dl_fmt.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c $(DATA) $(BOARDQ)
 TESTS   += netSvcTest
 
 netSvcTest: $(NETSVC) netSvcFakes.h $(wildcard $(CORE)/net/*.h) $(CORE)/dmr/ipGateway.h gen/gz/http_assets_gen.h
@@ -1945,7 +2146,7 @@ run-boards::
 # Every test in TESTS must be run by a group: run: $(TESTS) above expands before the later TESTS += lines, so a test
 # missing from its group's run lines is built by no rule and run by none (two were, unnoticed). HELPERS are programs
 # a test script drives, not tests of their own
-HELPERS := pppPeer cpsSim snmpPeer
+HELPERS := pppPeer cpsSim snmpPeer uiSimZh
 run: check-run
 check-run:
 	@for t in $(filter-out $(HELPERS),$(TESTS)); do \
@@ -1978,6 +2179,15 @@ run-webctlassets: httpAssetsTestWebctl
 	./httpAssetsTestWebctl out/http_webctl
 	python3 -I $(ROOT)/tools/gen_http_assets.py --check out/http_webctl $(WEBCTL_ASSETS)
 .PHONY: run-webctlassets
+
+TESTS += hrc7000LcdcTest
+# The LCD controller's byte loops, with its register writes recorded (the test includes lcdc.c)
+hrc7000LcdcTest: hrc7000LcdcTest.c $(ROOT)/platform/hrc7000/lcdc.c
+	$(CC) $(CFLAGS) -Wshadow -o $@ $<
+run: run-hrc-lcdc
+run-hrc-lcdc: hrc7000LcdcTest
+	./hrc7000LcdcTest
+.PHONY: run-hrc-lcdc
 
 TESTS += hrc7000PcmTest
 # The harness supplies the RTOS calls; existing empty headers keep it independent of target submodules.

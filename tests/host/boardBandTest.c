@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// The band check every radio layer shares (hal/board.h board_in_band): edges, gaps, receive-only ranges, and a
-// frequency in two overlapping bands where only the second may transmit. board_power_name: a level's label per band,
-// power_names outside every band, "?" past the levels
+// The band check every radio layer shares (hal/board.h board_in_band, core/app/board_query.c): edges, gaps,
+// receive-only ranges, and a frequency in two overlapping bands where only the second may transmit. board_power_name:
+// a level's label per band, power_names outside every band, "?" past the levels
 #include <stdio.h>
 #include <string.h>
 #include "board.h"

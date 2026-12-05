@@ -23,7 +23,7 @@
 #include "codeplug/codeplug.h"
 #include "codeplug/codeplug_kv.h"
 #include "radio/radio_keys.h"
-#include "dmr/dmr_emergency.h"	// the emergency tone (Settings > Sound); stubs without CONFIG_DMR_EMERGENCY
+#include "dmr/dmr_emergency.h"	// the emergency tone (Settings > Tones & alerts > Alert tones); stubs without CONFIG_DMR_EMERGENCY
 #include "hal_time.h"
 #include "config.h"
 #if CONFIG_HOSTLINK
@@ -79,6 +79,17 @@ static uint16_t clamp16(int32_t v, int32_t lo, int32_t hi)
 }
 
 // The UI's on / off settings kept as settings_t.ui_flags bits (0: not one of them)
+#if UI_THEME_DISPLAY_OPTS || UI_THEME_GPS_CLOCK
+static uint8_t gui_flag(uint8_t id)
+{
+	switch (id) {
+	case UI_SET_GUI_PROFILE: return SETTINGS_GUI_AMATEUR;
+	case UI_SET_GUI_NIGHT: return SETTINGS_GUI_NIGHT;
+	default: return SETTINGS_GUI_GPS_CLOCK;
+	}
+}
+#endif
+
 static uint8_t ui_flag(uint8_t id)
 {
 	switch (id) {
@@ -131,7 +142,7 @@ static bool key_set(uint8_t id, int32_t value);
 #if CONFIG_DMR
 static bool dmr_id_post(uint32_t id);	// a job: the codeplug write is the housekeeping task's
 #endif
-// The settings area's key of a Settings > Sound tone row (radio_keys.h radio_tone_rows)
+// The settings area's key of a Settings > Tones & alerts > Alert tones row (radio_keys.h radio_tone_rows)
 static uint16_t tone_row_key(uint8_t id)
 {
 	return id == UI_SET_CALL_END_TONE ? CODEPLUG_KEY_CALL_END_TONE : id == UI_SET_TOT_WARN_TONE ? CODEPLUG_KEY_TOT_WARN_TONE :
@@ -319,6 +330,16 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
 	case UI_SET_THEME:
 		return settings_theme_of(SETTINGS_FIELD(theme));
+#if UI_THEME_DISPLAY_OPTS || UI_THEME_GPS_CLOCK
+	case UI_SET_GUI_PROFILE:
+	case UI_SET_GUI_NIGHT:
+	case UI_SET_GPS_CLOCK:
+		return (SETTINGS_FIELD(gui_flags) & gui_flag(id)) != 0;
+#endif
+#if UI_THEME_SELECT	// the theme picker's: any build with more than one theme
+	case UI_SET_GUI_THEME:
+		return SETTINGS_FIELD(gui_theme);
+#endif
 	case UI_SET_ACCENT:
 		return SETTINGS_FIELD(accent) & SETTINGS_ACCENT_COLOR;
 	case UI_SET_STRIP:
@@ -427,6 +448,28 @@ int32_t ui_svc_setting_get(uint8_t id)
 	return val != INT32_MIN ? val : setting_get_flash(id);
 }
 
+bool ui_svc_settings_new(void)
+{
+	settings_stats_t ss;
+	settings_get_stats(&ss);
+	// A foreign area runs on the defaults in RAM, and a claim saves what the radio runs with: new as well. So does a
+	// radio with no usable settings flash, which saves nothing: a start-up default is in force there too
+	return ss.load == SETTINGS_DEFAULTS || ss.load == SETTINGS_FOREIGN || ss.load == SETTINGS_RAM;
+}
+
+#if UI_THEME_SELECT
+bool ui_svc_setting_default(uint8_t id, int32_t value)
+{
+	if (id != UI_SET_LABEL_FIRST)
+		return false;	// the one start-up default a theme sets (UI_THEME_OPT_NAME_FIRST)
+	settings_t *st = settings_begin();
+	st->updown_home = (uint8_t)(value != 0 ? st->updown_home | SETTINGS_HOME_LABEL_FIRST :
+				    st->updown_home & ~SETTINGS_HOME_LABEL_FIRST);
+	settings_end_default();	// under the begin's lock: no other change in between
+	return true;
+}
+#endif
+
 bool ui_svc_setting_set(uint8_t id, int32_t value)
 {
 	settings_t *st;
@@ -491,6 +534,29 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 					 st->ui_flags | SETTINGS_UI_NO_VIBRATE);
 		settings_end(hal_millis());
 		return true;
+#if UI_THEME_DISPLAY_OPTS || UI_THEME_GPS_CLOCK
+	case UI_SET_GUI_PROFILE:
+	case UI_SET_GUI_NIGHT:
+	case UI_SET_GPS_CLOCK: {
+		if (value != 0 && value != 1)
+			return false;
+		uint8_t flag = gui_flag(id);
+		st = settings_begin();
+		st->gui_flags = (uint8_t)(value ? st->gui_flags | flag : st->gui_flags & ~flag);
+		settings_end(hal_millis());
+		return true;
+	}
+#endif
+#if UI_THEME_SELECT
+	case UI_SET_GUI_THEME:
+		// Any number a byte holds: one this build lacks starts the build's default (ui_theme_pick)
+		if (value < 0 || value > 0xFF)
+			return false;
+		st = settings_begin();
+		st->gui_theme = (uint8_t)value;
+		settings_end(hal_millis());
+		return true;
+#endif
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
 	case UI_SET_STRIP:
@@ -944,8 +1010,8 @@ bool ui_svc_codeplug_answer(uint8_t answer)
 }
 
 #if CONFIG_DMR
-// The radio's own DMR ID, written into the codeplug (Settings > My radio): the radio core takes it when
-// codeplug_serial() changes, and a CPS read shows it
+// The radio's own DMR ID, written into the codeplug (Menu > Programming > DMR ID and name): the radio core takes it
+// when codeplug_serial() changes, and a CPS read shows it
 static void dmr_id_job(void *ctx)
 {
 	(void)ctx;
@@ -963,7 +1029,7 @@ static bool dmr_id_post(uint32_t id)
 #endif
 
 #if CONFIG_DMR_DATA_CORE
-// The ARS server or the IP gateway (Settings > Connections > Data services), set as every keyed setting is
+// The ARS server or the IP gateway (Menu > Connections > Data services), set as every keyed setting is
 // (docs/spec/codeplug-settings.md 5): the key is written when the settings area can be, so a CPS read shows it, and
 // the data service takes the setting, which the radio core saves as the radio's own. Not a codeplug write that asks
 // about another firmware's codeplug: there the area can't be written and holds no key, so the setting is only the
@@ -994,10 +1060,10 @@ static bool data_id_post(uint16_t key, uint32_t id)
 }
 #endif
 
-// A Settings > Sound tone on or off, set as every keyed setting is (docs/spec/codeplug-settings.md 5.2, data_id_job):
-// the key is written when the settings area can be, and the radio core takes the tone into its settings, which it
-// saves as the radio's own. Refused only when the codeplug has the key and it couldn't be updated. The key in
-// job.channel, on or off in job.temp
+// An Alert tones row (Settings > Tones & alerts) on or off, set as every keyed setting is
+// (docs/spec/codeplug-settings.md 5.2, data_id_job): the key is written when the settings area can be, and the radio
+// core takes the tone into its settings, which it saves as the radio's own. Refused only when the codeplug has the key
+// and it couldn't be updated. The key in job.channel, on or off in job.temp
 static void tone_job(void *ctx)
 {
 	(void)ctx;
@@ -1489,9 +1555,10 @@ bool ui_svc_save_talk_target(uint32_t id, bool private_call)
 // defaults go in as a new record, through the foreign region guard)
 static void factory_reset_job(void *ctx)
 {
-	(void)ctx;
 	settings_t *st = settings_begin();
 	settings_defaults(st);	// cp_flags too: "Use anyway" doesn't outlive a reset
+	if (ctx != NULL)
+		st->updown_home |= SETTINGS_HOME_LABEL_FIRST;	// the theme it restarts in shows the name first
 	board_rx_ext_set(false);
 	settings_end(hal_millis());
 	codeplug_accept(false);
@@ -1512,9 +1579,10 @@ static void factory_reset_job(void *ctx)
 	radio_req_reload();	// no restart: the radio core takes the defaults now
 }
 
-bool ui_svc_factory_reset(void)
+bool ui_svc_factory_reset(bool name_first)
 {
-	return storage_job_post(factory_reset_job, NULL);
+	static const uint8_t yes = 1;	// the job's argument: any non-NULL pointer
+	return storage_job_post(factory_reset_job, name_first ? (void *)&yes : NULL);
 }
 
 void ui_svc_boot_text(char line1[17], char line2[17])
@@ -1631,11 +1699,8 @@ static int32_t key_get(uint8_t id)
 	}
 	uint8_t k = (uint8_t)(id - UI_SET_KEY_FIRST);
 	uint8_t fn = keyassign_get(key_slots, k / 2u, (k & 1u) != 0);
-	// A home key's slot holding what it can't do (Monitor, Tone burst from a CPS) reads as Default, as it acts
-	if (k / 2u >= board.side_key_count && !keyassign_home_allowed(fn, (k & 1u) != 0)) {
-		return KEYFN_DEFAULT;
-	}
-	return fn;
+	// A slot holding a function the key cannot use reads as Default, as it acts.
+	return ui_svc_key_offered(id, fn) ? fn : KEYFN_DEFAULT;
 }
 
 uint8_t ui_svc_home_key(uint8_t action, uint8_t gesture, bool home)
@@ -1658,7 +1723,7 @@ bool ui_svc_key_offered(uint8_t id, int32_t value)
 		return false;
 	}
 	if (k / 2u < board.side_key_count) {
-		return keyassign_allowed((uint8_t)value, (k & 1u) != 0);
+		return keyassign_side_allowed((uint8_t)value, (k & 1u) != 0);
 	}
 	return k / 2u < board.side_key_count + board.home_key_count &&
 	       keyassign_home_allowed((uint8_t)value, (k & 1u) != 0);

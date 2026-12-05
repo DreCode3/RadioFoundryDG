@@ -84,13 +84,14 @@ void position_blur(int32_t *lat, int32_t *lon, uint8_t src, uint32_t *err_m);
 // even when false)
 bool position_now(int32_t *lat, int32_t *lon, uint32_t *err_m, bool *dmr_gps, uint32_t now_ms);
 #if CONFIG_GPS
-// Settings > Location > GPS: off drops the board GPS fix and ignores its sentences, so the position falls back at once
+// Menu > Location > Location settings > GPS: off drops the board GPS fix and ignores its sentences, so the position
+// falls back at once
 void position_gps_enable(bool on);
 #if CONFIG_SATELLITE_TLE
 // Copy the current fresh board GPS fix into the fixed-position settings for later Auto fallback
 bool position_save_gps(uint32_t now_ms);
 #endif
-// Settings > Location > GPS as last applied, by whichever path (the menu, the debug link, start-up)
+// Menu > Location > Location settings > GPS as last applied, by whichever path (the menu, the debug link, start-up)
 bool position_gps_enabled(void);
 // The board GPS as it is now, for the Position screen: false when it is off or has sent nothing for a minute
 typedef struct {
@@ -101,6 +102,10 @@ typedef struct {
 	uint16_t hdop10;	// x 10, 0xFFFF unknown
 	uint16_t speed_kmh, course;	// 0xFFFF unknown
 	uint32_t utc_hms;	// hhmmss of the last fix, 0xFFFFFFFF
+#if UI_THEME_GPS_CLOCK
+	uint32_t utc_ymd;	// YYYYMMDD from a recent RMC fix, 0 unknown
+	uint32_t utc_clock_hms;	// hhmmss from the same RMC sentence
+#endif
 	uint8_t mode;		// GSA (CONFIG_GPS_SKY): 1 no fix, 2 2D, 3 3D, 0 unknown
 	uint8_t in_view;	// satellites in the table (position_gps_sat)
 } position_gps_t;

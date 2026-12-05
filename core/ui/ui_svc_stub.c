@@ -186,7 +186,7 @@ WEAK bool ui_svc_gps_sat(uint8_t i, ui_gps_sat_t *out) { (void)i; (void)out; ret
 WEAK bool ui_svc_emergency(bool on) { (void)on; return false; }
 WEAK void ui_svc_emergency_dismiss(void) { }
 WEAK bool ui_svc_emergency_active(void) { return false; }
-WEAK bool ui_svc_factory_reset(void) { return false; }
+WEAK bool ui_svc_factory_reset(bool name_first) { (void)name_first; return false; }
 WEAK bool ui_svc_codeplug_answer(uint8_t answer) { (void)answer; return false; }
 
 WEAK bool ui_svc_crash_get(ui_crash_t *out) { (void)out; return false; }
@@ -204,6 +204,8 @@ WEAK uint8_t ui_svc_zone_send(uint16_t zone, uint16_t pos, bool one, uint32_t ds
 WEAK bool ui_svc_zone_offer(ui_zone_offer_t *out) { (void)out; return false; }
 WEAK void ui_svc_zone_offer_open(uint32_t serial) { (void)serial; }
 WEAK bool ui_svc_zone_offer_pending(void) { return false; }
+WEAK uint32_t ui_svc_zone_offer_serial(void) { return 0; }
+WEAK bool ui_svc_zone_offer_name(char *out, size_t len) { (void)out; (void)len; return false; }
 WEAK bool ui_svc_zone_offer_channel(uint32_t serial, uint16_t i, ui_zone_offer_ch_t *out) { (void)serial; (void)i; (void)out; return false; }
 WEAK void ui_svc_zone_offer_reject(uint32_t serial) { (void)serial; }
 WEAK bool ui_svc_zone_offer_import(uint32_t serial, uint16_t zone) { (void)serial; (void)zone; return false; }
@@ -235,3 +237,10 @@ bool ui_svc_ram_set(uint8_t id, int32_t value)
 
 WEAK int32_t ui_svc_setting_get(uint8_t id) { return ui_svc_ram_get(id); }
 WEAK bool ui_svc_setting_set(uint8_t id, int32_t value) { return ui_svc_ram_set(id, value); }
+WEAK bool ui_svc_settings_new(void) { return false; }
+#if UI_THEME_SELECT
+WEAK bool ui_svc_setting_default(uint8_t id, int32_t value) { return ui_svc_setting_set(id, value); }
+#endif
+// Single-task builds (host tests without ui.c): no critical section to take
+WEAK void ui_crit_enter(void) {}
+WEAK void ui_crit_exit(void) {}

@@ -28,7 +28,7 @@ CONFIG_DMR_AES ?= $(CONFIG_DMR_PRIVACY)
 # talker alias decode and TX of our radio name (needs DMR)
 CONFIG_DMR_TALKER_ALIAS ?= $(CONFIG_DMR)
 # ETSI GPS Info in the embedded LC (FLCO 8): the caller's position decoded and shown, ours sent from the position
-# service (core/position) when Settings > Location > Position in DMR calls is on (needs DMR)
+# service (core/position) when Menu > Location > Location settings > Send in DMR calls is on (needs DMR)
 CONFIG_DMR_GPS ?= $(CONFIG_DMR)
 # DMR text messages (SMS; needs DMR): ETSI IP text and ETSI defined short data, sent and received (docs/spec/dmr-data.md 5)
 CONFIG_DMR_SMS ?= $(CONFIG_DMR)
@@ -153,6 +153,9 @@ CONFIG_DEBUGLINK_DMRIP ?= n
 # every task's least free stack in the debug link's tasks view: the kernel's task create / delete trace hooks keep a
 # table of the tasks (core/app/task_stack.c, docs/spec/debuglink.md 3.7; needs DEBUGLINK). About 0.6 KB
 CONFIG_TASK_STACKS ?= $(CONFIG_DEBUGLINK)
+# peek and poke on the debug link: memory and register reads, and, armed with a key, writes and pin changes
+# (docs/spec/debuglink.md 3.24; needs DEBUGLINK or a second SoC's debug link server). About 1 KB
+CONFIG_DEBUG_MEM ?= $(CONFIG_DEBUGLINK)
 # the open-firmware CPS protocol shim on the host port, so qdmr and the open-firmware CPS can read and write the
 # codeplug (docs/spec/open-firmware-cps.md; needs HOSTLINK)
 CONFIG_CPS_OPENFW ?= $(CONFIG_HOSTLINK)
@@ -162,7 +165,7 @@ CONFIG_CPS_OPENFW ?= $(CONFIG_HOSTLINK)
 CONFIG_CPS_FAST ?= $(if $(filter y,$(CONFIG_CPS_OPENFW)),$(if $(filter y,$(CONFIG_DEBUGLINK) $(CONFIG_STUB_ENTRY)),y,n),n)
 # the diagnostics page
 CONFIG_DIAG ?= y
-# Settings > Advanced > Backlight tests: a bench tool that sets the backlight's raw PWM duty, brightness and rate by
+# Menu > Programming > Backlight tests: a bench tool that sets the backlight's raw PWM duty, brightness and rate by
 # hand, to measure a radio's backlight drive (docs/testing/backlight-curve.md). Untranslated; off in every release
 CONFIG_BACKLIGHT_TEST ?= n
 # 16x32 font, only useful on 240 px and wider displays
@@ -203,6 +206,10 @@ CONFIG_LANG_DEFAULT_ZH ?= n
 # color screen settings: theme, highlight color, filled status bar (off: the dark theme only; for radios whose only
 # screen is monochrome)
 CONFIG_UI_COLOR ?= y
+# The panels theme (core/ui/themes/panels): rounded panels, Day/Night palettes, the Commercial and Amateur Home
+# layouts and a GPS clock, on color displays with at least 158 x 127 px to draw on; under 220 x 200 in its compact
+# layout (docs/spec/ui.md)
+CONFIG_UI_THEME_PANELS ?= n
 # the Settings menu on the radio (off: settings keep their stored values and are set with qdmr; docs/spec/ui.md)
 CONFIG_UI_SETTINGS ?= y
 # channel / zone scan, VFO band scan, dual watch, nuisance delete (docs/spec/radio-features.md)
@@ -210,7 +217,7 @@ CONFIG_SCAN ?= y
 # the dual watch screens: two channels on Home, which one PTT uses and which one a call came in on; the radio core's
 # dual watch across zones and with the VFO, PTT on the selected channel (needs SCAN; docs/ux/dual-watch.md)
 CONFIG_DUAL_WATCH ?= $(CONFIG_SCAN)
-# key assignment: Settings > Keys and the codeplug's quick-key slots say what the board's programmable keys do
+# key assignment: Settings > Buttons and the codeplug's quick-key slots say what the board's programmable keys do
 # (core/input/keyassign.c, docs/spec/ui.md 3.1)
 CONFIG_KEY_ASSIGN ?= y
 # the hub's Channels list: every codeplug channel by number, and a channel's settings (read only; core/ui/ui_menus.c,
@@ -238,14 +245,14 @@ CONFIG_FM_TX_TONES ?= $(CONFIG_FM)
 CONFIG_DTMF ?= $(CONFIG_FM)
 # FM VOX: voice-operated transmit from the microphone level (needs FM; unverified on the bench)
 CONFIG_VOX ?= $(CONFIG_FM)
-# reference oscillator trim: Settings > Advanced > Freq trim moves receive and transmit together (needs the board's
-# hal_radio_t.ref_trim; docs/spec/radio-features.md 6.1)
+# reference oscillator trim: Menu > Programming > Frequency trim moves receive and transmit together (needs the
+# board's hal_radio_t.ref_trim; docs/spec/radio-features.md 6.1)
 CONFIG_REF_TRIM ?= y
 # receiver battery saving: FM receiver duty cycling while idle (needs FM)
 CONFIG_BATTERY_SAVE ?= $(CONFIG_FM)
 # vibration alerts on the board's motor (hal_power_t.vibrate) for messages, call alerts, private calls and emergencies,
-# Settings > Sound > Vibrate (core/radio/vibe.c, docs/spec/radio-features.md 4.1). On for radios with a motor (their
-# config.mk); a board without one shows the setting dimmed
+# Settings > Tones & alerts > Vibrate (core/radio/vibe.c, docs/spec/radio-features.md 4.1). On for radios with a motor
+# (their config.mk); a board without one shows the setting dimmed
 CONFIG_VIBRATE ?= n
 # the GPS receiver: the board's module driver and its NMEA parsing (drivers/gps, platform/*/gps*, CAP_GPS). Off, the
 # radio has no GPS: DMR_GPS, LRRP and APRS send the fixed position when one is set (core/position), else none. Off
@@ -257,8 +264,9 @@ CONFIG_AM_RX ?= $(CONFIG_FM)
 # broadcast FM receive: FM channels and the VFO in the broadcast receiver's range play on that second receiver
 # chip, receive only (board.bcast, CAP_BCAST_FM; docs/spec/airband-and-broadcast.md). Off where there is none
 CONFIG_BCAST_FM ?= y
-# receive past the band table: a range in board.bands (rx_ext_count) that receives only while Settings > Advanced says
-# so, off by default, never transmit (docs/spec/radio-features.md). Off where the chip documents give no range
+# receive past the band table: a range in board.bands (rx_ext_count) that receives only while Menu > Programming >
+# RX past bands says so, off by default, never transmit (docs/spec/radio-features.md). Off where the chip documents give
+# no range
 CONFIG_RX_EXT ?= y
 # audio path probe: debug link command 0x10 to read / write the audio chip's registers and watch the PCM stream's
 # levels, for the USB audio feasibility tests on the bench (docs/spec/hardware-dm1701.md 21.3; needs DEBUGLINK and DMR, whose
@@ -275,7 +283,7 @@ CONFIG_STUB_ENTRY ?= $(CONFIG_HOSTLINK)
 # fault status, task, stack words) where a reset doesn't clear it and restarts the radio; the next start shows it
 # (core/crash, docs/spec/crash-log.md). Off: a crash stops the radio until a power cycle, as before. Needs nothing else
 CONFIG_CRASH_LOG ?= y
-# the crash log's screen: Settings > Advanced > Crash log, the record's summary and Clear (needs CRASH_LOG). Off, the
+# the crash log's screen: Menu > Programming > Crash log, the record's summary and Clear (needs CRASH_LOG). Off, the
 # debug link still shows the record
 CONFIG_CRASH_SCREEN ?= $(CONFIG_CRASH_LOG)
 # the crash report: the crash log's record, packed (76-124 bytes), as one UDP datagram over DMR packet data to a
@@ -345,7 +353,7 @@ CONFIG_AIR_RAW ?= n
 # (core/p25/p25_follow.c, docs/spec/p25-trunking.md). Needs P25
 CONFIG_P25_TRUNK ?= $(CONFIG_P25)
 # the GPS status screen: satellites on a sky plot and signal bars, fix quality, grid locator (core/position/nmea_sky.c,
-# core/ui/ui_gps.c, docs/spec/position.md 3). Needs GPS; off, Tools > Position is a page of text
+# core/ui/ui_gps.c, docs/spec/position.md 3). Needs GPS; off, Menu > Location > GPS status is a page of text
 CONFIG_GPS_SKY ?= $(CONFIG_GPS)
 
 # Satellite TLE storage and tracking (docs/spec/satellite.md); needs DEBUGLINK. Full and amateur builds use 12 KB of
@@ -354,12 +362,11 @@ CONFIG_SATELLITE_TLE ?= $(if $(filter y,$(CONFIG_DEBUGLINK)),y,n)
 
 
 FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_TALKER_ALIAS DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_SIGNALING DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR SFR_DUALPATH_RX SFR_CWID TASK_STACKS \
-	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP CPS_OPENFW CPS_FAST VFO VFO_FM VFO_DMR DIAG BACKLIGHT_TEST FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
+	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP CPS_OPENFW CPS_FAST VFO VFO_FM VFO_DMR DIAG DEBUG_MEM BACKLIGHT_TEST FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_THEME_PANELS UI_SETTINGS SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
 	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM APRS APRS_AFSK APRS_DMR APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK NXDN NXDN_SCRAMBLER AIR_RAW MBE2400
 
-# The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
-# first). Empty when it names none, which counts as a narrow panel
-PANEL_W := $(shell sed -n 's/^gallery = "\([0-9][0-9]*\)x.*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
+# PANEL_W is the panel's width in pixels (the Makefile reads it from the board's board.toml, hardware.gallery =
+# "160x128", the width first). Empty when it names none, which counts as a narrow panel
 # The 9x18 font is drawn only in the 220 px and wider display class (core/ui/ui_screens.c), so a narrower panel can't
 # use FONT_BIG: ci's maximal configuration leaves it off and the feature matrix shows it unsupported, with no line in
 # the board's config.mk (tools/boards.py reads this reason too)
@@ -381,6 +388,7 @@ $(if $(and $(call feature_on,LANG_DEFAULT_FR),$(if $(call feature_on,LANG_FR),,x
 $(if $(and $(call feature_on,LANG_DEFAULT_ZH),$(if $(call feature_on,LANG_ZH),,x)),$(error CONFIG_LANG_DEFAULT_ZH=y needs CONFIG_LANG_ZH=y))
 $(if $(and $(call feature_on,DMR_AES),$(if $(call feature_on,DMR_PRIVACY),,x)),$(error CONFIG_DMR_AES=y needs CONFIG_DMR_PRIVACY=y))
 $(if $(and $(call feature_on,CJK_GLYPHS),$(if $(call feature_on,LANG_ZH),,x)),$(error CONFIG_CJK_GLYPHS=y needs CONFIG_LANG_ZH=y))
+$(if $(and $(call feature_on,UI_THEME_PANELS),$(if $(call feature_on,UI_COLOR),,x)),$(error CONFIG_UI_THEME_PANELS=y needs CONFIG_UI_COLOR=y))
 $(foreach f,SFR_DUALPATH_RX SFR_CWID,$(if $(and $(call feature_on,$(f)),$(if $(call feature_on,SFR),,x)),$(error CONFIG_$(f)=y needs CONFIG_SFR=y)))
 $(foreach f,DMR_TRUNK_TX,$(if $(and $(call feature_on,$(f)),$(if $(call feature_on,DMR_TRUNK),,x)),$(error CONFIG_$(f)=y needs CONFIG_DMR_TRUNK=y)))
 $(foreach f,DMR_TRUNK_SUPL DMR_TRUNK_GW,$(if $(and $(call feature_on,$(f)),$(if $(call feature_on,DMR_TRUNK_TX),,x)),$(error CONFIG_$(f)=y needs CONFIG_DMR_TRUNK_TX=y)))
@@ -585,6 +593,14 @@ CONFIG_DISPLAY_INSET_TOP ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_BOTTOM ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_LEFT ?= $(CONFIG_DISPLAY_INSET)
 CONFIG_DISPLAY_INSET_RIGHT ?= $(CONFIG_DISPLAY_INSET)
+# The panels theme draws only on a color panel it fits (PANELS_FIT, its theme.mk: a drawable area of at least 158 x 127
+# inside the insets, 220 x 200 where only the full layout is built). On any other panel it is unsupported, as FONT_BIG
+# above: ci's maximal configuration leaves it off and the feature matrix says why (tools/boards.py reads this reason).
+# A board turns it on only where it fits, so a hand-set inset that leaves too little room builds without it; a
+# command-line CONFIG_UI_THEME_PANELS=y still builds it
+ifneq ($(PANELS_FIT)$(filter UI_COLOR,$(BOARD_UNSUPPORTED)),y)
+BOARD_UNSUPPORTED += UI_THEME_PANELS	# the panels theme draws only on color panels of at least 158 x 127
+endif
 # The air queue's buffer in octets (IP gateway and zone sharing, docs/spec/dmr-data.md 12): queued packets take
 # their own length plus a 36-octet header. 2048 holds two longest packets (612) with room to spare, a zone's four
 # fragments, or about thirteen 120-octet datagrams
@@ -593,6 +609,9 @@ CONFIG_DMR_AIR_QUEUE_BYTES ?= 2048
 # docs/spec/dmr-data.md 12.6). A workaround: receivers lost a packet that came in a new transmission right after
 # ours ended, cause not yet known; packets to the same destination go in one transmission instead, with no gap
 CONFIG_DMR_DATA_TX_GUARD_MS ?= 250
+# The theme a new radio starts in (core/config.h): 0 the build's own (panels where it is built), 1 the original look, 2
+# panels. A board whose panel holds panels but keeps the original look by default sets 1
+CONFIG_UI_THEME_DEFAULT ?= 0
 VALUES := DISPLAY_INSET_TOP DISPLAY_INSET_BOTTOM DISPLAY_INSET_LEFT DISPLAY_INSET_RIGHT DMR_AIR_QUEUE_BYTES \
-	  DMR_DATA_TX_GUARD_MS
+	  DMR_DATA_TX_GUARD_MS UI_THEME_DEFAULT
 FEATURE_DEFS += $(foreach v,$(VALUES),-DCONFIG_$(v)=$(strip $(CONFIG_$(v))))

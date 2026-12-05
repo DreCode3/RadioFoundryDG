@@ -254,6 +254,10 @@ static uint8_t beep_level_now(const radio_sm_t *sm)
 		}
 		vol = sm->view.volume_knob;
 	} else if (!r->volume_pcm) {
+		// A board with spk_beep plays beeps at their own gain: beep_level as it is, none at volume 0
+		if (board.audio != NULL && board.audio->spk_beep != NULL) {
+			return vol == 0 ? 0 : level;
+		}
 		return radio_beep_level(level, vol);
 	}
 	if (r->volume_db10 != NULL && vol > 0) {
@@ -275,7 +279,7 @@ static void beep(radio_sm_t *sm, uint8_t b)
 {
 #if CONFIG_BEEP
 	if (radio_tone_off(sm->set.tones_off, b)) {
-		return;		// Settings > Sound turned it off (the codeplug's settings area)
+		return;		// Alert tones (Settings > Tones & alerts) turned it off (the codeplug's settings area)
 	}
 	beep_play((beep_t)b, beep_level_now(sm), beep_shared_now());
 #else
@@ -330,7 +334,7 @@ static void data_kv_load(void);
 // area in RAM: a read is a few bytes of flash, and only on those events
 static uint8_t kv_seen;		// codeplug_kv_serial() at the last load
 
-// The Settings > Sound tones' keys over s->tones_off, the radio's own copy (docs/spec/codeplug-settings.md 5.2): true
+// The Alert tones' keys over s->tones_off, the radio's own copy (docs/spec/codeplug-settings.md 5.2): true
 // if one changed it
 _Static_assert(RADIO_TONES_MASK <= (SETTINGS_TONES_OFF_MASK >> SETTINGS_TONES_OFF_SHIFT), "the tones fit sound_flags");
 static bool tones_apply(radio_settings_t *s)
@@ -425,13 +429,7 @@ static uint8_t channel_power(const channel_t *ch)
 
 uint8_t radio_sm_squelch_open_below(uint8_t level)
 {
-	if (level == 0) {
-		return 255;
-	}
-	if (level > RADIO_SQUELCH_MAX) {
-		level = RADIO_SQUELCH_MAX;
-	}
-	return (uint8_t)(RADIO_SQL_OPEN_L1 - (level - 1) * RADIO_SQL_DB_PER_STEP);
+	return radio_squelch_open_below(level);
 }
 
 bool radio_view_wakes(const radio_view_t *v)
@@ -2301,6 +2299,7 @@ static void copy_call(radio_sm_t *sm, const dmr_caller_t *c, radio_dmr_call_t *o
 	out->encrypted = c->encrypted;
 	out->emergency = c->emergency;
 	out->pi_header = c->pi_header;
+	out->privacy_blocked = c->privacy_blocked;
 	find_name(sm, c->src, false, out->src_name);
 	find_name(sm, c->dst, c->group, out->dst_name);
 	out->gps_valid = false;
@@ -5930,7 +5929,7 @@ static bool aprs_can_start(const radio_sm_t *sm)
 {
 	if (sm->aprs_phase != APRS_RF_OFF || sm->ptt || sm->hotspot || (sm->view.state != RS_IDLE && !(sm->view.state == RS_RX && bcast_listening(sm))) ||
 	    sm->view.monitor || sm->power_off_req || sm->set.tx_inhibit || sm->batt.level == BATT_CRITICAL || board.afsk == NULL ||
-	    board.afsk->tx_start == NULL) {
+	    board.afsk->tx_start == NULL || (board.afsk->tx_ready != NULL && !board.afsk->tx_ready())) {
 		return false;
 	}
 #if CONFIG_SCAN
@@ -7623,9 +7622,9 @@ static void bench_tick(radio_sm_t *sm, uint32_t now_ms)
 
 // --- Settings: what the radio was set to, back at power-on (core/settings), and saved when it changes ---
 
-// The radio's own DMR ID, the codeplug's (set on the radio in Settings > My radio, which writes the codeplug). Taken
-// before a channel is selected: a trunked channel's system needs an ID to start, and one selected without would stay
-// unavailable
+// The radio's own DMR ID, the codeplug's (set on the radio in Menu > Programming > DMR ID and name, which writes
+// the codeplug). Taken before a channel is selected: a trunked channel's system needs an ID to start, and one selected
+// without would stay unavailable
 static void load_own_id(radio_sm_t *sm)
 {
 #if CONFIG_DMR
@@ -9747,6 +9746,8 @@ static bool save_poll(radio_sm_t *sm, uint32_t now_ms)
 }
 #endif
 
+_Static_assert(RADIO_SQL_CLOSE_POLLS * RADIO_POLL_MS == RADIO_SQL_CLOSE_MS, "the close polls make the close time");
+
 // Polls of noise above the line before the squelch closes
 static uint8_t close_polls(void)
 {
@@ -10120,11 +10121,11 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 	// Open on carrier (noise below the level's threshold) and the RX tone, both; the monitor overrides (outputs())
 	follow_tone(sm, st.tone_ok);
 	uint8_t sq = sm->view.squelch;
-	uint8_t open_below = radio_sm_squelch_open_below(sq);
+	uint8_t open_below = radio_squelch_open_below(sq);
+	radio_squelch_read_t sql = radio_squelch_read(sq, st.noise, sm->view.tone_ok);
 	bool listening = bcast_listening(sm);
-	bool opens = (listening || (sm->view.tone_ok && (sq == 0 || st.noise < open_below))) && !dual_peeking(sm) &&
-		     !parked(&sm->view.ch);
-	bool holds = listening || (sm->view.tone_ok && (sq == 0 || st.noise < open_below + RADIO_SQL_HYST_DB));
+	bool opens = (listening || sql.opens) && !dual_peeking(sm) && !parked(&sm->view.ch);
+	bool holds = listening || sql.holds;
 	uint8_t need = close_need(sm, &st, sq);		// for the close below
 
 	if (sm->view.state == RS_IDLE) {
@@ -10140,9 +10141,7 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 		activity(sm, now_ms);
 		sm->close_count = 0;
 		sm->sql_rssi = held_rssi(&st, sq, open_below);
-	} else if (++sm->close_count >= need ||
-		   (sq != 0 && need == RADIO_SQL_CLOSE_POLLS &&
-		    st.noise >= open_below + RADIO_SQL_HYST_DB + RADIO_SQL_FAST_CLOSE_DB)) {
+	} else if (++sm->close_count >= need || (sql.fast && need == RADIO_SQL_CLOSE_POLLS)) {
 		bool was_rx = sm->view.state == RS_RX;
 		sm->view.sql_close = sm->close_count;
 		if (sm->view.state == RS_TX_DENIED) {

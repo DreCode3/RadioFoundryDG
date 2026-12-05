@@ -568,7 +568,7 @@ static const contact_t contacts[] = {
 uint32_t codeplug_dmr_id(void) { return own_dmr_id; }
 
 // The codeplug's settings area: the ARS server key (the gateway's is built out, CONFIG_DMR_IP_GATEWAY=0) and the
-// Settings > Sound tone keys, one-byte bools (kv_tone: -1 absent)
+// Alert tones keys, one-byte bools (kv_tone: -1 absent)
 static bool kv_ars_present;
 static uint8_t kv_serial;
 static uint32_t kv_ars;
@@ -1640,6 +1640,47 @@ static void test_codeplug_tones(void)
 	req(RREQ_PTT, 1);
 	CHECK(hw.tx_tone.type == TONE_DCS_INV && hw.tx_tone.value == 023 && hw.tx_bw == RADIO_BW_12K5);
 	req(RREQ_PTT, 0);
+}
+
+// A receiver's own squelch (a second receiver, hal_rx2.h) by the core's rule, polled faster than the core: it opens
+// and holds as the core's does, and closes after the same time, or at once on a carrier that goes
+static void test_squelch_step(void)
+{
+	const uint32_t poll = 10;
+	uint8_t thr = radio_squelch_open_below(RADIO_SQUELCH_DEFAULT);
+	radio_squelch_t s = { 0 };
+	CHECK(!radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr, true), poll));
+	CHECK(!radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr - 10, false), poll));	// tone missing
+	CHECK(radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr - 10, true), poll));
+	for (int i = 0; i < 30; i++) {		// inside the hysteresis: stays open
+		CHECK(radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr + RADIO_SQL_HYST_DB - 1, true), poll));
+	}
+	radio_squelch_read_t over = radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr + RADIO_SQL_HYST_DB, true);
+	for (uint32_t ms = poll; ms < RADIO_SQL_CLOSE_MS; ms += poll) {
+		CHECK(radio_squelch_step(&s, over, poll));
+	}
+	CHECK(!radio_squelch_step(&s, over, poll));		// closed after RADIO_SQL_CLOSE_MS, as the core's
+	CHECK(!radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr + 1, true), poll));	// shut: the open line
+	CHECK(radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr - 1, true), poll));
+	// a reading that holds starts the close time again
+	CHECK(radio_squelch_step(&s, over, poll));
+	CHECK(radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr, true), poll));
+	for (uint32_t ms = poll; ms < RADIO_SQL_CLOSE_MS; ms += poll) {
+		CHECK(radio_squelch_step(&s, over, poll));
+	}
+	CHECK(!radio_squelch_step(&s, over, poll));
+	// the carrier goes: one reading closes it
+	CHECK(radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT, thr - 10, true), poll));
+	CHECK(radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT,
+							thr + RADIO_SQL_HYST_DB + RADIO_SQL_FAST_CLOSE_DB - 1, true), poll));
+	CHECK(!radio_squelch_step(&s, radio_squelch_read(RADIO_SQUELCH_DEFAULT,
+							 thr + RADIO_SQL_HYST_DB + RADIO_SQL_FAST_CLOSE_DB, true), poll));
+	// level 0: open on any noise while the tone is heard, and never a fast close
+	CHECK(radio_squelch_step(&s, radio_squelch_read(0, 127, true), poll));
+	CHECK(radio_squelch_step(&s, radio_squelch_read(0, 127, true), poll));
+	CHECK(!radio_squelch_read(0, 127, false).holds);
+	// the core's own polls make the same close time
+	CHECK(RADIO_SQL_CLOSE_POLLS * RADIO_POLL_MS == RADIO_SQL_CLOSE_MS);
 }
 
 static void test_tone_squelch(void)
@@ -4464,7 +4505,7 @@ static void test_position(void)
 	static const char rmc[] = "$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A";
 	static const char rmc_void[] = "$GPRMC,123519,V,,,,,,,230394,,,N*51";
 	lrrpPosition_t lp;
-	ui_position_t up;
+	ui_position_t up = { 0 };
 	int32_t lat, lon;
 	uint32_t err;
 	bool send = true;
@@ -4492,9 +4533,15 @@ static void test_position(void)
 	CHECK(position_utc_fields(&gps_date, &gps_utc, now));
 	CHECK(gps_date == 230394u && gps_utc == 123519u);
 #endif
+#if CONFIG_UI_THEME_PANELS
+	CHECK(ui_svc_position(&up) && up.fix && up.utc_ymd == 0);	// GGA alone has no date
+#endif
 	position_nmea(rmc, strlen(rmc), true, now);
 	CHECK(ui_svc_position(&up) && up.fix && up.sats == 8 && up.lat_e7 == 481173000 && up.lon_e7 == 115166666);
 	CHECK(up.alt_ok && up.alt_m == 545 && up.course == 84);
+#if CONFIG_UI_THEME_PANELS
+	CHECK(up.utc_ymd == 20940323 && up.utc_clock_hms == 123519);
+#endif
 	position_cfg_t original_cfg;
 	position_get_cfg(&original_cfg);
 #if CONFIG_SATELLITE_TLE
@@ -4560,12 +4607,31 @@ static void test_position(void)
 	      lp.location.lonMinutes10000 == 310000);
 	CHECK(lp.location.speedKnots == 22 && lp.hasCourse && lp.courseDegrees == 84 && lp.utcYear == 2094 &&
 	      lp.utcMonth == 3 && lp.utcDay == 23 && lp.location.utcHours == 12 && lp.location.utcMinutes == 35);
+#if CONFIG_UI_THEME_PANELS
+	static const char *const bad_clock[] = {
+		"$GPRMC,,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*67",
+		"$GPRMC,bogus,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*0B",
+		"$GPRMC,0,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*57",
+	};
+	for (unsigned i = 0; i < sizeof bad_clock / sizeof bad_clock[0]; i++) {
+		position_nmea(bad_clock[i], strlen(bad_clock[i]), true, now);
+		CHECK(ui_svc_position(&up) && up.fix && up.utc_ymd == 0);
+	}
+	static const char midnight[] = "$GPRMC,000000.00,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*49";
+	position_nmea(midnight, strlen(midnight), true, now);
+	CHECK(ui_svc_position(&up) && up.fix && up.utc_ymd == 20940323 && up.utc_clock_hms == 0);
+	position_gps_t stale_clock;
+	uint32_t later = now + POSITION_STALE_MS;
+	position_nmea(gga, strlen(gga), true, later);
+	CHECK(position_gps(&stale_clock, later) && stale_clock.fix && stale_clock.utc_ymd == 0);
+	position_nmea(rmc, strlen(rmc), true, now);
+#endif
 	dmrDataSettings_t ds;
 	dmrDataServiceGetSettings(&ds);
 	CHECK(ds.hasGps);			// LRRP takes triggered requests: a GPS is there
 
-	// DMR GPS Info: off until Settings > Location > Send in DMR calls says so, then our position goes out in the
-	// call. The setting is the position service's own: saved without APRS, back after a restart
+	// DMR GPS Info: off until Menu > Location > Location settings > Send in DMR calls says so, then our position goes
+	// out in the call. The setting is the position service's own: saved without APRS, back after a restart
 	CHECK(position_now(&lat, &lon, &err, &send, now) && !send && lat == 481173000 && err == 20);
 	CHECK(ui_svc_setting_get(UI_SET_POS_DMR_CALLS) == 0 && ui_svc_setting_set(UI_SET_POS_DMR_CALLS, 1));
 	position_cfg_t pc;
@@ -4620,13 +4686,13 @@ static void test_position(void)
 	reload_channel();
 	CHECK(ui_svc_setting_set(UI_SET_POS_DMR_CALLS, 1));
 
-	// Settings > Location > GPS off: the fix goes at once
+	// Menu > Location > Location settings > GPS off: the fix goes at once
 	position_gps_enable(false);
 	CHECK(!ui_svc_position(&up) && !dmrDataServiceOwnPosition(&lp));
 	position_gps_enable(true);
 
-	// A radio without a GPS: the fixed position typed in Settings > Location is what LRRP answers with and what
-	// goes out in calls, after a restart too
+	// A radio without a GPS: the fixed position typed in Menu > Location > Location settings is what LRRP answers with
+	// and what goes out in calls, after a restart too
 	gps_here = false;
 	CHECK(!dmrDataServiceOwnPosition(&lp));
 	CHECK(ui_svc_setting_set(UI_SET_POS_FIXED_LAT, 337490000) && ui_svc_setting_set(UI_SET_POS_FIXED_LON, -843880000));
@@ -5075,8 +5141,8 @@ static void test_ui_glue(void)
 	CHECK((sv.accent & SETTINGS_AUDIO_MASK) == 0);
 	ui_svc_apply(UI_SET_NOISE_REDUCTION, ui_svc_setting_get(UI_SET_NOISE_REDUCTION));
 	CHECK(ambeVoiceEncodeOptions() == VOCODER_OPT_DEFAULT);
-	// Settings > Location > GPS reaches the board: the stored value at start-up (ui_app applies every setting), then
-	// each change (the setting store keeps it either way)
+	// Menu > Location > Location settings > GPS reaches the board: the stored value at start-up (ui_app applies every
+	// setting), then each change (the setting store keeps it either way)
 	ui_svc_apply(UI_SET_GPS, ui_svc_setting_get(UI_SET_GPS));
 	CHECK(gps_enable_calls == 1 && gps_enabled);
 	CHECK(ui_svc_setting_set(UI_SET_GPS, 0));
@@ -5114,7 +5180,9 @@ static void test_ui_glue(void)
 	CHECK(ui_svc_setting_set(UI_SET_AUTO_OFF_MIN, 30) && ui_svc_setting_set(UI_SET_LOW_BATTERY, 20));
 	settings_read(&sv);
 	CHECK(sv.ui_flags == (SETTINGS_UI_LARGE_TEXT | SETTINGS_UI_MESSAGE_TONE | SETTINGS_UI_ALIAS | SETTINGS_UI_HEAR_ALL));
-	CHECK(sv.theme == 2 && sv.updown_home == 1 && sv.auto_off_min == 30 && sv.low_batt_pct == 20);
+	CHECK(sv.theme == 2 && settings_updown_home(&sv) == 1 && sv.auto_off_min == 30 && sv.low_batt_pct == 20);
+	// Up / Down on Home shares its byte with Talkgroup name first (bit 7), off in the defaults in every build
+	CHECK((sv.updown_home & SETTINGS_HOME_LABEL_FIRST) == 0 && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 0);
 	// Vibrate: on by default, kept as an "off" bit so records saved before it keep it on
 	CHECK(ui_svc_setting_get(UI_SET_VIBRATE) == 1);
 	CHECK(ui_svc_setting_set(UI_SET_VIBRATE, 0) && ui_svc_setting_get(UI_SET_VIBRATE) == 0);
@@ -5158,8 +5226,9 @@ static void test_ui_glue(void)
 	ui_svc_apply(UI_SET_TALK_PERMIT, 1);
 	run(20);
 	CHECK(sm.set.talk_permit);
-	// Signaling tones (Settings > Sound, sigtone.h): the default until set; a set reaches the radio core, which clamps
-	// it (no on air copy of a reception's end), saves it in settings_t and gives it back; an old record reads default
+	// Signaling tones (Settings > Tones & alerts, sigtone.h): the default until set; a set reaches the radio core,
+	// which clamps it (no on air copy of a reception's end), saves it in settings_t and gives it back; an old record
+	// reads default
 	for (int ev = 0; ev < SIG_EV_COUNT; ev++) {
 		CHECK(ui_svc_setting_get((uint8_t)(UI_SET_SIG_DMR + ev)) == SIG_OUT_DEFAULT &&
 		      ui_svc_setting_get((uint8_t)(UI_SET_SIG_FM + ev)) == SIG_OUT_DEFAULT &&
@@ -5281,8 +5350,9 @@ static void test_ui_glue(void)
 	memset(sr.sig_ms, 0, sizeof sr.sig_ms);
 	radio_set_settings(&sr);
 	run(20);
-	// Settings > Sound tones. The four keyed ones (docs/spec/codeplug-settings.md 5.2): on while absent; a set writes
-	// a one-byte bool key with no codeplug reload, and the radio core saves the tone as the radio's own
+	// Alert tones (Settings > Tones & alerts). The four keyed ones (docs/spec/codeplug-settings.md 5.2): on while
+	// absent; a set writes a one-byte bool key with no codeplug reload, and the radio core saves the tone as the
+	// radio's own
 	static const uint8_t tone_ids[] = { UI_SET_CALL_END_TONE, UI_SET_TOT_WARN_TONE, UI_SET_BATTERY_TONE,
 					    UI_SET_TX_DENY_TONE };
 	for (size_t i = 0; i < sizeof(tone_ids); i++) {
@@ -5409,11 +5479,17 @@ static void test_ui_glue(void)
 	// Messages: delete through the data service
 	CHECK(!ui_svc_msg_delete(0));
 
-	// Factory reset: a job; the settings are the defaults afterwards (no flash here: RAM only, no restart)
-	CHECK(ui_svc_factory_reset() && !ui_svc_factory_reset());
+	// Factory reset: a job; the settings are the defaults afterwards (no flash here: RAM only, no restart), with
+	// Talkgroup name first on when the theme the radio restarts in shows the name first, else off
+	CHECK(ui_svc_factory_reset(true) && !ui_svc_factory_reset(false));
 	storage_job_poll();
 	settings_read(&sv);
 	CHECK(sv.auto_lock_s == 0 && sv.mic_gain == 5 && sv.privacy_type[1] == 0 && sv.rs_stored == 0);
+	CHECK((sv.updown_home & SETTINGS_HOME_LABEL_FIRST) != 0 && settings_updown_home(&sv) == 0);
+	CHECK(ui_svc_factory_reset(false));
+	storage_job_poll();
+	settings_read(&sv);
+	CHECK((sv.updown_home & SETTINGS_HOME_LABEL_FIRST) == 0);
 	CHECK(sv.ref_trim_ppb == 0);
 	run(100);
 	CHECK(sm.set.reply_s == RADIO_REPLY_CODEPLUG && sm.set.vox == RADIO_VOX_OFF);
@@ -5667,7 +5743,7 @@ static void test_ui_settings(void)
 	CHECK(!sm.view.vfo && sm.view.channel_number == 4);
 	CHECK(!ui_svc_save_talk_target(0, false));
 	CHECK(storage_job_post(test_job, NULL));
-	CHECK(!ui_svc_save_channel() && !ui_svc_save_talk_target(9, false) && !ui_svc_factory_reset());
+	CHECK(!ui_svc_save_channel() && !ui_svc_save_talk_target(9, false) && !ui_svc_factory_reset(false));
 	storage_job_poll();
 	used[4] = false;			// the channel is gone from the codeplug before the job runs
 	n_ev = 0;
@@ -5880,8 +5956,8 @@ static void test_soft_volume(void)
 	CHECK(debuglink_radio_feature_op(DL_OP_VOLUME, (const uint8_t[]){ RADIO_VOLUME_KNOB }, 1) == DL_ST_OK);
 	run(100);
 	CHECK(vol_last == 90 && sm.view.volume_src == RVOL_KNOB && sm.view.volume_override == -1);
-	// The knob lock (keys locked, Settings > Key lock > Knob when locked Off): the level stays while the knob moves, the view
-	// still tracks the knob, and letting go takes the knob's level at once
+	// The knob lock (keys locked, Settings > Security & keypad lock > Knob when locked Off): the level stays while the
+	// knob moves, the view still tracks the knob, and letting go takes the knob's level at once
 	CHECK(radio_volume_follows_knob() && (ui_svc_feat_radio() & UI_FEAT_VOLUME_KNOB) && sm.view.volume_knob == 90);
 	radio_req_volume_hold(true);
 	run(100);
@@ -5943,15 +6019,25 @@ static void test_side_keys(void)
 	CHECK(ui_svc_home_key(ACT_HOME_KEY_1, GESTURE_PRESS, true) == ACT_POWER);
 	CHECK(ui_svc_home_key(ACT_HOME_KEY_1, GESTURE_PRESS, false) == ACT_NAV_LEFT);
 	CHECK(ui_svc_home_key(ACT_HOME_KEY_1, GESTURE_LONG, true) == ACT_USER_1);
-	CHECK(ui_svc_setting_set(UI_SET_KEY_FIRST + 4, KEYFN_DEFAULT));
-	CHECK(got_keymap[3].short_action == ACT_NAV_LEFT);
+	CHECK(!ui_svc_key_offered(UI_SET_KEY_FIRST, KEYFN_QUICK));
+	CHECK(!ui_svc_key_offered(UI_SET_KEY_FIRST + 5, KEYFN_QUICK));
+	CHECK(ui_svc_setting_set(UI_SET_KEY_FIRST + 4, KEYFN_QUICK));
+	CHECK(ui_svc_setting_get(UI_SET_KEY_FIRST + 4) == KEYFN_QUICK);
+	CHECK(ui_svc_home_key(ACT_HOME_KEY_1, GESTURE_PRESS, true) == ACT_QUICK);
+	CHECK(ui_svc_home_key(ACT_HOME_KEY_1, GESTURE_PRESS, false) == ACT_NAV_LEFT);
 	CHECK(!ui_svc_setting_set(UI_SET_KEY_FIRST + 2, KEYFN_COUNT));
 	uint32_t ser = cp_serial;
 	ui_svc_keys_poll();
 	storage_job_poll();
 	CHECK(cp_quick[0] == KEYASSIGN_MARKER && cp_quick[1] == KEYFN_POWER && cp_serial == ser + 1u);
+	CHECK(cp_quick[3] == KEYFN_QUICK);
 	ui_svc_keys_poll();			// our own write read back: the same
 	CHECK(ui_svc_setting_get(UI_SET_KEY_FIRST) == KEYFN_POWER && got_keymap[1].short_action == ACT_POWER);
+	CHECK(ui_svc_setting_get(UI_SET_KEY_FIRST + 4) == KEYFN_QUICK && got_keymap[3].short_action == ACT_HOME_KEY_1);
+	CHECK(ui_svc_setting_set(UI_SET_KEY_FIRST + 4, KEYFN_DEFAULT));
+	CHECK(got_keymap[3].short_action == ACT_NAV_LEFT);
+	ui_svc_keys_poll();
+	storage_job_poll();
 	// A CPS wrote the slots: role 0's press, role 1's long press
 	cp_quick[1] = KEYFN_SCAN;
 	cp_quick[2] = KEYFN_ZONE_UP << 8;
@@ -6486,6 +6572,155 @@ static const hal_flash_map_t reset_map = {
 	.native_addr = 0x30000u, .native_size = 0x4000u,
 };
 
+#if CONFIG_UI_THEME_PANELS
+// Talkgroup name first's start-up default (ui_svc_setting_default, as ui_app_init sets it on a new radio): in force at
+// once, never a save of its own, so a start that couldn't read the record writes nothing over it; stored with the next
+// save, and with the save a claim of another firmware's area makes. A stored record keeps its bit on an upgrade
+static void test_setting_default(void)
+{
+	settings_stats_t st;
+	sim_flash_create(0x40000u, &reset_map);
+	CHECK(storage_init() && settings_init() == SETTINGS_DEFAULTS && ui_svc_settings_new());
+	CHECK(ui_svc_setting_default(UI_SET_LABEL_FIRST, 1) && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
+	settings_get_stats(&st);
+	CHECK(!st.dirty);
+	settings_poll(now + 60000u);
+	settings_get_stats(&st);
+	CHECK(st.saves == 0);
+	settings_begin()->squelch = 3;		// something else changes: the default goes with its save
+	settings_end(now);
+	CHECK(settings_flush() && settings_init() == SETTINGS_LOADED && !ui_svc_settings_new());
+	CHECK(ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
+	CHECK(!ui_svc_setting_default(UI_SET_SQUELCH, 2));	// the one default there is
+
+	// Only the bits the default changed count as stored: a change waiting in the same byte is still saved
+	sim_flash_free();
+	sim_flash_create(0x40000u, &reset_map);
+	CHECK(storage_init() && settings_init() == SETTINGS_DEFAULTS);
+	settings_begin()->updown_home ^= 1u;	// Up/Down on Home, the same byte as the label bit
+	settings_end(now);
+	CHECK(ui_svc_setting_default(UI_SET_LABEL_FIRST, 1));
+	settings_get_stats(&st);
+	CHECK(st.dirty);
+	CHECK(settings_flush() && settings_init() == SETTINGS_LOADED && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
+	settings_t up;
+	settings_read(&up);
+	CHECK((up.updown_home & 1u) != 0);
+
+	// A stored 0 (number first) and a start that can't read the record: defaults, new, but nothing is written
+	CHECK(ui_svc_setting_set(UI_SET_LABEL_FIRST, 0) && settings_flush());
+	sim_flash_bad_read(reset_map.settings_addr, reset_map.settings_size);
+	CHECK(settings_init() == SETTINGS_DEFAULTS && ui_svc_settings_new());
+	uint32_t units = sim_flash_units();
+	CHECK(ui_svc_setting_default(UI_SET_LABEL_FIRST, 1));
+	settings_poll(now + 60000u);
+	settings_get_stats(&st);
+	CHECK(st.saves == 0 && !st.dirty && sim_flash_units() == units);
+	sim_flash_bad_read(0, 0);
+	CHECK(settings_init() == SETTINGS_LOADED && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 0);
+	sim_flash_free();
+
+	// An upgrade (page 0 written by a firmware with fewer fields, no other page) keeps a stored 0: not new
+	for (int bit = 0; bit < 2; bit++) {
+		sim_flash_create(0x40000u, &reset_map);
+		settings_t d;
+		settings_defaults(&d);
+		d.squelch = 5;
+		d.updown_home = (uint8_t)(bit ? d.updown_home | SETTINGS_HOME_LABEL_FIRST :
+					     d.updown_home & ~SETTINGS_HOME_LABEL_FIRST);
+		uint16_t n = (uint16_t)(offsetof(settings_t, updown_home) + 1u);
+		uint8_t r[STORAGE_SLOT_SIZE];
+		memset(r, 0xFF, sizeof r);
+		memcpy(r, "OSET", 4);
+		r[4] = 5; r[5] = r[6] = r[7] = 0;
+		r[8] = (uint8_t)SETTINGS_LAYOUT; r[9] = (uint8_t)(SETTINGS_LAYOUT >> 8);
+		r[10] = (uint8_t)n; r[11] = 0;
+		memcpy(&r[12], &d, n);
+		uint32_t crc = storage_crc32(0, r, 12u + n);
+		memcpy(&r[12 + n], &crc, 4);
+		memset(&r[STORAGE_SLOT_SIZE - 4], 0, 4);
+		memcpy(&sim_flash_data[reset_map.settings_addr + 2 * STORAGE_SECTOR], r, sizeof r);
+		CHECK(storage_init() && settings_init() == SETTINGS_UPGRADED && !ui_svc_settings_new());
+		CHECK(ui_svc_setting_get(UI_SET_LABEL_FIRST) == bit && ui_svc_setting_get(UI_SET_SQUELCH) == 5);
+		sim_flash_free();
+	}
+
+	// Another firmware's settings area: new, the default in RAM, and the claim's save stores it
+	sim_flash_create(0x40000u, &reset_map);
+	memset(&sim_flash_data[reset_map.settings_addr + 2 * STORAGE_SECTOR], 0x5A, 3000);
+	memset(&sim_flash_data[reset_map.journal_addr], 0x5A, 100);
+	CHECK(!storage_init() && storage_region() == STORAGE_REGION_FOREIGN);
+	CHECK(settings_init() == SETTINGS_FOREIGN && ui_svc_settings_new());
+	CHECK(ui_svc_setting_default(UI_SET_LABEL_FIRST, 1));
+	CHECK(storage_claim_request());
+	settings_poll(now + 60000u);
+	settings_get_stats(&st);
+	CHECK(st.saves == 1 && storage_region() == STORAGE_REGION_OURS);
+	CHECK(storage_init() && settings_init() == SETTINGS_LOADED && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
+	sim_flash_free();
+
+	// No usable settings flash (no map): the defaults in RAM are a new radio's, so the default is in force there too
+	sim_flash_create(0x40000u, NULL);
+	storage_init();
+	CHECK(settings_init() == SETTINGS_RAM && ui_svc_settings_new());
+	CHECK(ui_svc_setting_default(UI_SET_LABEL_FIRST, 1) && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 1);
+	sim_flash_free();
+}
+
+#endif
+
+#if CONFIG_UI_THEME_PANELS
+static void test_display_profile_settings(void)
+{
+	sim_flash_create(0x40000u, &reset_map);
+	CHECK(storage_init());
+	CHECK(settings_init() == SETTINGS_DEFAULTS);
+	// A new radio: the UI may set what depends on the display (Talkgroup name first); a stored record is not new
+	CHECK(ui_svc_settings_new() && ui_svc_setting_get(UI_SET_LABEL_FIRST) == 0);
+	CHECK(ui_svc_setting_get(UI_SET_GUI_PROFILE) == 0 && ui_svc_setting_get(UI_SET_GUI_NIGHT) == 0 &&
+	      ui_svc_setting_get(UI_SET_GPS_CLOCK) == 0);
+	// The theme: 0 (the build's default) on a new radio, any number a byte holds, kept apart from gui_flags
+	CHECK(ui_svc_setting_get(UI_SET_GUI_THEME) == 0);
+	CHECK(!ui_svc_setting_set(UI_SET_GUI_THEME, -1) && !ui_svc_setting_set(UI_SET_GUI_THEME, 256));
+	CHECK(ui_svc_setting_set(UI_SET_GUI_THEME, 255) && ui_svc_setting_get(UI_SET_GUI_THEME) == 255);
+	CHECK(ui_svc_setting_set(UI_SET_GUI_THEME, 1));
+	CHECK(ui_svc_setting_set(UI_SET_THEME, 2));
+	CHECK(ui_svc_setting_set(UI_SET_GUI_PROFILE, 1));
+	CHECK(ui_svc_setting_set(UI_SET_GUI_NIGHT, 1));
+	CHECK(ui_svc_setting_set(UI_SET_GPS_CLOCK, 1));
+	memset(ram, 0, sizeof ram);		// reboot clears the service's RAM-only settings
+	CHECK(settings_flush() && settings_init() == SETTINGS_LOADED && !ui_svc_settings_new());
+	CHECK(ui_svc_setting_get(UI_SET_GUI_PROFILE) == 1 && ui_svc_setting_get(UI_SET_GUI_NIGHT) == 1 &&
+	      ui_svc_setting_get(UI_SET_GPS_CLOCK) == 1 && ui_svc_setting_get(UI_SET_THEME) == 2);
+	CHECK(ui_svc_setting_get(UI_SET_GUI_THEME) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_GUI_THEME, 0) && ui_svc_setting_get(UI_SET_GUI_PROFILE) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_GUI_NIGHT, 0));
+	CHECK(settings_flush() && settings_init() == SETTINGS_LOADED);
+	CHECK(ui_svc_setting_get(UI_SET_GUI_PROFILE) == 1 && ui_svc_setting_get(UI_SET_GUI_NIGHT) == 0 &&
+	      ui_svc_setting_get(UI_SET_GPS_CLOCK) == 1 && ui_svc_setting_get(UI_SET_THEME) == 2 &&
+	      ui_svc_setting_get(UI_SET_GUI_THEME) == 0);
+	sim_flash.map = NULL;
+	storage_init();
+	settings_init();
+	sim_flash_free();
+}
+#endif
+
+#if UI_THEME_SELECT
+// The theme choice (settings_t.gui_theme) in any build with a theme picker, the panels theme or not (a build with
+// another theme beside the original look): saved, and read back after a restart
+static void test_theme_choice(void)
+{
+	sim_flash_create(0x40000u, &reset_map);
+	CHECK(storage_init() && settings_init() == SETTINGS_DEFAULTS);
+	CHECK(ui_svc_setting_get(UI_SET_GUI_THEME) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_GUI_THEME, 3) && ui_svc_setting_get(UI_SET_GUI_THEME) == 3);
+	memset(ram, 0, sizeof ram);		// reboot clears the service's RAM-only settings
+	CHECK(settings_flush() && settings_init() == SETTINGS_LOADED && ui_svc_setting_get(UI_SET_GUI_THEME) == 3);
+	sim_flash_free();
+}
+#endif
+
 static void test_factory_reset(void)
 {
 	settings_t sv;
@@ -6501,7 +6736,7 @@ static void test_factory_reset(void)
 	settings_end(now);
 	CHECK(settings_flush());
 	n_ev = 0;
-	CHECK(ui_svc_factory_reset());
+	CHECK(ui_svc_factory_reset(false));
 	storage_job_poll();
 	settings_read(&sv);
 	CHECK(n_ev == 0 && sv.squelch == SETTINGS_UNSET8 && sim_flash_data[reset_map.native_addr] == 0xFF);
@@ -6514,7 +6749,7 @@ static void test_factory_reset(void)
 	settings_end(now);
 	CHECK(settings_flush());		// stored: the reset has something to write
 	sim_flash_bad_range(reset_map.settings_addr, reset_map.settings_size);
-	CHECK(ui_svc_factory_reset());
+	CHECK(ui_svc_factory_reset(false));
 	storage_job_poll();
 	CHECK(n_ev == 1 && last_ev.kind == UI_EV_SAVE_FAILED && strstr(tr_en(last_ev.why), "settings") != NULL);
 	sim_flash_bad_range(0, 0);
@@ -6525,7 +6760,7 @@ static void test_factory_reset(void)
 	settings_end(now);
 	CHECK(settings_flush());
 	n_ev = 0;
-	CHECK(ui_svc_factory_reset());
+	CHECK(ui_svc_factory_reset(false));
 	sim_flash_cut_after(452);	// the settings records (page 1: 192 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
 	storage_job_poll();
 	sim_flash_power_on();
@@ -6954,6 +7189,27 @@ static void test_sfr_cwid(void)
 	sfr_call_through();
 	run(6000);
 	CHECK(sm.cw_phase == 0 && sm.view.dmr.sfr_cwid_cut == 2 && sm.sfr_rpt && hw_mode == RADIO_MODE_DMR);
+
+	// A radio with a second transmitter (tx_split): on with the role, off for the ID, on again after it, and off
+	// when the role ends. Left on, every later DMR transmission would go to the second transmitter
+	chans[4].sfr_flag1 = 0;
+	reload_channel();
+	strcpy(sm.radio_name, "q0bis");
+	sim.split_offer = true;
+	chans[4].sfr_flag1 = SFR_CHANNEL_FLAG1_ENABLED;
+	reload_channel();
+	CHECK(sm.sfr_rpt && sim.split);
+	sfr_call_through();
+	for (int i = 0; i < 2000 && sm.cw_phase == 0; i++) {
+		run(5);
+	}
+	CHECK(sm.cw_phase != 0 && !sim.split);
+	run(4500);
+	CHECK(sm.cw_phase == 0 && sm.sfr_rpt && sim.split);
+	chans[4].sfr_flag1 = 0;
+	reload_channel();
+	CHECK(!sm.sfr_rpt && !sim.split);
+	sim.split_offer = false;
 
 	memcpy(sm.radio_name, name0, sizeof(name0));
 	set = sm.set;
@@ -12002,6 +12258,7 @@ int main(void)
 	test_channel_step();
 	test_vfo_step_auto();
 	test_squelch();
+	test_squelch_step();
 	test_squelch_voice_peak();
 	test_parked_kind();
 	test_tx();
@@ -12124,6 +12381,13 @@ int main(void)
 #endif
 	test_dmr_data_glue();	// (last: the data service's state carries over)
 	test_factory_reset();
+#if CONFIG_UI_THEME_PANELS
+	test_setting_default();
+	test_display_profile_settings();
+#endif
+#if UI_THEME_SELECT
+	test_theme_choice();
+#endif
 #if CONFIG_RADIO_DETOUR
 	test_detour();
 #endif

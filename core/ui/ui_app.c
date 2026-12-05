@@ -19,6 +19,7 @@
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
 #include "ui_screens.h"		// ui_layout_init: a line of Chinese needs a taller font
+#include "ui_theme.h"		// the theme for the display
 #include "fmt.h"
 #include "i18n.h"
 #include "input/input.h"
@@ -32,7 +33,11 @@
 #include "hotspot/hotspot.h"
 #endif
 
-#define UI_STACK_MAX		6
+// The deepest paths, 9 levels: Home, Menu, Settings, Find (0), APRS, Stations heard, a station, Message and its To
+// callsign (Find stays under what it opens); and 7: Home, Menu, Programming, Zones, a zone, Copy here (the channel
+// editor, in Channel actions' place) and its name entry. 8 bytes a level; uiFlowTest walks both there and back ("Back
+// along the deepest path", "Find's deepest path")
+#define UI_STACK_MAX		9
 #define TOAST_MS		1800
 #define VOLUME_MS		3000	// the volume screen closes this long after the last key, the knob's bar after its last turn
 #define ENTRY_TIMEOUT_MS	10000
@@ -43,9 +48,7 @@
 #define UI_FILTER_MAX		128
 #define UI_FILTER_KEYS		10
 
-// Critical section around the event queue (ui.c: the RTOS's; the simulator: nothing)
-void ui_crit_enter(void);
-void ui_crit_exit(void);
+// ui_crit_enter / ui_crit_exit (ui_screens.h) guard the event queue too
 
 ui_state_t ui_st;
 ui_target_t ui_target;
@@ -70,9 +73,13 @@ static bool has_unlock_key;
 static int16_t knob_last = -1;	// the volume knob's position last seen, -1 = none since start-up
 static char home_hint[32];
 
-// The hint's keys part, in the language in use: the quick settings key, or holding OK on a radio without it
+// The hint's keys before the last-caller shortcut.
 static const char *home_hint_keys(void)
 {
+#if CONFIG_KEY_ASSIGN
+	if (ui_st.home_soft_key_label != NULL)
+		return TR(FIND_CHIP_MENU, "Menu");
+#endif
 	return has_quick_key ? TR(HOME_HINT_MENU_QUICK, "OK Menu  * Quick") :
 		TR(HOME_HINT_MENU_HOLD_QUICK, "OK Menu  Hold OK Quick");
 }
@@ -125,7 +132,7 @@ static void entry_cancel(void)
 	dirty = true;
 }
 
-// Lock or unlock the keys; PTT goes with them when Settings > Key lock > PTT when locked is off
+// Lock or unlock the keys; PTT goes with them when Settings > Security & keypad lock > PTT when locked is off
 static void set_locked(bool locked)
 {
 	ui_st.locked = locked;
@@ -169,6 +176,44 @@ static void left(uint8_t from)
 #define ON_BL_TEST()	false
 #endif
 
+static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d);
+
+// A screen that decides (a confirmation in any theme, a pick list that writes at once: SF_DRAWN_FIRST) takes a key
+// only once it was drawn with nothing over it (covered) since it came on top, by a push or by the screen above it
+// leaving: a key queued before that frame picks nothing the user hasn't seen. Back still leaves
+static bool top_drawn;
+// And a key picks only a row its last frame with nothing over it drew (rows_top, rows_n): a Down queued past the
+// rows on screen, or a digit for a row below them, focuses that row and shows it first, then the next key picks it
+static uint16_t rows_top;
+static uint8_t rows_n;
+
+// Whether something is drawn over the screen on top: a banner, a toast on two lines (its first over the screen's last
+// line) or the knob's volume bar, up now or on the last frame drawn (ui_overlay_drawn: it stays on the screen until a
+// frame without it). A frame drawn so doesn't count as seen: a confirmation's page under it isn't read, and its rows
+// can't be picked from it
+static bool covered(void)
+{
+	if (ui_st.banner.kind != UI_BANNER_NONE || ui_overlay_drawn)
+		return true;
+#if CONFIG_VOLUME_BAR
+	return ui_st.volbar >= 0;	// the volume screen draws no bar, and it decides nothing
+#else
+	return false;
+#endif
+}
+
+static bool drawn_first(const ui_scr_def_t *d)
+{
+	return (d->flags & (SF_CONFIRM | SF_DRAWN_FIRST)) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
+}
+
+// Whether a key may pick row i of the screen on top: any row of an ordinary list; on a screen that decides, a row its
+// last uncovered frame drew, and nothing over the screen as the key acts (a cover that came since hides the row)
+static bool row_shown(const ui_scr_def_t *d, uint16_t i)
+{
+	return !drawn_first(d) || (!covered() && i >= rows_top && i - rows_top < rows_n);
+}
+
 void ui_push(uint8_t scr, uint16_t arg)
 {
 	if (sp + 1 >= UI_STACK_MAX) {
@@ -180,6 +225,8 @@ void ui_push(uint8_t scr, uint16_t arg)
 	stack[sp].arg = arg;
 	stack[sp].focus = 0;
 	stack[sp].top = 0;
+	top_drawn = false;
+	rows_n = 0;
 	ui_st.toast = NULL;
 	if (ui_scr[scr]->flags & SF_FILTER) {
 		ui_filter_reset();
@@ -208,6 +255,7 @@ void ui_push(uint8_t scr, uint16_t arg)
 			stack[sp].focus = dim < n ? dim : 0;
 	}
 	update_focus_target();
+	confirm_enter(d);
 	dirty = true;
 }
 
@@ -227,6 +275,8 @@ void ui_pop(void)
 	left(sp);
 	if (sp > 0)
 		sp--;
+	top_drawn = false;
+	rows_n = 0;
 	if (ui_scr[stack[sp].scr]->flags & SF_FILTER)
 		ui_filter_rebuild();
 #if CONFIG_ZONE_EDIT
@@ -621,7 +671,7 @@ static void station(sbuf_t *b, const ui_event_t *ev)
 		sb_u32(b, ev->id, 1);
 }
 
-// The alerts that reach the user anyway (a banner, a screen, maybe a tone) also vibrate when Settings > Sound > Vibrate
+// The alerts that reach the user anyway (a banner, a screen, maybe a tone) also vibrate when Settings > Tones & alerts > Vibrate
 // is on; on a radio without a motor the request does nothing
 static void vibrate(uint8_t vibe)
 {
@@ -928,9 +978,11 @@ static inline const char *locked_text(bool star)
 {
 	return star ?
 		TR(LOCK_HINT_HOLD_STAR, TEXT_ALT_OPEN "Keys locked: hold * to unlock"
-			TEXT_ALT_NEXT "Locked: hold * to unlock" TEXT_ALT_CLOSE) :
+			TEXT_ALT_NEXT "Locked: hold * to unlock"
+			TEXT_ALT_NEXT "Hold * to unlock" TEXT_ALT_CLOSE) :
 		TR(LOCK_HINT_HOLD_BACK, TEXT_ALT_OPEN "Keys locked: hold Back to unlock"
-			TEXT_ALT_NEXT "Locked: hold Back to unlock" TEXT_ALT_CLOSE);
+			TEXT_ALT_NEXT "Locked: hold Back to unlock"
+			TEXT_ALT_NEXT "Hold Back to unlock" TEXT_ALT_CLOSE);
 }
 
 static int8_t nav_dir(const input_event_t *ev)
@@ -1102,7 +1154,7 @@ void ui_scan_skip(void)
 }
 
 #if CONFIG_DMR
-// Up / Down on Home set to "Talk target" (Settings > Keys): the channel's default talkgroup, then its listen list,
+// Up / Down on Home set to "Talk target" (Settings > Buttons): the channel's default talkgroup, then its listen list,
 // each a temporary talk target (the default ends it). False when there is nothing to step through. In dual watch the
 // view and the request are the selected channel's (ui_dual_view, RQ_SELECTED), so the dual watch Home uses it too
 bool ui_talk_step(int dir)
@@ -1161,7 +1213,7 @@ bool ui_home_key(const input_event_t *ev)
 	if (is_nav(ev)) {
 		if (ui_st.entry)
 			entry_cancel();
-		// Settings > Keys > Up/Down on Home: the channel (default), the zone, or the talk target (DMR channels). The
+		// Settings > Buttons > Up/Down on Home: the channel (default), the zone, or the talk target (DMR channels). The
 		// arrow keys only: the channel knob always steps the channel, so the two can do different jobs (#25)
 		bool arrows = ev->action != ACT_ENC_STEP;
 		if (arrows && !view->vfo && ui_st.updown == 1) {
@@ -1283,8 +1335,37 @@ bool ui_home_key(const input_event_t *ev)
 	}
 }
 
+static void update_home_hint(void)
+{
+#if CONFIG_KEY_ASSIGN
+	ui_st.home_soft_key_label = ui_home_soft_key_label();
+#if UI_THEME_KEYS
+	ui_st.home_soft_key_back = ui_home_soft_key_back();
+#endif
+#endif
+	ui_target_t t;
+	char name[12];
+	sbuf_t b;
+	sb_init(&b, home_hint, sizeof home_hint);
+	sb_str(&b, home_hint_keys());
+	if (has_context_key && recent_n && caller_target(&t)) {
+		sb_str(&b, "  # ");
+		if (t.name[0]) {
+			memcpy(name, t.name, sizeof name - 1);
+			name[sizeof name - 1] = 0;
+			char *sp_ = strchr(name, ' ');
+			if (sp_ != NULL)
+				*sp_ = 0;	// first word of the name
+			sb_str(&b, name);
+		} else {
+			sb_u32(&b, t.id, 1);
+		}
+	}
+}
+
 void ui_home_draw(void)
 {
+	update_home_hint();
 	ui_draw_home(view, &ui_st);
 }
 
@@ -1522,7 +1603,7 @@ static void quick_activate(int tile)
 		break;
 	case QT_SCAN:
 #if CONFIG_DUAL_WATCH
-		ui_dual_key();		// tile 7 is Dual watch; a zone scan is in Tools > Scan
+		ui_dual_key();		// tile 7 is Dual watch; a zone scan is in Menu > Scan
 #else
 		ui_scan_toggle();
 #endif
@@ -1835,7 +1916,7 @@ static void list_move(const ui_scr_def_t *d, int8_t dir)
 	dirty = true;
 }
 
-// Inlined into its one caller: as a call of its own its frame stacked under a list row's select (Tools > APRS, down
+// Inlined into its one caller: as a call of its own its frame stacked under a list row's select (Location > APRS, down
 // to a crash report) and set the ui task's deepest chain (stack-check.md)
 static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d, const input_event_t *ev)
 {
@@ -1860,8 +1941,14 @@ static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d
 				ui_item_t it;
 				list_item(d, i, &it);
 				if (it.num == '0' + dg) {
+					if (drawn_first(d) && covered())
+						return true;	// a key under a cover does nothing, not even focus the row it names
 					f->focus = i;
 					update_focus_target();
+					if (!row_shown(d, i)) {
+						dirty = true;	// a row not drawn yet: shown, focused, before a key picks it
+						return true;
+					}
 					if (it.flags & UI_ITEM_DIM)
 						d->select(i, false);	// explains why it isn't available
 					else
@@ -1882,7 +1969,9 @@ static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d
 					TR(LIST_TOAST_NOTHING_TO_OPEN, "Nothing to open"));
 			return true;
 		}
-		if (press || ev->gesture == GESTURE_LONG)
+		if (!row_shown(d, f->focus))
+			dirty = true;	// a Down queued past the rows drawn: the focused row is shown before OK picks it
+		else if (press || ev->gesture == GESTURE_LONG)
 			d->select(f->focus, ev->gesture == GESTURE_LONG);
 		return true;
 	case ACT_CONTEXT:
@@ -1907,12 +1996,22 @@ static inline __attribute__((always_inline)) bool list_key(const ui_scr_def_t *d
 	}
 }
 
+#if UI_THEME_KEYS
+// A screen's keys as its definition gives them, with UI_KEYS_OK_ACTS from SF_OK_ACTS (a hint_fn may change both)
+static uint16_t screen_keys(const ui_scr_def_t *d)
+{
+	return (uint16_t)(d->keys | ((d->flags & SF_OK_ACTS) ? UI_KEYS_OK_ACTS : 0u));
+}
+#endif
+
 static const char *list_title_name(const ui_scr_def_t *d)
 {
 	return d->title != NULL ? d->title() : NULL;
 }
 
-static void list_draw(const ui_scr_def_t *d)
+// A list, its text above the rows (body) the one read of it for this draw: a confirmation's is the one confirm_draw
+// checked, so its rows and its text are the same offer's
+static void list_draw_body(const ui_scr_def_t *d, const char *body)
 {
 	ui_frame_t *f = &stack[sp];
 	static char header[24];
@@ -1925,8 +2024,22 @@ static void list_draw(const ui_scr_def_t *d)
 	l.top = &f->top;
 	l.item = d->item;
 	l.empty = tr(d->empty);
-	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn() : tr(d->hint);
-	l.body = d->body != NULL ? d->body() : NULL;
+#if UI_THEME_KEYS
+	uint16_t keys = screen_keys(d);
+	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn(&keys) : tr(d->hint);
+#else
+	l.hint = (d->flags & SF_HINT_FN) ? d->hint_fn(NULL) : tr(d->hint);	// nothing reads the keys (UI_HINT_KEYS)
+#endif
+	l.body = body;
+#if UI_THEME_MENU_GRID
+	l.kind = f->scr == SCR_HUB ? UI_LIST_HUB : f->scr == SCR_SETTINGS ? UI_LIST_MENU : UI_LIST_PLAIN;
+#endif
+#if UI_THEME_KEYS
+	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
+	l.ok_acts = (keys & UI_KEYS_OK_ACTS) != 0;
+	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
+	l.keys = keys & (uint16_t)~UI_KEYS_OK_ACTS;
+#endif
 	if ((d->flags & SF_FILTER) && filter_keys[0]) {
 		sbuf_t b;
 		sb_init(&b, header, sizeof header);
@@ -1947,6 +2060,273 @@ static void list_draw(const ui_scr_def_t *d)
 	}
 	ui_draw_list(view, &ui_st, &l);
 }
+// The text read first: a screen's rows may follow it (a zone offer's count is the one its text was read from). A
+// function, not a macro: the stack check follows d->body() from here (docs/dev/stack-check.md)
+static void list_draw(const ui_scr_def_t *d)
+{
+	const char *body = d->body != NULL ? d->body() : NULL;
+	list_draw_body(d, body);
+}
+
+// A confirmation's body read whole before its rows take a key (SF_CONFIRM), in every theme: its consequence ("This
+// can't be undone") is never picked past unseen. Where the body fits above the rows it is drawn with them. Where it
+// doesn't, a theme with UI_THEME_OPT_BODY_FIRST shows it on pages of its own first; the other (the original look) keeps
+// its first frame, the rows under the cut text, and a key that would pick (OK, a digit) shows the text on the same
+// pages instead (CF_PREVIEW), then the rows. OK turns one page at a time, and the rows come only after the last page was
+// drawn uncovered: a key queued before a page was painted, or pressed while a banner lies over it, turns nothing. Up /
+// Down scroll the pages, never past the first line not yet drawn uncovered (confirm_read), so keys queued faster than
+// the frames still show every line. The rows then take a key only once they were drawn uncovered too, also where the
+// body fits above them from the start, so a key queued before the first frame or behind the last page picks nothing
+// unseen (Back still leaves); a key picks only a row drawn (row_shown).
+// The page and its rows belong to what the confirmation decides on: its body and, where the text alone doesn't say it
+// (a newer zone offer can read the same), its serial (ui_menus_confirm_serial). A draw reads the body once and draws
+// its page or its rows from that read; a key looks at the serial alone where there is one (a body only where it moved).
+// One gone shows the screen's empty state, another (a newer offer) is read from its first page and its rows drawn
+// uncovered before they take a key. The state is one frame's (confirm_level): a confirmation opened above it since,
+// and back, is read again from its first page too.
+// Page or rows is decided again at every draw, from the theme and the layout then in use (confirm_on, confirm_fit):
+// a theme chosen or a text size changed on a screen above it never leaves a cut body over rows that take a key
+#if UI_THEME_SELECT
+#define confirm_paging()	ui_theme_has(UI_THEME_OPT_BODY_FIRST)
+#else
+#define confirm_paging()	false	// the reference theme alone: the rows under the cut text first
+#endif
+enum { CF_NONE, CF_ROWS, CF_READING, CF_READ, CF_PREVIEW };	// ui_frame_t.confirm: the rows (the body fits), its pages,
+								// the rows after them, the rows before them (the cut text)
+static uint16_t confirm_first, confirm_max;	// the page's first line, its largest first line (from the last draw)
+static uint16_t confirm_read;			// the lines from the first drawn uncovered, all of them
+static uint8_t confirm_rows;			// the lines a page shows (from the last draw)
+static bool confirm_seen;			// the page at confirm_first (or the rows) drawn with no banner over it
+static bool confirm_known;			// confirm_sum and confirm_serial are a body's (not gone, not entered yet)
+static bool confirm_paged;			// the theme the state is of has UI_THEME_OPT_BODY_FIRST
+static uint32_t confirm_sum;			// the body being decided on
+static uint32_t confirm_serial;			// and its serial
+static uint8_t confirm_level;			// the stack level the above are of
+
+static const char *confirm_hint(const ui_scr_def_t *d UI_KEYS_PARAM(keys))
+{
+#if UI_THEME_KEYS
+	*keys = screen_keys(d);
+	return (d->flags & SF_HINT_FN) ? d->hint_fn(keys) : tr(d->hint);
+#else
+	return (d->flags & SF_HINT_FN) ? d->hint_fn(NULL) : tr(d->hint);
+#endif
+}
+
+static uint32_t confirm_hash(const char *t)
+{
+	uint32_t h = 2166136261u;
+	while (*t)
+		h = (h ^ (uint8_t)*t++) * 16777619u;
+	return h;
+}
+
+// From the first page, nothing of it read
+static void confirm_unread(void)
+{
+	confirm_first = confirm_max = confirm_read = 0;
+	confirm_rows = 0;
+	confirm_seen = false;
+}
+
+// The page or the rows for a confirmation, measured at each draw and where a key finds it new: where the body doesn't
+// fit whole above the rows, measured as ui_draw_list draws them, its pages (UI_THEME_OPT_BODY_FIRST) or the rows under
+// the cut text. Not inlined: its list stays off the callers' frames (a key's and a draw's path)
+static __attribute__((noinline)) void confirm_fit(const ui_scr_def_t *d, const char *body)
+{
+	ui_list_t l;
+	memset(&l, 0, sizeof l);
+	l.prefix = tr(d->prefix);
+	l.name = list_title_name(d);
+	l.body = body;
+	l.count = d->count();
+#if UI_THEME_KEYS
+	uint16_t keys;
+	l.hint = confirm_hint(d, &keys);
+	l.numbered = (d->flags & SF_NUMBERED) && !(d->flags & SF_FILTER);
+	l.ok_acts = (keys & UI_KEYS_OK_ACTS) != 0;
+	l.back_acts = (d->flags & SF_BACK_ACTS) != 0;
+	l.keys = keys & (uint16_t)~UI_KEYS_OK_ACTS;
+#else
+	l.hint = confirm_hint(d);
+#endif
+	if (ui_list_body_fits(&ui_st, &l)) {
+		if (stack[sp].confirm == CF_READING || stack[sp].confirm == CF_PREVIEW)
+			confirm_seen = false;	// it fits now (the layout changed): its rows, drawn before they take a key
+		stack[sp].confirm = CF_ROWS;
+	} else if (stack[sp].confirm == CF_ROWS) {
+		// not read yet, or it no longer fits above the rows: from its first page
+		stack[sp].confirm = confirm_paging() ? CF_READING : CF_PREVIEW;
+		confirm_unread();
+	}
+}
+
+// What the confirmation decides on, as just read (its body, NULL where gone; its rows and serial from the same read):
+// gone (an offer withdrawn, expired or taken) leaves the rows, the screen's empty state; another body or serial than
+// the one read, or this frame's first look since another confirmation's (a newer offer), is read again from its first
+// page where it doesn't fit above the rows. fresh: just opened. Either way its rows wait to be drawn uncovered before
+// they take a key. Returns whether that is another (measure it: confirm_fit). Not inlined: its frame stays off
+// ui_push's, the UI task's deepest path
+static __attribute__((noinline)) bool confirm_new(const ui_scr_def_t *d, const char *body, bool fresh)
+{
+	if (body == NULL || d->count() == 0) {
+		stack[sp].confirm = CF_ROWS;
+		confirm_known = false;
+		return false;
+	}
+	uint32_t sum = confirm_hash(body), serial = ui_menus_confirm_serial(stack[sp].scr, false);
+	if (!fresh && confirm_known && confirm_level == sp && sum == confirm_sum && serial == confirm_serial)
+		return false;
+	stack[sp].confirm = CF_ROWS;	// nothing of it read yet (confirm_fit: its page where it doesn't fit)
+	confirm_known = true;
+	confirm_level = sp;
+	confirm_sum = sum;
+	confirm_serial = serial;
+	confirm_unread();
+	dirty = true;
+	return true;
+}
+
+// Checked before each key: where the confirmation has a serial and it is the one read here, nothing changed (no
+// record read); else its body (confirm_new, then confirm_fit, two calls side by side so neither frame sits on the
+// other's)
+static void confirm_check(const ui_scr_def_t *d)
+{
+	if (confirm_known && confirm_level == sp && confirm_serial != 0 &&
+	    ui_menus_confirm_serial(stack[sp].scr, true) == confirm_serial)
+		return;
+	const char *body = d->body();
+	if (confirm_new(d, body, false))
+		confirm_fit(d, body);
+}
+
+// Whether the screen on top is a confirmation (the crash report's question is one when it asks, opened with arg 1,
+// not as Crash log's list), with its frame's state made to agree: its rows until its next draw measures it (a key
+// waits for that draw: top_drawn), also where the frame was decided in a theme that pages and this one doesn't, or
+// the other way round
+static bool confirm_on(const ui_scr_def_t *d)
+{
+	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
+	if (!confirm || d->body == NULL) {
+		stack[sp].confirm = CF_NONE;
+		return false;
+	}
+	bool paged = confirm_paging();
+	if (stack[sp].confirm == CF_NONE || paged != confirm_paged)
+		stack[sp].confirm = CF_ROWS;
+	confirm_paged = paged;
+	return true;
+}
+
+// On entry: what it decides on, as new (its rows until its first draw measures it: no key comes before that draw,
+// top_drawn). In ui_push, its one caller, on the UI task's deepest path: confirm_new's frame sits beside its row
+static inline __attribute__((always_inline)) void confirm_enter(const ui_scr_def_t *d)
+{
+	bool confirm = (d->flags & SF_CONFIRM) || ((d->flags & SF_CONFIRM_ASK) && stack[sp].arg == 1);
+	stack[sp].confirm = CF_NONE;
+	if (!confirm || d->body == NULL)
+		return;
+	confirm_paged = confirm_paging();
+	confirm_new(d, d->body(), true);
+}
+
+#if UI_THEME_KEYS
+// The page of a confirmation's body with its hint and keys, in a frame of its own beside the rows' (not under them on
+// the UI task's deepest path)
+static __attribute__((noinline)) uint16_t confirm_page(const ui_scr_def_t *d, const char *title, const char *body,
+	uint8_t *rows)
+{
+	uint16_t keys = 0;
+	const char *hint = confirm_hint(d, &keys);
+	return (uint16_t)ui_draw_confirm_page(view, &ui_st, title, body, &confirm_first, hint, keys, rows);
+}
+#else
+#define confirm_page(d, title, body, rows)	\
+	(uint16_t)ui_draw_confirm_page(view, &ui_st, title, body, &confirm_first, confirm_hint(d), rows)
+#endif
+
+// The page, or the rows, of what the confirmation decides on now: one read of its body, checked, measured against the
+// layout in use now, and drawn as read (a second read could find it gone). Not inlined: inlined, its covered() tests
+// cost the UI task's own frame 8 bytes in an LTO build, on every chain (the deepest runs through ui_app_tick)
+static __attribute__((noinline)) void confirm_draw(const ui_scr_def_t *d)
+{
+	const char *body = d->body();
+	confirm_new(d, body, false);
+	if (confirm_known)
+		confirm_fit(d, body);
+	if (stack[sp].confirm != CF_READING) {
+		list_draw_body(d, body);
+		if (!covered())
+			confirm_seen = true;
+		return;
+	}
+	const char *name = list_title_name(d);
+	uint8_t rows = 0;
+	confirm_max = confirm_page(d, name != NULL ? name : tr(d->prefix), body, &rows);
+	confirm_rows = rows;
+	confirm_seen = !covered();
+	if (confirm_seen && confirm_first <= confirm_read && confirm_first + rows > confirm_read)
+		confirm_read = (uint16_t)(confirm_first + rows);	// the lines up to the page's last, all drawn
+}
+
+// On the page: Up / Down (the knob) scroll it, no further down than the first line not drawn yet; OK turns to the next
+// page, then from the last one shows the rows; Back is the confirmation's (it leaves). The other keys do nothing yet: a
+// digit would pick a row unseen. On the rows not yet drawn uncovered only Back. On the rows under the cut text (the
+// original look), a key that would pick shows the text's first page; Up / Down move the focus. True: the key is used
+static bool confirm_key(const ui_scr_def_t *d, const input_event_t *ev)
+{
+	confirm_check(d);
+	if (ev->action == ACT_BACK)
+		return false;
+	bool press = ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_REPEAT;
+	if (stack[sp].confirm == CF_PREVIEW) {
+		bool pick = (ev->action == ACT_SELECT || digit_of(ev) >= 0) &&
+			(ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_LONG);
+		if (!pick)
+			return false;	// as on any list
+		if (confirm_seen && !covered()) {
+			stack[sp].confirm = CF_READING;	// the text whole first: its pages, then the rows
+			confirm_unread();
+		}
+		dirty = true;
+		return true;
+	}
+	if (stack[sp].confirm != CF_READING) {
+		if (confirm_seen)
+			return false;
+		dirty = true;	// not drawn yet: nothing seen to pick from
+		return true;
+	}
+	int dir = ev->action == ACT_NAV_UP ? -1 : ev->action == ACT_NAV_DOWN ? 1 :
+		ev->action == ACT_ENC_STEP ? (ev->value > 0 ? 1 : -1) : 0;
+	if (dir != 0 && (press || ev->action == ACT_ENC_STEP)) {
+		int n = ev->action == ACT_ENC_STEP ? (ev->value < 0 ? -ev->value : ev->value) : 1;
+		int f = confirm_first + dir * n;
+		f = f < 0 ? 0 : f > confirm_max ? confirm_max : f;
+		if (f > confirm_read)
+			f = confirm_read;	// no line skipped: the first one not drawn yet comes to the top
+		if (f != confirm_first) {
+			confirm_first = (uint16_t)f;
+			confirm_seen = false;
+		}
+		dirty = true;
+	} else if (ev->action == ACT_SELECT && ev->gesture == GESTURE_PRESS) {
+		if (!confirm_seen || covered()) {
+			// not drawn yet, or a banner or the volume bar over it: nothing read to go on from
+		} else if (confirm_first < confirm_max) {
+			int f = confirm_first + (confirm_rows > 0 ? confirm_rows : 1);
+			confirm_first = (uint16_t)(f > confirm_max ? confirm_max : f);
+			confirm_seen = false;
+		} else {
+			stack[sp].confirm = CF_READ;
+			confirm_seen = false;	// the rows are drawn before they take a key
+		}
+		dirty = true;
+	} else if (ev->gesture == GESTURE_PRESS) {
+		ui_toast(TR(HOME_TOAST_KEY_NOT_USED, "Not used here"));
+	}
+	return true;
+}
 
 // --- the app ---
 
@@ -1965,6 +2345,23 @@ void ui_app_init(void)
 	radio_view = NULL;
 #endif
 	memset(&ui_st, 0, sizeof ui_st);
+#if UI_THEME_SELECT
+#if CONFIG_UI_SETTINGS
+	ui_menus_init();
+#endif
+	// The stored theme, where this display fits it, once the splash (always the reference theme's) is up. 0, as a
+	// radio starts and as older settings read: the build's default theme
+	int32_t theme_id = ui_svc_setting_get(UI_SET_GUI_THEME);
+	const ui_theme_t *theme = ui_theme_pick(theme_id >= 0 && theme_id <= 0xFF ? (uint8_t)theme_id : UI_THEME_ID_DEFAULT);
+	if (theme != ui_theme_cur())
+		ui_theme_use(theme);
+	// A new radio starts with Talkgroup name first on where the theme it starts in shows the name first; a stored
+	// record keeps its bit, 0 meaning the number first (a factory reset sets it as it saves: ui_svc_factory_reset).
+	// As a default: kept in RAM until something else saves, so a start whose read of the newest record failed once
+	// writes nothing over it
+	if (ui_svc_settings_new() && ui_theme_has(UI_THEME_OPT_NAME_FIRST))
+		ui_svc_setting_default(UI_SET_LABEL_FIRST, 1);
+#endif
 	ui_st.volbar = -1;
 #if CONFIG_VOLUME_BAR
 	knob_seen = -1;
@@ -1988,6 +2385,12 @@ void ui_app_init(void)
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
 					  UI_SET_STRIP, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
 					  UI_SET_KNOB_WHEN_LOCKED,
+#if UI_THEME_DISPLAY_OPTS
+					  UI_SET_GUI_PROFILE, UI_SET_GUI_NIGHT,
+#endif
+#if UI_THEME_GPS_CLOCK
+					  UI_SET_GPS_CLOCK,
+#endif
 #if CONFIG_DUAL_WATCH
 					  UI_SET_DUAL_TALK_BACK,
 #endif
@@ -2004,8 +2407,7 @@ void ui_app_init(void)
 	has_quick_key = ui_has_action(ACT_QUICK);
 	has_unlock_key = has_quick_key || ui_has_action(ACT_BACK);
 	has_context_key = ui_has_action(ACT_CONTEXT);
-	// ui_app_tick builds it again each tick, in the language in use then
-	str_copy(home_hint, sizeof home_hint, home_hint_keys());
+	// Home builds the hint in the language in use when drawn.
 	ui_st.home_hint = home_hint;
 #if CONFIG_CRASH_SCREEN
 	ui_crash_reset();
@@ -2079,15 +2481,55 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		ui_st.ptt_locked = v != 0;
 		ui_svc_ptt_block(ui_st.locked && !ui_st.ptt_locked);
 		break;
+#if UI_THEME_SELECT
+	case UI_SET_GUI_THEME: {
+		// The theme chosen in Settings > Display, in use at once where it fits (else the build's default, as at
+		// start-up), then the appearance settings again: the new theme honors other ones (ui_theme.h)
+		const ui_theme_t *t = ui_theme_pick(v >= 0 && v <= 0xFF ? (uint8_t)v : UI_THEME_ID_DEFAULT);
+		if (t == ui_theme_cur() || !ui_theme_use(t))
+			break;
+		ui_apply_setting(UI_SET_THEME, ui_svc_setting_get(UI_SET_THEME));
+		ui_apply_setting(UI_SET_ACCENT, ui_svc_setting_get(UI_SET_ACCENT));
+		ui_apply_setting(UI_SET_STRIP, ui_svc_setting_get(UI_SET_STRIP));
+#if UI_THEME_DISPLAY_OPTS
+		ui_apply_setting(UI_SET_GUI_NIGHT, ui_svc_setting_get(UI_SET_GUI_NIGHT));
+#endif
+		break;
+	}
+#endif
+	// A setting the theme in use doesn't honor (ui_theme.h) leaves its look as the theme's own
 	case UI_SET_THEME:
+#if UI_THEME_SELECT
+		if (!ui_theme_has(UI_THEME_OPT_PALETTE))
+			break;
+#endif
 		ui_theme_set((uint8_t)v);
 		break;
 	case UI_SET_ACCENT:
+#if UI_THEME_SELECT
+		if (!ui_theme_has(UI_THEME_OPT_ACCENT))
+			v = UI_ACCENT_DEFAULT;
+#endif
 		ui_accent_set((uint8_t)v);
 		break;
 	case UI_SET_STRIP:
+#if UI_THEME_SELECT
+		if (!ui_theme_has(UI_THEME_OPT_STRIP))
+			v = 0;
+#endif
 		ui_strip_set(v != 0);
 		break;
+#if UI_THEME_DISPLAY_OPTS
+	case UI_SET_GUI_PROFILE: ui_st.gui_profile = v == 1; break;
+	case UI_SET_GUI_NIGHT:
+		ui_st.gui_night = v == 1;
+		if (ui_theme_has(UI_THEME_OPT_DAY_NIGHT))
+			ui_theme_set(ui_st.gui_night ? UI_PALETTE_NIGHT : UI_PALETTE_DAY);
+		break;
+#endif
+#if UI_THEME_GPS_CLOCK
+	case UI_SET_GPS_CLOCK: ui_st.gps_clock = v == 1; break;
+#endif
 	case UI_SET_LANGUAGE:
 		if (!lang_set(lang_find(v)))
 			lang_set(LANG_ENGLISH);	// a language this image was built without
@@ -2157,7 +2599,7 @@ void ui_app_key(const input_event_t *ev)
 	if (radio_view != NULL)
 		view = ui_dual_view(radio_view);
 #endif
-	// A programmed home key (P1, P2: board.home_keys): its function on Home, its arrow everywhere else. Home is the
+	// A programmed home key (board.home_keys): its function on Home, its usual action everywhere else. Home is the
 	// bottom of the stack, not while a frequency is typed there
 	input_event_t home_ev;
 	if (ev->action >= ACT_HOME_KEY_1 && ev->action <= ACT_HOME_KEY_4) {
@@ -2172,7 +2614,7 @@ void ui_app_key(const input_event_t *ev)
 	last_use_ms = now;
 	off_warned = false;
 	if (ev->action == ACT_PTT && ev->gesture == GESTURE_DOWN && ui_st.locked && !ui_st.ptt_locked) {
-		// The input layer kept this press from the radio (Settings > Key lock > PTT when locked)
+		// The input layer kept this press from the radio (Settings > Security & keypad lock > PTT when locked)
 		ui_svc_beep(UI_BEEP_ERROR);
 		ui_toast(has_quick_key ? TR(LOCK_TOAST_PTT_OFF_HOLD_STAR, "PTT is off while locked: hold * to unlock") :
 			TR(LOCK_TOAST_PTT_OFF_HOLD_BACK, "PTT is off while locked: hold Back to unlock"));
@@ -2295,7 +2737,8 @@ void ui_app_key(const input_event_t *ev)
 			// Saved like Settings > Display > Talkgroup name first, so the choice survives a power cycle
 			ui_svc_setting_set(UI_SET_LABEL_FIRST, !ui_st.label_first);
 			ui_apply_setting(UI_SET_LABEL_FIRST, !ui_st.label_first);
-			ui_toast(ui_st.label_first ? TR(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first") :
+			ui_toast(ui_st.label_first ? TR(SET_LABEL_TG_NAME_FIRST,
+				TEXT_ALT_OPEN "Talkgroup" TEXT_ALT_NEXT "TG" TEXT_ALT_CLOSE " name first") :
 				TR(HOME_TOAST_TG_NUMBER_FIRST, "Talkgroup number first"));
 			return;
 #endif
@@ -2371,6 +2814,12 @@ void ui_app_key(const input_event_t *ev)
 		ui_push(SCR_QUICK, 0);
 		return;
 	}
+	if (!top_drawn && ev->action != ACT_BACK && drawn_first(d)) {
+		dirty = true;	// not drawn since it came on top: nothing seen to pick from
+		return;
+	}
+	if (stack[sp].confirm != CF_NONE && confirm_key(d, ev))	// as its last draw left it (confirm_on)
+		return;
 	if (d->key != NULL && d->key(ev))
 		return;
 	if (d->flags & SF_LIST) {
@@ -2384,7 +2833,7 @@ void ui_app_key(const input_event_t *ev)
 		ui_toast(TR(HOME_TOAST_KEY_NOT_USED, "Not used here"));
 }
 
-// Auto power off (Settings > Power saving): after auto_off_min without a key press, a call, a scan or the hotspot, a
+// Auto power off (Settings > Display): after auto_off_min without a key press, a call, a scan or the hotspot, a
 // banner a minute before, then the housekeeping task switches off (ui_app_power_off_due)
 static void use_tick(const radio_view_t *v)
 {
@@ -2405,7 +2854,7 @@ static void use_tick(const radio_view_t *v)
 		power_off_due = true;
 }
 
-// Low battery warning (Settings > Power saving): a banner when the battery falls to the level, again every 5 min while
+// Low battery warning (Settings > Display): a banner when the battery falls to the level, again every 5 min while
 // it stays there, with the low battery tone unless the radio core's own voltage warning has sounded (view.battery)
 static void battery_tick(const radio_view_t *v)
 {
@@ -2432,7 +2881,7 @@ static void battery_tick(const radio_view_t *v)
 }
 
 #if CONFIG_DMR
-// Hear all by default (Settings > Talk & listen): latched on each time a DMR channel is selected (not by a scan
+// Hear all by default (Settings > Call settings > DMR monitor at start): latched on each time a DMR channel is selected (not by a scan
 // passing through); BACK on Home still turns it off until the next channel
 static void hear_all_tick(const radio_view_t *v)
 {
@@ -2504,6 +2953,22 @@ __attribute__((noinline)) static void knob_tick(const radio_view_t *v)
 }
 #endif
 
+#if UI_THEME_GPS_CLOCK && CONFIG_GPS
+// The GPS fix and the time for a theme that shows them (UI_THEME_OPT_GPS_CLOCK), from the GPS check's read once a
+// second (the clock shows minutes): a change draws the screen again
+static void gps_clock_update(bool fix, const ui_position_t *pos)
+{
+	uint32_t date = fix ? pos->utc_ymd : 0;
+	uint32_t hms = date != 0 ? pos->utc_clock_hms : 0;
+	if (ui_st.gps_fix != fix ||
+	    (ui_st.gps_clock && (ui_st.gps_utc_ymd != date || ui_st.gps_utc_hms / 100u != hms / 100u)))
+		dirty = true;
+	ui_st.gps_fix = fix;
+	ui_st.gps_utc_ymd = date;
+	ui_st.gps_utc_hms = hms;
+}
+#endif
+
 bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 {
 	static uint32_t serial_seen;
@@ -2515,6 +2980,11 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 	view = v;
 #endif
 	now = now_ms;
+#if UI_THEME_SELECT
+	const ui_theme_ops_t *o = ui_theme_cur()->ops;
+	if (o->animate != NULL && o->animate(v, &ui_st, now_ms))
+		dirty = true;
+#endif
 	ui_st.now_ms = now_ms;
 #if CONFIG_VOLUME_BAR
 	knob_tick(v);
@@ -2655,7 +3125,7 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		dirty = true;
 	}
 #if CONFIG_ZONE_SHARE
-	// An offer's banner goes with the offer: expired, or answered from Tools > Zones/Chs Received
+	// An offer's banner goes with the offer: expired, or answered from Messages > Zone offers
 	if (ui_st.banner.kind == UI_BANNER_ZONE_OFFER && !ui_svc_zone_offer_pending()) {
 		ui_st.banner.kind = UI_BANNER_NONE;
 		dirty = true;
@@ -2674,17 +3144,41 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 #if CONFIG_GPS
 	// The GPS icon, once a second: fitted (a module is detected after start-up), off or on as the position service
 	// was last told (the menu, the debug link), then a fix or not (a fix counts for a minute: position.md)
+	// One position read serves the icon and, in a theme that shows them, the fix mark and the clock. It comes at once
+	// when such a theme starts or the GPS is turned on or off, so the mark goes with the switch: only that theme asks
+	// for the GPS power on every tick, the others once a second with the icon
 	static uint32_t gps_checked;
+	bool clock = false;
+#if UI_THEME_GPS_CLOCK
+	static uint8_t clock_power = 0xFF;	// the GPS power the fix mark and clock were last read with (0xFF: not read)
+	uint8_t tick_power = 0xFF;		// this tick's GPS power where read already: the second's read takes it
+	clock = ui_theme_has(UI_THEME_OPT_GPS_CLOCK);
+	if (!clock)
+		clock_power = 0xFF;
+	else if ((tick_power = ui_svc_gps_power()) != clock_power)
+		gps_checked = now - 1000u;
+#endif
 	if (now - gps_checked >= 1000u) {
 		gps_checked = now;
 		ui_position_t p;
+#if UI_THEME_GPS_CLOCK
+		uint8_t pw = tick_power != 0xFF ? tick_power : ui_svc_gps_power();
+#else
 		uint8_t pw = ui_svc_gps_power();
+#endif
+		bool fix = (pw == UI_GPS_POWER_ON || clock) && ui_svc_position(&p) && p.fix;
 		uint8_t gps = pw == UI_GPS_POWER_NONE ? UI_GPS_NONE : pw == UI_GPS_POWER_OFF ? UI_GPS_OFF :
-			      ui_svc_position(&p) && p.fix ? UI_GPS_FIX : UI_GPS_SEARCH;
+			      fix ? UI_GPS_FIX : UI_GPS_SEARCH;
 		if (gps != ui_st.gps) {
 			ui_st.gps = gps;
 			dirty = true;
 		}
+#if UI_THEME_GPS_CLOCK
+		if (clock) {
+			clock_power = pw;
+			gps_clock_update(fix, &p);
+		}
+#endif
 	}
 #endif
 	bool scanning = v->scan != 0 && v->scan != 3;	// 3: dual watch, which Home shows on its own (ui_dual.c)
@@ -2720,7 +3214,7 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		dirty = true;
 	}
 #endif
-	// Auto lock (Settings > Keys): after so long without a key press, not while transmitting
+	// Auto lock (Settings > Security & keypad lock): after so long without a key press, not while transmitting
 	if (!lock_armed) {
 		lock_armed = true;
 		last_key_ms = now;
@@ -2734,25 +3228,6 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 #if CONFIG_DMR
 	hear_all_tick(v);
 #endif
-	// The hint names the last caller: "OK Menu  * Quick  # Joe"
-	ui_target_t t;
-	char name[12];
-	sbuf_t b;
-	sb_init(&b, home_hint, sizeof home_hint);
-	sb_str(&b, home_hint_keys());
-	if (has_context_key && recent_n && caller_target(&t)) {
-		sb_str(&b, "  # ");
-		if (t.name[0]) {
-			memcpy(name, t.name, sizeof name - 1);
-			name[sizeof name - 1] = 0;
-			char *sp_ = strchr(name, ' ');
-			if (sp_ != NULL)
-				*sp_ = 0;	// first word of the name
-			sb_str(&b, name);
-		} else {
-			sb_u32(&b, t.id, 1);
-		}
-	}
 	uint32_t serial = radio_view_serial();
 	if (serial != serial_seen) {
 		serial_seen = serial;
@@ -2794,6 +3269,7 @@ void ui_app_draw(void)
 	uint32_t before = ui_strip_draws;
 	dirty = false;
 	draws++;
+	ui_overlay_drawn = false;	// the frame's own overlays set it again
 #if CONFIG_VOLUME_BAR
 	uint32_t hints = ui_hint_draws;
 #endif
@@ -2820,10 +3296,18 @@ static void draw_screen(void)
 	}
 #endif
 	const ui_scr_def_t *d = ui_scr[stack[sp].scr];
-	if (d->draw != NULL)
+	ui_list_shown = 0;
+	if (confirm_on(d))
+		confirm_draw(d);
+	else if (d->draw != NULL)
 		d->draw();
 	else
 		list_draw(d);
+	if (!covered()) {
+		top_drawn = true;
+		rows_top = stack[sp].top;	// the rows a key may pick (row_shown): this frame's, drawn uncovered
+		rows_n = ui_list_shown;
+	}
 }
 
 static const char *focus_label(void)
@@ -2833,12 +3317,21 @@ static const char *focus_label(void)
 	if (!(d->flags & SF_LIST) || d->count == NULL || stack[sp].focus >= d->count())
 		return "";
 	list_item(d, stack[sp].focus, &it);
-	return it.label;
+	// A label with text alternates by its longest, the whole text
+	static char label[sizeof it.label];
+	bool more;
+	gfx_text_alt(it.label, 0, label, sizeof label, &more);
+	return label;
 }
 
 const char *ui_app_focus_label(void)
 {
 	return focus_label();
+}
+
+uint8_t ui_app_confirm_page(void)
+{
+	return stack[sp].confirm == CF_READING ? 1 : stack[sp].confirm == CF_PREVIEW ? 2 : 0;
 }
 
 void ui_app_status(ui_app_status_t *s)
@@ -2866,6 +3359,7 @@ void ui_app_status(ui_app_status_t *s)
 		s->toast = toast_text;
 	}
 	s->query = stack[sp].scr == SCR_FIND ? ui_find_query() : (d->flags & SF_FILTER) ? filter_keys : "";
+	s->focus_label = (d->flags & SF_LIST) && d->draw == NULL ? ui_focus_drawn : "";
 	s->draws = draws;
 	s->strip_drawn = strip_ok;
 #if CONFIG_DUAL_WATCH

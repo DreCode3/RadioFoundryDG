@@ -37,20 +37,45 @@
 //                       its follower in state 1 finding the system, 2 on the control channel, 3 following talk group
 //                       tg; reg the registration state (p25_reg_t, 8 blocked); tx 1 turns the transmit side on; why
 //                       a PTT the radio just refused, for that reason (RADIO_TRUNK_WHY_*, 11 blocked)
-//   rx:<src>,<dst>,g|p[,name]   a DMR call starts (g = group, p = private to us); rxend ends it
+//   rx:<src>,<dst>,g|p|e|i[,name]   a DMR call starts; rxend ends it
+//                       g = group, p = private to us, e = encrypted group, i = group with a privacy header,
+//                       o = a group call on another talkgroup, not played
+//   nocodec             the radio has no DMR voice codec (until the channel changes)
 //   call:<src>,<dst>,g|p        a 2 s call, then 1 s of quiet
 //   msg:<src>,<text>    a text message arrives (_ = space); alert:<src>; emergency:<src>; privcall:<src>
 //                       (each also <src>,<name>: the station's name, _ = space, for one not in the contacts)
 //   zoneoffer:<src>[,c] another radio offers its zone "Club net" (,c: one channel); the import and sends always work
+//   zoneoffer:<src>,long   the same with the longest text an offer can have: 16-character zone and sender names, an
+//                       8-digit ID, 80 channels, 20 not in band and 20 trunked ones unavailable
 //   zoneexpire          the offer is gone (not opened in time)
+//   zoneswap:<src>[,same]  the offer waiting is replaced by a newer one from src with no tick, so nothing is drawn
+//                       before the next key; ,same keeps its serial, only its text changes
+//   zonegone:<n>        another task withdraws the offer waiting right after the UI's next n reads of it
+//                       (ui_svc_zone_offer), wherever they fall (within one draw); zsreads:<n> starts the count of
+//                       those reads at n and of the frames drawn at 0: expect:zs_reads= checks the reads,
+//                       expect:zs_extra= the reads beyond one a frame
+//   queuedopen:<k>[,<k>...]  ticks until one opens another screen (at most 10 s), then the keys reach the UI before
+//                       that screen is drawn (keys queued while the UI task was busy), then the ticks of one press
 //   dlmode:fm|dmr|p25   the debug link sets the mode: the channel's for now, the VFO's own in the VFO
 //   dlvfo:<hz>          the debug link tunes the VFO to hz (it opens, as Find's Tune VFO)
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
 //   hotspot:on|off      the host link enters / leaves hotspot mode
+//   sfrrpt              the DMR channel on view runs its SFR repeater role (until the channel changes)
+//   pttrefuse           the next PTT is refused by the radio itself (TXDENY_REFUSED: the transmitter wouldn't key);
+//                       pttrefuse:<n> for tx_deny_t reason n, as the view of a radio that refused for it (11 hotspot
+//                       mode), whatever the simulated channel would say
+//                       expect:txdeny= names why PTT was refused (none, rxonly, nocodec, sfrrpt, refused, or a number)
+//   txstate:wait|permit|ending  while PTT is held on DMR (pttdown): waiting for the channel or grant, admitted, ending
+//   gps:fix|searching|off    simulated board GPS state
+//   posreads:<n>        the count of position reads (ui_svc_position) starts at n; expect:posreads= checks it
+//   setchecks:<n>       the count of settings rows' visibility checks starts at n; expect:setchecks= checks it
+//   gui:<mode>         choose original or prototype presentation on the profile geometry
+//   prototype:<state>   preview a Bluetooth, recording, D-STAR, encryption, or talkaround mark
+//   vox:on|off, rxonly:on|off, roam:off|ready|searching|weak|locked    simulated channel and radio state
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
-//   pttlocked:on|off    turns Settings > Key lock > PTT when locked on or off
-//   autolock:<s>        Settings > Keys > Auto lock: s seconds, 0 off
+//   pttlocked:on|off    turns Settings > Security & keypad lock > PTT when locked on or off
+//   autolock:<s>        Settings > Security & keypad lock > Auto lock: s seconds, 0 off
 //   battery:<pct>       the battery reads pct; offfailed: auto power off couldn't switch off
 //   foreign             the codeplug is another firmware's: a channel write asks first (codeplug-foreign)
 //   aeskeys             system 3 is a DMR AES one holding traffic keys 0 and 7 (the channel editor's AES key row)
@@ -64,12 +89,22 @@
 //   channels:full       every channel number past the 40 holds one ("Far 41" ...), but every third: a list past 128
 //   color:<name>        the highlight color (sim_color_find); strip:on|off  the filled status bar (Settings > Display)
 //   theme:<name>        the color theme (sim_theme_find: dark, light, high_contrast, night)
+//   daynight:day|night  Day/Night (Settings > Display, UI_SET_GUI_NIGHT): the palette of a theme that has those two
+//                       (UI_THEME_OPT_DAY_NIGHT, the panels theme) instead of the color themes; others ignore it
 //   splash              draw the boot screen (put it last: nothing redraws over it)
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
+//   capture:<ms>        a screen capture holds the frame buffer for ms: keys and ticks go on, no frame is drawn
 //   expect:<key>=<value>   check (see check()); value "*" = anything; shows=<text> / hides=<text>: a drawn
 //                          text contains it / none does; markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
-//                          centered=<text>: a text that contains it is centered on the screen, to a character cell
+//                          centered=<text>: a text that contains it is centered on the screen, to a character cell;
+//                          checked=<text>: the one check mark is on that text's row (a pick list's value in use);
+//                          editor=<value> / framed=<value>: the value editor's markers beside it in the accent, and
+//                          the row framed in it (the reference theme); nodigit=<text>: no key digit on its row
+//                          ink=<text>@<rrggbb>: the text (else the first that contains it) is drawn in that color
+//                          resetnamefirst=<0|1|-1>: Talkgroup name first as the last factory reset asked, -1 none
+//                          factoryreset=<0|1>: a factory reset was asked for
+//                          setwrites=<n>: settings written since the last start (a start's defaults write none)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -84,10 +119,12 @@
 #include "hal_time.h"
 #include "ui/gfx.h"
 #include "ui/ui_screens.h"
+#include "ui/ui_theme.h"
 #include "ui/ui_app.h"
 #include "ui/ui_svc.h"
 #include "ui/ui_nav.h"
 #include "input/input.h"
+#include "input/keyassign.h"
 #include "hostlink/hostlink.h"
 #include "hotspot/hotspot.h"
 #include "stubentry/stub_entry.h"
@@ -185,6 +222,76 @@ bool sim_text_has_color(const char *text, uint16_t color)
 					return true;
 	}
 	return false;
+}
+
+// A drawn text's ink: of the colors in its box, the one farthest from the paper (the most common one; a glyph's box is
+// mostly paper). Anti-aliased edges are blends between the two, nearer the paper
+static int rgb_dist(color_t a, color_t b)
+{
+	int dr = (a >> 11) - (b >> 11), dg = ((a >> 5) & 63) - ((b >> 5) & 63), db = (a & 31) - (b & 31);
+	return dr * dr * 4 + dg * dg + db * db * 4;
+}
+
+static color_t text_ink_paper(int i, color_t *paper_out)
+{
+	color_t seen[64];
+	int count[64], n = 0;
+	for (int y = live[i].y0; y < live[i].y1; y++)
+		for (int x = live[i].x0; x < live[i].x1; x++) {
+			color_t c = gfx_get_pixel(x, y);
+			int k = 0;
+			while (k < n && seen[k] != c)
+				k++;
+			if (k == n && n < 64) {
+				seen[n] = c;
+				count[n++] = 0;
+			}
+			if (k < n)
+				count[k]++;
+		}
+	int paper = 0, ink = 0;
+	for (int k = 1; k < n; k++)
+		if (count[k] > count[paper])
+			paper = k;
+	for (int k = 1; k < n; k++)
+		if (rgb_dist(seen[k], seen[paper]) > rgb_dist(seen[ink], seen[paper]))
+			ink = k;
+	if (paper_out != NULL)
+		*paper_out = seen[paper];
+	return seen[ink];
+}
+
+static color_t text_ink(int i)
+{
+	return text_ink_paper(i, NULL);
+}
+
+// a to the power 2.4 for a in 0..1, without libm: a^2 times the fifth root of a^2 (Newton's method)
+static double pow24(double a)
+{
+	double a2 = a * a, y = 1.0;
+	if (a2 <= 0)
+		return 0;
+	for (int k = 0; k < 40; k++)
+		y -= (y * y * y * y * y - a2) / (5 * y * y * y * y);
+	return a2 * y;
+}
+
+// The WCAG contrast ratio of two RGB565 colors, times 10
+static double luminance(color_t c)
+{
+	double ch[3] = { (c >> 11) * 255.0 / 31, ((c >> 5) & 63) * 255.0 / 63, (c & 31) * 255.0 / 31 };
+	for (int k = 0; k < 3; k++) {
+		double v = ch[k] / 255.0;
+		ch[k] = v <= 0.03928 ? v / 12.92 : pow24((v + 0.055) / 1.055);
+	}
+	return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+static int contrast10(color_t a, color_t b)
+{
+	double la = luminance(a), lb = luminance(b);
+	return (int)(10.0 * (la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05)));
 }
 
 bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h)
@@ -311,19 +418,38 @@ void gfx_draw_trace(gfx_trace_kind_t kind, int x, int y, int w, int h, const int
 }
 
 const sim_geom_t sim_geoms[] = {
-	{ "160x120i5", 160, 120, 4, 5, 0, false, false, false },	// DM-1701: the lens hides 5 px left and right (boards/dm1701/config.mk)
-	{ "160x128", 160, 128, 4, 0, 0, false, false, false },	// MD-380 / MD-UV380 / MD-9600 class
-	{ "128x64", 128, 64, 1, 0, 0, false, false, false },	// GD-77 class, mono
+	{ "160x120i5", 160, 120, 4, 5, 0, false, false, false, 0, false, false, 0, 0, false },	// DM-1701: the lens hides 5 px left and right (boards/dm1701/config.mk)
+	{ "160x128", 160, 128, 4, 0, 0, false, false, false, 0, false, false, 0, 0, false },	// MD-380 / MD-UV380 / MD-9600 class
+	{ "128x64", 128, 64, 1, 0, 0, false, false, false, 0, false, false, 0, 0, false },	// GD-77 class, mono
 	// DM-32UV: 16 colors, the bezel hides 10 px left and right, 5 top and bottom; FONT_BIG; a frame buffer of the
-	// safe area only (boards/dm32/board.mk GFX_FB_SAFE_AREA)
-	{ "240x320i10x5", 240, 320, 4, 10, 5, true, true, true },
-	{ "240x320", 240, 320, 16, 0, 0, true, false, false },	// 240x320 class at full resolution, standard text size
+	// safe area only (boards/dm32/board.mk GFX_FB_SAFE_AREA); the panels theme, as the radio starts in it
+	{ "240x320i10x5", 240, 320, 4, 10, 5, true, true, true, 0, false, true, 0, 0, false },
+	{ "240x320", 240, 320, 16, 0, 0, true, false, false, 0, false, false, 0, 0, false },	// 240x320 class at full resolution, standard text size
+	{ "320x240", 320, 240, 4, 0, 0, true, true, false, 0, false, false, 0, 0, false },	// GD-88: landscape, 16 colors, the larger text as its build
+	{ "220x176", 220, 176, 4, 0, 0, true, true, false, 0, false, false, 0, 0, false },	// GD-88 with the 220x176 panel: the same build, found at start-up
+	// The panels theme's compact layout on the classes under 200 px high where it fits, beside their radios' default
+	// look above: the 160x128 radios' build, whose anti-aliased fonts are the panels theme's only (its original look
+	// keeps the bitmap ones: aa false, font.h FONT_AA_THEME_ONLY), without insets (DB25-D) and with
+	// the bezel that hides two columns on the left and a row at the top (MD-380, 158 x 127 to draw on); and the
+	// GD-88's 220x176 panel, whose 10 px on the right are hidden as on its 320x240 one (210 x 176), with its Home keys
+	{ "160x128-panels", 160, 128, 4, 0, 0, false, false, false, 0, false, true, 0, 0, false },
+	{ "160x128iL2T1-panels", 160, 128, 4, 0, 0, false, false, false, 0, false, true, 2, 1, false },
+	{ "220x176iR10-panels", 220, 176, 4, 0, 0, true, true, false, 10, false, true, 0, 0, true },
+	// The GD-88's 320x240 panel in the panels theme it starts in, as the profile geometry 320x240iR10 simulates it
+	// (10 px hidden on the right: 310 x 240, its Home keys and GPS), so these frames are the profile renders'
+	{ "320x240iR10-panels", 320, 240, 4, 0, 0, true, true, false, 10, true, true, 0, 0, true },
 };
 const int sim_geom_count = sizeof sim_geoms / sizeof sim_geoms[0];
+static const sim_geom_t profile_geom = {
+	.name = "320x240iR10", .w = 320, .h = 240, .bpp = 4, .aa = true, .big = true,
+	.inset_right = 10, .gui_profiles = true,
+};
 
 const sim_geom_t *sim_geom_find(const char *name)
 {
 	static sim_geom_t custom;
+	if (strcmp(name, profile_geom.name) == 0)
+		return &profile_geom;
 	for (int i = 0; i < sim_geom_count; i++)
 		if (strcmp(name, sim_geoms[i].name) == 0)
 			return &sim_geoms[i];
@@ -405,6 +531,9 @@ static const keymap_entry_t map_s[] = {	// side keys only, no display to navigat
 	{ K_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
 };
 static const uint8_t side_k[] = { K_SK1, K_SK2, K_SK3 }, side_m[] = { K_SK1, K_SK2 };	// board.side_keys
+#if CONFIG_KEY_ASSIGN
+static const uint8_t profile_home_keys[] = { K_RED };	// the simulator's Back control
+#endif
 static const char *const side_names[] = { "SK1", "SK2", "SK3" };
 static const char *const side_names_p[] = { "P3", "P4", "Orange" };	// the MD-9600 (boards/md9600/board.c)
 static const struct {
@@ -465,7 +594,7 @@ static bool afsk_tx_busy(void) { return false; }
 static void afsk_tx_stop(void) {}
 // A transmit path (the APRS RF rows are live); the UI doesn't key, so it never sends
 static const hal_afsk_t afsk = { .tx_start = afsk_tx_start, .tx_busy = afsk_tx_busy, .tx_stop = afsk_tx_stop };
-// A vocoder with encode options (Settings > Talk & listen > Mic AGC and Mic noise reduction are live); only options()
+// A vocoder with encode options (Settings > Audio > Mic AGC and Mic noise reduction are live); only options()
 // is called
 static uint32_t v_options(void) { return VOCODER_OPT_NOISE_REDUCTION | VOCODER_OPT_TONE_FRAMES | VOCODER_OPT_AGC; }
 static const hal_vocoder_t vocoder = { .options = v_options };
@@ -511,10 +640,10 @@ uint32_t sim_now(void) { return now_ms; }
 static bool hotspot_on;
 hostlink_mode_t hostlink_mode(void) { return hotspot_on ? HOSTLINK_HOTSPOT : HOSTLINK_IDLE; }
 void hostlink_hotspot_exit(void) { hotspot_on = false; }
-static bool usb_net;	// the USB personality (Tools > USB network)
+static bool usb_net;	// the USB personality (Menu > Connections > USB network)
 static bool usb_up;	// the computer has brought the network adapter up (hal_netif_t.up)
 
-// APRS (Tools > APRS, core/ui/ui_aprs.c): a small stand-in for the engine's view and configuration
+// APRS (Menu > Location > APRS, core/ui/ui_aprs.c): a small stand-in for the engine's view and configuration
 static struct {
 	bool off;		// "aprs:off": not in this build
 	bool no_call;		// "aprs:nocall": no callsign anywhere
@@ -748,13 +877,65 @@ bool ui_svc_codeplug_answer(uint8_t answer)
 // (ui_svc_storage.c); here they are plain values
 static int32_t sim_late[UI_SET_COUNT - UI_SET_RAM_COUNT];
 
+#if CONFIG_KEY_ASSIGN
+static uint16_t sim_key_slots[KEYASSIGN_SLOTS];
+
+bool ui_svc_key_offered(uint8_t id, int32_t value)
+{
+	if (id < UI_SET_KEY_FIRST || id > UI_SET_KEY_LAST || value < 0 || value >= KEYFN_COUNT)
+		return false;
+	uint8_t k = id - UI_SET_KEY_FIRST;
+	if (k / 2u < board.side_key_count)
+		return keyassign_side_allowed(value, k & 1u);
+	return k / 2u < board.side_key_count + board.home_key_count && keyassign_home_allowed(value, k & 1u);
+}
+
+uint8_t ui_svc_home_key(uint8_t action, uint8_t gesture, bool home)
+{
+	return keyassign_home_event(action, gesture, home, board.keymap, board.keymap_len, board.home_keys,
+				    board.home_key_count, board.side_key_count, sim_key_slots);
+}
+#endif
+
 int32_t ui_svc_setting_get(uint8_t id)
 {
+#if CONFIG_KEY_ASSIGN
+	if (id >= UI_SET_KEY_FIRST && id <= UI_SET_KEY_LAST) {
+		uint8_t k = id - UI_SET_KEY_FIRST;
+		return keyassign_get(sim_key_slots, k / 2u, k & 1u);
+	}
+#endif
 	return id >= UI_SET_RAM_COUNT && id < UI_SET_COUNT ? sim_late[id - UI_SET_RAM_COUNT] : ui_svc_ram_get(id);
 }
 
+// Setting writes since the last start (expect:setwrites): a start's defaults ask for none (ui_svc_setting_default)
+static unsigned sim_setting_writes;
+
+#if UI_THEME_SELECT
+// As ui_svc_storage.c's: in force at once, not a write (the store keeps it in RAM until something else saves)
+bool ui_svc_setting_default(uint8_t id, int32_t value)
+{
+	if (id != UI_SET_LABEL_FIRST)
+		return false;
+	unsigned writes = sim_setting_writes;
+	bool ok = ui_svc_setting_set(id, value);
+	sim_setting_writes = writes;
+	return ok;
+}
+#endif
+
 bool ui_svc_setting_set(uint8_t id, int32_t value)
 {
+	sim_setting_writes++;
+#if CONFIG_KEY_ASSIGN
+	if (id >= UI_SET_KEY_FIRST && id <= UI_SET_KEY_LAST) {
+		if (!ui_svc_key_offered(id, value))
+			return false;
+		uint8_t k = id - UI_SET_KEY_FIRST;
+		keyassign_set(sim_key_slots, k / 2u, k & 1u, value);
+		return true;
+	}
+#endif
 	if (id < UI_SET_RAM_COUNT || id >= UI_SET_COUNT)
 		return ui_svc_ram_set(id, value);
 	if (id == UI_SET_SIG_STEP) {	// a whole step: the firmware writes one record, here its two settings
@@ -1411,7 +1592,13 @@ static void t3_view(void)
 static void load_channel(void)
 {
 	zone_t z;
-	codeplug_zone(view.zone_index, &z);
+	if (!codeplug_zone(view.zone_index, &z) || z.count == 0) {
+		// A zone with no channels (a new one, or one the editor emptied): the radio core stays on the channel it
+		// has, as the request for such a zone does (radio_sm.c zone_request)
+		view.zone_size = 0;
+		changed();
+		return;
+	}
 	view.zone_size = z.count;
 	if (view.zone_pos >= z.count)
 		view.zone_pos = 0;
@@ -1426,6 +1613,7 @@ static void load_channel(void)
 	temp_target = 0;
 	view.dmr.hear_all_latch = false;	// the latch ends with the channel, as in the radio core
 	view.dmr.hear_all = view.monitor;
+	view.dmr.sfr_rpt = false;		// so does an SFR repeater role (sfrrpt)
 #if CONFIG_DMR_TRUNK
 	t3_view();
 #endif
@@ -1461,11 +1649,23 @@ void radio_req_channel_step(int8_t dir)
 {
 	retune();
 	view.vfo = false;
+	if (view.zone_size == 0)
+		return;		// nothing to step to (load_channel)
 	view.zone_pos = (uint16_t)((view.zone_pos + view.zone_size + dir) % view.zone_size);
 	load_channel();
 }
 void radio_req_zone_pos(uint16_t pos) { retune(); view.vfo = false; view.zone_pos = pos; load_channel(); }
-void radio_req_zone(uint16_t index) { retune(); view.zone_index = index; view.zone_pos = 0; load_channel(); }
+void radio_req_zone(uint16_t index)
+{
+	zone_t z;
+	// As the radio core: a zone without a channel to tune isn't taken (radio_sm.c zone_request)
+	if (!codeplug_zone(index, &z) || z.count == 0)
+		return;
+	retune();
+	view.zone_index = index;
+	view.zone_pos = 0;
+	load_channel();
+}
 static void sim_vfo(bool on);
 void radio_req_vfo(bool on)
 {
@@ -1648,13 +1848,30 @@ void radio_req_tone(uint8_t which, subtone_t tone)
 }
 void radio_req_reply_cancel(void) { view.dmr.reply_active = false; reply_until = 0; default_target(); changed(); }
 
+static uint8_t ptt_refuse;	// pttrefuse: the next PTT is refused, for this reason (0: not)
+static bool ptt_refuse_as;	// pttrefuse:<n>: for that reason itself, whatever the channel would say
+
 static void ptt(bool down)
 {
 	if (down) {
 		to_selected();	// the radio core transmits on the selected channel
-		if (view.ch.rx_only) {
+		// Refused in the radio core's order (radio_sm.c ptt_down): the SFR repeater role first, then the
+		// channel's own limits (RX only), then the voice codec, which DMR and NXDN voice need (both the DMR vocoder)
+		uint8_t deny = TXDENY_NONE;
+		if (view.ch.mode == RADIO_MODE_DMR && view.dmr.sfr_rpt)
+			deny = TXDENY_SFR_RPT;
+		else if (view.ch.rx_only)
+			deny = TXDENY_RX_ONLY;
+		else if ((view.ch.mode == RADIO_MODE_DMR || view.ch.mode == RADIO_MODE_NXDN) && !view.dmr.codec)
+			deny = TXDENY_NO_CODEC;
+		else if (ptt_refuse)
+			deny = TXDENY_REFUSED;
+		if (ptt_refuse != 0 && ptt_refuse_as)
+			deny = ptt_refuse;
+		ptt_refuse = 0;
+		if (deny != TXDENY_NONE) {
 			view.state = RS_TX_DENIED;
-			view.tx_deny = TXDENY_RX_ONLY;
+			view.tx_deny = deny;
 			changed();
 			return;
 		}
@@ -1742,15 +1959,17 @@ typedef struct { ui_msg_t m; uint32_t at; } sim_msg_t;
 static sim_msg_t inbox[8];
 static uint16_t n_inbox;
 
-// The volume feature (a radio without a knob: the VOL key, Settings > Sound > Volume) only with the "softvol" token, so
-// the other screens look as on the radios with a knob
+// The volume feature (a radio without a knob: the VOL key, Settings > Tones & alerts > Volume) only with the "softvol"
+// token, so the other screens look as on the radios with a knob
 static bool soft_volume;
-// The broadcast receiver (Settings > Talk & listen > FM broadcast step) only with the "bcast" token, the same way
+// The broadcast receiver (Settings > Receive & VFO > FM broadcast step) only with the "bcast" token, the same way
 static bool bcast_rx;
 // P25 on this radio (UI_FEAT_P25: the VFO's mode tile offers it) only with the "p25" token; NXDN with "nxdn"
 static bool p25_radio;
 static bool nxdn_radio;
-// Hardware options (Settings > Advanced > Hardware, hal_hwopt.h) only with the "hwopt" token: a revision that starts
+static bool gui_profiles;
+static bool prototype_gui;
+// Hardware options (Settings > Programming > Hardware, hal_hwopt.h) only with the "hwopt" token: a revision that starts
 // unset and a plain option
 static int8_t hwopt_val[2];
 static const char *const hwopt_revs[] = { "V1", "V2", "V3" };
@@ -1764,9 +1983,9 @@ static const hal_hwopt_t sim_hwopts[] = {
 	{ .name = "Option", .count = 2, .choices = hwopt_onoff, .get = hwopt_get1, .set = hwopt_set1 },
 };
 
-// A reference trim (Settings > Advanced > Freq trim) only with the "trim" token, the same way
+// A reference trim (Settings > Programming > Frequency trim) only with the "trim" token, the same way
 static bool ref_trim;
-// A volume knob the MCU reads (Settings > Key lock > Knob when locked) only with a "knob:<percent>" token
+// A volume knob the MCU reads (Settings > Security & keypad lock > Knob when locked) only with a "knob:<percent>" token
 static bool knob_radio;
 static bool vol_held;		// ui_svc_volume_hold: the radio ignores the volume knob
 uint32_t ui_svc_features(void)
@@ -1806,10 +2025,15 @@ void ui_svc_boot_text(char line1[17], char line2[17])
 // radio hasn't set up
 static struct {
 	bool pending, channel;
+	bool longest;			// zoneoffer:<src>,long: the longest names and counts
 	uint32_t src, serial;
 	unsigned sends, imports;
+	unsigned reads;			// ui_svc_zone_offer calls (zsreads, expect:zs_reads)
+	unsigned frames;		// frames drawn since zsreads (expect:zs_extra)
+	unsigned gone_after;		// zonegone:<n>: the reads left before the offer goes (0: none planned)
 	bool sent_one;			// the last send: one channel, from this zone and position
 	uint16_t sent_zone, sent_pos;
+	uint16_t into;			// the zone the last import was asked to add to (expect:zs_into; 65535: none since the offer)
 } zs_sim;
 static const struct { const char *name; uint32_t hz; bool dmr; bool in_band; bool unavailable; } zs_chans[] = {
 	{ "Club rpt", 146760000, false, true, false }, { "Club DMR", 442375000, true, true, false },
@@ -1831,8 +2055,12 @@ uint8_t ui_svc_zone_send(uint16_t zone, uint16_t pos, bool one, uint32_t dst, bo
 }
 bool ui_svc_zone_offer(ui_zone_offer_t *out)
 {
+	zs_sim.reads++;
 	if (!zs_sim.pending)
 		return false;
+	if (zs_sim.gone_after != 0 && --zs_sim.gone_after == 0)
+		zs_sim.pending = false;		// withdrawn by another task right after this read: the next finds it gone
+
 	memset(out, 0, sizeof *out);
 	out->channel = zs_sim.channel;
 	out->serial = zs_sim.serial;
@@ -1842,10 +2070,25 @@ bool ui_svc_zone_offer(ui_zone_offer_t *out)
 	out->unavailable = zs_sim.channel ? 0 : 1;
 	strcpy(out->name, zs_sim.channel ? "Club rpt" : "Club net");
 	strcpy(out->from, contact_name(zs_sim.src, false));
+	if (zs_sim.longest) {
+		out->src = 16777215u;
+		out->channels = 80;
+		out->in_band = 60;
+		out->unavailable = 20;
+		strcpy(out->name, "Mountain club 16");
+		strcpy(out->from, "Q1LONG Maximilia");
+	}
 	return true;
 }
 void ui_svc_zone_offer_open(uint32_t which) { (void)which; }
 bool ui_svc_zone_offer_pending(void) { return zs_sim.pending; }
+uint32_t ui_svc_zone_offer_serial(void) { return zs_sim.pending ? zs_sim.serial : 0; }
+bool ui_svc_zone_offer_name(char *out, size_t len)
+{
+	if (zs_sim.pending)
+		snprintf(out, len, "%s", zs_sim.channel ? "Club rpt" : "Club net");
+	return zs_sim.pending;
+}
 bool ui_svc_zone_offer_channel(uint32_t which, uint16_t i, ui_zone_offer_ch_t *out)
 {
 	if (!zs_sim.pending || which != zs_sim.serial || i >= (zs_sim.channel ? 1 : ZS_SIM_CHANNELS))
@@ -1865,11 +2108,11 @@ void ui_svc_zone_offer_reject(uint32_t which)
 }
 bool ui_svc_zone_offer_import(uint32_t which, uint16_t zone)
 {
-	(void)zone;
 	if (!zs_sim.pending || which != zs_sim.serial)
 		return false;
 	zs_sim.pending = false;
 	zs_sim.imports++;
+	zs_sim.into = zone;
 	ui_event_t ev;
 	memset(&ev, 0, sizeof ev);
 	ev.kind = UI_EV_ZONE_IMPORTED;
@@ -2270,11 +2513,26 @@ static const ui_gps_sat_t sim_sats[] = {
 enum { SIM_GPS_NONE, SIM_GPS_SEARCH, SIM_GPS_FIX };
 static uint8_t sim_gps;
 static const hal_gps_t sim_gps_hal;	// every hook NULL: fitted, always on
+static uint32_t sim_position_reads;	// ui_svc_position calls since posreads:<n> (expect:posreads=)
+static uint32_t sim_power_reads;	// ui_svc_gps_power calls since powerreads:<n> (expect:powerreads=)
+static uint32_t sim_set_checks;		// settings rows' visibility checks since setchecks:<n> (expect:setchecks=)
+#ifdef UI_SET_TRACE
+void ui_set_trace(void) { sim_set_checks++; }
+#endif
+static uint8_t sim_gps_power(void);
 
 bool ui_svc_position(ui_position_t *out)
 {
+	sim_position_reads++;
 	memset(out, 0, sizeof(*out));
-	out->fix = sim_gps != SIM_GPS_SEARCH;
+	out->utc_hms = UINT32_MAX;
+	if (gui_profiles && sim_gps_power() != UI_GPS_POWER_ON)
+		return false;
+	if (sim_gps == SIM_GPS_SEARCH) {
+		out->mode = 1;
+		return true;
+	}
+	out->fix = true;
 	out->sats = 9;
 	out->lat_e7 = 423601000;
 	out->lon_e7 = -710589000;
@@ -2285,7 +2543,11 @@ bool ui_svc_position(ui_position_t *out)
 	out->hdop10 = 9;
 	out->speed_kmh = 4;
 	out->course = 45;
-	out->utc_hms = 123519;
+	out->utc_hms = gui_profiles ? 140800u : 123519u;
+#if CONFIG_UI_THEME_PANELS
+	out->utc_ymd = 20261121u;
+	out->utc_clock_hms = out->utc_hms;
+#endif
 	return true;
 }
 
@@ -2472,15 +2734,22 @@ bool ui_svc_satellite_update_busy(void)
 #endif
 
 // The board's GPS and the setting, as stored (the menu's change counts at once)
-uint8_t ui_svc_gps_power(void)
+static uint8_t sim_gps_power(void)
 {
 	return sim_gps == SIM_GPS_NONE ? UI_GPS_POWER_NONE :
 	       ui_svc_setting_get(UI_SET_GPS) != 0 ? UI_GPS_POWER_ON : UI_GPS_POWER_OFF;
 }
 
+uint8_t ui_svc_gps_power(void)
+{
+	sim_power_reads++;
+	return sim_gps_power();
+}
+
 bool ui_svc_gps_sat(uint8_t i, ui_gps_sat_t *out)
 {
-	if (i >= SIM_SATS)
+	if (i >= SIM_SATS || (gui_profiles &&
+	     (sim_gps_power() != UI_GPS_POWER_ON || sim_gps != SIM_GPS_FIX)))
 		return false;
 	*out = sim_sats[i];
 	return true;
@@ -2488,7 +2757,12 @@ bool ui_svc_gps_sat(uint8_t i, ui_gps_sat_t *out)
 static bool emergency_on;
 bool ui_svc_emergency(bool on) { emergency_on = on; return true; }
 bool ui_svc_emergency_active(void) { return emergency_on; }
-bool ui_svc_factory_reset(void) { return true; }
+// A factory reset: Talkgroup name first as the theme the radio would restart in asks (the store's job sets it)
+static int sim_reset_name_first = -1;
+bool ui_svc_factory_reset(bool name_first) { sim_reset_name_first = name_first; return true; }
+// sim_reset starts a new radio: ui_app_init finds no settings stored, then the next start (reboot) finds them
+static bool sim_settings_new;
+bool ui_svc_settings_new(void) { return sim_settings_new; }
 
 // The crash log (ui_svc.h): "crash:on" a record from before this start nobody has seen, "crash:ask" / "crash:auto"
 // the same with the report's mode and the first contact (USA, TG 3100) as its target. A report goes at once;
@@ -2562,7 +2836,16 @@ int sim_presses(void) { return presses; }
 void sim_count_reset(void) { presses = 0; }
 void sim_set_shot_dir(const char *dir, const char *prefix) { shot_dir = dir; shot_prefix = prefix; }
 static void (*tick_hook)(uint32_t now_ms);
+// queuedopen: the keys waiting for a tick that opens another screen, and the screen before it
+static char open_keys[64], open_err[96];
+static unsigned open_from_depth;
+static const char *open_from;
+static bool on_map(uint8_t action, bool lng);
+static void open_keys_deliver(void);
 void sim_set_tick_hook(void (*hook)(uint32_t now_ms)) { tick_hook = hook; }
+
+// As ui.c: a frame due waits while a screen capture holds the frame buffer (capture:), and is drawn after it
+static bool frame_due;
 
 static void step(void)
 {
@@ -2602,8 +2885,14 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
-	if (ui_app_tick(&view, now_ms))
+	frame_due |= ui_app_tick(&view, now_ms);
+	if (open_keys[0])
+		open_keys_deliver();
+	if (frame_due && !gfx_held(now_ms)) {
+		frame_due = false;
 		ui_app_draw();
+		zs_sim.frames++;
+	}
 	if (tick_hook != NULL)
 		tick_hook(now_ms);
 }
@@ -2640,13 +2929,27 @@ void ui_svc_next_aes_key(channel_t *c)
 
 void sim_reset(const sim_geom_t *g, sim_map_t map)
 {
+	// A once-a-second check in core/ui keeps the time it last ran in a function static (ui_app_tick's GPS icon),
+	// which outlives this reset while the clock starts again at 1000, so a script shorter than a second skipped the
+	// next screen's first check. One tick at 0 first leaves it as a fresh start has it: a gallery screen is drawn as
+	// a run of its own is (the GPS icon on a class with a GPS)
+	static bool ticked;
+	if (ticked)
+		(void)ui_app_tick(&view, 0);
+	ticked = true;
+	gfx_hold(0);	// a capture of the run before ends with it: this run's clock starts again inside its hold
+	frame_due = false;
 	emergency_on = false;
 	sim_foreign = sim_held = false;
+	gui_profiles = g->gui_profiles;
+	prototype_gui = gui_profiles;
 	disp.width = g->w;
 	disp.height = g->h;
 	disp.bpp = g->bpp;
-	disp.inset_left = disp.inset_right = g->inset;
-	disp.inset_top = disp.inset_bottom = g->inset_tb;
+	disp.inset_left = g->inset + g->inset_left;
+	disp.inset_right = g->inset + g->inset_right;
+	disp.inset_top = g->inset_tb + g->inset_top;
+	disp.inset_bottom = g->inset_tb;
 	disp.fb_safe_area = g->safe;
 	disp.fill_insets = d_fill_insets;
 	font_aa_on = g->aa;
@@ -2660,9 +2963,16 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	board.side_keys = maps[map].side;
 	board.side_key_names = maps[map].names;
 	board.side_key_count = maps[map].side_n;
+#if CONFIG_KEY_ASSIGN
+	board.home_keys = (gui_profiles || g->home_back) && map == SIM_MAP_K ? profile_home_keys : NULL;
+	board.home_key_count = board.home_keys != NULL ? sizeof(profile_home_keys) : 0;
+	memset(sim_key_slots, 0, sizeof sim_key_slots);
+#endif
 	board.caps = maps[map].caps;
-	board.gps = NULL;
-	sim_gps = SIM_GPS_NONE;
+	board.gps = gui_profiles ? &sim_gps_hal : NULL;
+	sim_gps = gui_profiles ? SIM_GPS_SEARCH : SIM_GPS_NONE;
+	if (gui_profiles)
+		board.caps |= CAP_GPS;
 	board.bands = bands;
 	board.band_count = sizeof bands / sizeof bands[0];
 	power.supply_mv = NULL;
@@ -2736,8 +3046,8 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	view.volume = -1;	// no level passed on yet (power-up)
 	view.volume_src = RVOL_KNOB;
 	bcast_rx = false;
-	p25_radio = false;
-	nxdn_radio = false;
+	p25_radio = gui_profiles && CONFIG_P25;
+	nxdn_radio = gui_profiles && CONFIG_NXDN;
 #if CONFIG_NXDN
 	memset(&view.nxdn, 0, sizeof view.nxdn);
 	view.nxdn.flags = RADIO_NXDN_9600;	// the NXDN settings' defaults (radio_nxdn.c): 9600 bit/s, RAN 1, group 1
@@ -2780,13 +3090,28 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_NOISE_REDUCTION, 1);
 	ui_svc_setting_set(UI_SET_MIC_AGC, 0);
 	ui_svc_setting_set(UI_SET_UPDOWN_HOME, 0);
+	// Talkgroup name first off, as in settings_defaults: ui_app_init turns it on for a new radio that starts in the
+	// panels theme
+	ui_svc_setting_set(UI_SET_LABEL_FIRST, 0);
 	ui_svc_setting_set(UI_SET_VFO_STEP, 0);
+	ui_svc_setting_set(UI_SET_BCAST_STEP, 200);	// the rows with two values a flow switches
+	ui_svc_setting_set(UI_SET_USB_FIXED_LINK, 0);
+	ui_svc_setting_set(UI_SET_SFR_RX, 0);
 	sim_step = 0;
-	for (uint8_t k = UI_SET_KEY_FIRST; k <= UI_SET_KEY_LAST; k++)
-		ui_svc_setting_set(k, 0);	// the side keys as the board has them
 	ui_svc_setting_set(UI_SET_AUTO_OFF_MIN, 0);
 	ui_svc_setting_set(UI_SET_LOW_BATTERY, 15);
 	ui_svc_setting_set(UI_SET_THEME, 0);
+	ui_svc_setting_set(UI_SET_GPS, gui_profiles);
+#if CONFIG_UI_THEME_PANELS
+	ui_svc_setting_set(UI_SET_GUI_PROFILE, 0);
+	ui_svc_setting_set(UI_SET_GUI_NIGHT, 0);
+	ui_svc_setting_set(UI_SET_GPS_CLOCK, 0);
+	// The panels theme (the build's default) on the profile geometry and on a class whose radio starts in it
+	// (sim_geom_t panels), so every other gallery class keeps the reference theme. Where panels doesn't fit (220x176)
+	// the build's default is stored, as on a radio: the display picks the reference theme
+	ui_svc_setting_set(UI_SET_GUI_THEME, gui_profiles || g->panels || !ui_theme_fits(UI_THEME_ID_PANELS) ?
+			   UI_THEME_ID_DEFAULT : UI_THEME_ID_REFERENCE);
+#endif
 	ui_svc_setting_set(UI_SET_ACCENT, 0);
 	ui_svc_setting_set(UI_SET_STRIP, 1);
 	ui_svc_setting_set(UI_SET_ALIAS_SHOW, 1);
@@ -2815,7 +3140,14 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	memset(&crash_sim, 0, sizeof crash_sim);
 	memset(&zs_sim, 0, sizeof zs_sim);
 	ptt_blocked = false;
+	sim_settings_new = true;
+	sim_reset_name_first = -1;
+	sim_setting_writes = 0;
 	ui_app_init();
+#if CONFIG_UI_THEME_PANELS
+	ui_st.gui_sim_still = true;	// a gallery frame shows a sliding label at its start, whatever the script waited
+#endif
+	sim_settings_new = false;
 	presses = 0;
 	advance(200);
 }
@@ -2854,6 +3186,30 @@ static bool on_map(uint8_t action, bool lng)
 			return true;
 	}
 	return false;
+}
+
+// queuedopen: once a tick has opened another screen (before it is drawn), its keys reach the UI one after another
+static void open_keys_deliver(void)
+{
+	ui_app_status_t st;
+	ui_app_status(&st);
+	if (st.depth == open_from_depth && strcmp(st.screen, open_from) == 0)
+		return;
+	char names[sizeof open_keys], *at;
+	snprintf(names, sizeof names, "%s", open_keys);
+	open_keys[0] = 0;
+	for (char *k = strtok_r(names, ",", &at); k != NULL; k = strtok_r(NULL, ",", &at)) {
+		size_t i = 0;
+		while (i < sizeof keys / sizeof keys[0] && strcmp(k, keys[i].name) != 0)
+			i++;
+		if (i == sizeof keys / sizeof keys[0] || !on_map(keys[i].action, false)) {
+			snprintf(open_err, sizeof open_err, "no key for %s on this key map", k);
+			return;
+		}
+		input_event_t ev = { keys[i].action, GESTURE_PRESS, 0 };
+		presses++;
+		ui_app_key(&ev);
+	}
 }
 
 static bool press(const char *name, bool lng, char *err, size_t len)
@@ -2908,6 +3264,13 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 			return true;
 		}
 		input_event_t ev = { a, (uint8_t)(lng ? GESTURE_LONG : GESTURE_PRESS), 0 };
+#if CONFIG_KEY_ASSIGN
+		if (a == ACT_BACK && board.home_key_count) {
+			keymap_entry_t key = { K_RED, ACT_BACK, ACT_BACK, false, false, 0 };
+			keyassign_build_home(&key, 1, board.home_keys, board.home_key_count, board.side_key_count, sim_key_slots);
+			ev.action = lng ? key.long_action : key.short_action;
+		}
+#endif
 		advance(lng ? LONG_MS : PRESS_MS / 2);
 		if (hop_next >= 0) {	// the radio moved while the UI task waited: the view it reads first (ui.c)
 			sim_tune(hop_next);
@@ -2921,11 +3284,39 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 	return false;
 }
 
+// The focused row's label is want, in the language in use or in English (the row's English label: the same row drawn
+// with the language switched to English for the look, then back)
+static bool focus_is(const char *want)
+{
+	if (strcmp(ui_app_focus_label(), want) == 0)
+		return true;
+#if CONFIG_LANG_ANY
+	uint8_t cur = lang_current();
+	if (cur != 0 && lang_set(0)) {
+		bool en = strcmp(ui_app_focus_label(), want) == 0;
+		lang_set(cur);
+		return en;
+	}
+#endif
+	return false;
+}
+
 static const char *screen(void)
 {
 	ui_app_status_t s;
 	ui_app_status(&s);
 	return s.screen;
+}
+
+// A script's text into a buffer, whole: a token or value too long for it fails the script, never runs cut (a key list
+// that lost its last key would pass for one that pressed it)
+static bool copy_whole(char *dst, size_t cap, const char *src, char *err, size_t len)
+{
+	if ((size_t)snprintf(dst, cap, "%s", src) >= cap) {
+		snprintf(err, len, "too long for the simulator (%zu bytes at most): %.40s...", cap - 1, src);
+		return false;
+	}
+	return true;
 }
 
 static bool check(const char *kv, char *err, size_t len)
@@ -2938,7 +3329,8 @@ static bool check(const char *kv, char *err, size_t len)
 	}
 	memcpy(key, kv, (size_t)(eq - kv));
 	key[eq - kv] = 0;
-	snprintf(want, sizeof want, "%s", eq + 1);
+	if (!copy_whole(want, sizeof want, eq + 1, err, len))
+		return false;
 	for (char *p = want; *p; p++)
 		if (*p == '_' && strcmp(key, "showsraw") != 0)
 			*p = ' ';
@@ -2947,6 +3339,19 @@ static bool check(const char *kv, char *err, size_t len)
 	bool prefix = false;
 	if (strcmp(key, "screen") == 0) snprintf(got, sizeof got, "%s", s.screen);
 	else if (strcmp(key, "focus") == 0) { snprintf(got, sizeof got, "%s", ui_app_focus_label()); prefix = true; }
+	// The debug link's ui.focus_label: the label as the last frame drew it (ui_focus_drawn), whole
+	else if (strcmp(key, "dlfocus") == 0) snprintf(got, sizeof got, "%s", s.focus_label);
+	// The focused row by its place (from 0), and whether the last frame drew it with the focus (its label as drawn
+	// is the focused row's): checks that hold in every language
+	else if (strcmp(key, "focusrow") == 0) snprintf(got, sizeof got, "%u", s.focus);
+	else if (strcmp(key, "focusdrawn") == 0)
+		snprintf(got, sizeof got, "%d", s.focus_label[0] && strcmp(s.focus_label, ui_app_focus_label()) == 0);
+	// shownrow<N>: the last frame drew row N (from 0) of its list (ui_list_shown rows from the frame's top; none on a
+	// page of text)
+	else if (strncmp(key, "shownrow", 8) == 0 && key[8] >= '0' && key[8] <= '9') {
+		unsigned r = (unsigned)atoi(key + 8), t = ui_frame()->top;
+		snprintf(got, sizeof got, "%d", r >= t && r < t + ui_list_shown);
+	}
 	else if (strcmp(key, "zone") == 0) snprintf(got, sizeof got, "%u", view.zone_index);
 	else if (strcmp(key, "pos") == 0) snprintf(got, sizeof got, "%u", view.zone_pos + 1u);
 	else if (strcmp(key, "vfo") == 0) snprintf(got, sizeof got, "%u", view.vfo);
@@ -3026,6 +3431,136 @@ static bool check(const char *kv, char *err, size_t len)
 			}
 		}
 	}
+	else if (strcmp(key, "cuts") == 0) {	// the drawn texts shortened with an ellipsis at their end
+		int n = 0;
+		for (int i = 0; i < live_n; i++) {
+			size_t l = strlen(live[i].s), e = strlen(GLYPH_ELLIPSIS);
+			n += l >= e && strcmp(live[i].s + l - e, GLYPH_ELLIPSIS) == 0;
+		}
+		snprintf(got, sizeof got, "%d", n);
+	}
+	else if (strcmp(key, "midcuts") == 0) {	// the drawn texts shortened in their middle: an ellipsis with text after it
+		int n = 0;	// a text with UTF-8 in it (Chinese) is left out: the ellipsis's byte occurs inside its characters
+		for (int i = 0; i < live_n; i++) {
+			const unsigned char *t = (const unsigned char *)live[i].s;
+			bool utf8 = false, mid = false;
+			for (size_t j = 0; t[j] != 0; j++) {
+				utf8 |= t[j] >= 0xC0 && t[j + 1] >= 0x80 && t[j + 1] < 0xC0;
+				mid |= t[j] == (unsigned char)GLYPH_ELLIPSIS[0] && t[j + 1] != 0;
+			}
+			n += mid && !utf8;
+		}
+		snprintf(got, sizeof got, "%d", n);
+	}
+	else if (strcmp(key, "posreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_position_reads);
+	else if (strcmp(key, "powerreads") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_power_reads);
+	else if (strcmp(key, "setchecks") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_set_checks);
+	else if (strcmp(key, "resetnamefirst") == 0) snprintf(got, sizeof got, "%d", sim_reset_name_first);	// -1: no reset
+	else if (strcmp(key, "factoryreset") == 0) snprintf(got, sizeof got, "%u", sim_reset_name_first >= 0);
+	else if (strcmp(key, "setwrites") == 0) snprintf(got, sizeof got, "%u", sim_setting_writes);
+	else if (strcmp(key, "checked") == 0) {
+		// The pick list's check mark: one, on the row of the text that contains the value
+		int marks = 0, row = -1;
+		for (int i = 0; i < live_n; i++)
+			if (strcmp(live[i].s, GLYPH_CHECK) == 0)
+				marks++;
+		for (int i = 0; i < live_n && row < 0; i++)
+			if (strstr(live[i].s, want) != NULL && strcmp(live[i].s, GLYPH_CHECK) != 0)
+				row = i;
+		bool on_row = false;
+		for (int i = 0; row >= 0 && i < live_n; i++)
+			on_row |= strcmp(live[i].s, GLYPH_CHECK) == 0 && live[i].y0 < live[row].y1 && live[i].y1 > live[row].y0;
+		if (row < 0)
+			snprintf(got, sizeof got, "not shown");
+		else if (marks != 1)
+			snprintf(got, sizeof got, "%d check marks", marks);
+		else if (!on_row)
+			snprintf(got, sizeof got, "the check mark on another row");
+		else
+			snprintf(got, sizeof got, "%s", want);
+	}
+	else if (strcmp(key, "ink") == 0) {
+		// The ink of the text <text>, else of the first that contains it, as <text>@<rrggbb> (the color as the display
+		// stores it: a 16-bit one compares as RGB565, a 16-color one through its palette)
+		char *at = strrchr(want, '@');
+		unsigned rgb = 0;
+		int row = -1;
+		if (at != NULL) {
+			*at = 0;
+			rgb = (unsigned)strtoul(at + 1, NULL, 16);
+		}
+		for (int i = 0; i < live_n && row < 0; i++)	// the text itself first, else one that holds it
+			if (strcmp(live[i].s, want) == 0)
+				row = i;
+		for (int i = 0; i < live_n && row < 0; i++)
+			if (strstr(live[i].s, want) != NULL)
+				row = i;
+		color_t c = row >= 0 ? text_ink(row) : 0, w = RGB565(rgb >> 16, (rgb >> 8) & 0xFFu, rgb & 0xFFu);
+		if (at != NULL)
+			*at = '@';
+		if (row < 0)
+			snprintf(got, sizeof got, "not shown");
+		else if (c != w)
+			snprintf(got, sizeof got, "ink %02x%02x%02x", (c >> 11) << 3, ((c >> 5) & 0x3Fu) << 2, (c & 0x1Fu) << 3);
+		else
+			snprintf(got, sizeof got, "%s", want);
+	}
+	else if (strcmp(key, "nodigit") == 0) {
+		// No key digit ("1") drawn just left of the text that contains the value, on its row
+		int row = -1;
+		for (int i = 0; i < live_n && row < 0; i++)
+			if (strstr(live[i].s, want) != NULL)
+				row = i;
+		snprintf(got, sizeof got, row < 0 ? "not shown" : "%s", want);
+		for (int i = 0; row >= 0 && i < live_n; i++)
+			if (live[i].s[0] >= '0' && live[i].s[0] <= '9' && (strcmp(live[i].s + 1, " ") == 0 || !live[i].s[1]) &&
+			    live[i].y0 < live[row].y1 && live[i].y1 > live[row].y0 && live[i].x1 <= live[row].x0 &&
+			    live[row].x0 - live[i].x1 <= live[row].y1 - live[row].y0)	// just left of it, not another column's
+				snprintf(got, sizeof got, "digit %c", live[i].s[0]);
+	}
+	else if (strcmp(key, "editor") == 0 || strcmp(key, "framed") == 0) {
+		// The value editor on the row of this value: a left and a right marker beside it, in one color that isn't the
+		// value's on a color display (the theme's accent). framed: the row's top and bottom edges in that color too,
+		// the reference theme's frame. A monochrome display has the markers only
+		int v = -1, lt = -1, gt = -1;
+		for (int i = 0; i < live_n && v < 0; i++)
+			if (strcmp(live[i].s, want) == 0)
+				v = i;
+		for (int i = 0; v >= 0 && i < live_n; i++) {
+			if (live[i].y0 != live[v].y0)
+				continue;
+			if (strcmp(live[i].s, "<") == 0 && live[i].x1 <= live[v].x0)
+				lt = i;
+			if (strcmp(live[i].s, ">") == 0 && live[i].x0 >= live[v].x1)
+				gt = i;
+		}
+		snprintf(got, sizeof got, v < 0 ? "not shown" : "no markers");
+		char marked[70];
+		snprintf(marked, sizeof marked, "<%s>", want);
+		for (int i = 0; v < 0 && gfx_bpp() == 1 && i < live_n; i++)
+			if (strcmp(live[i].s, marked) == 0)
+				snprintf(got, sizeof got, "%s", want);	// the monochrome row: the markers in the value's text
+		if (lt >= 0 && gt >= 0) {
+			color_t a = text_ink(lt), b = text_ink(gt), t = text_ink(v);
+			bool color = gfx_bpp() != 1;
+			bool ok = !color || (a == b && a != t);
+			if (ok && color && key[0] == 'f') {
+				// From the value's middle up and down to the first pixel in the markers' color: the frame's edges
+				int x = (live[v].x0 + live[v].x1) / 2, h = live[v].y1 - live[v].y0;
+				bool top = false, bottom = false;
+				for (int y = live[v].y0; y >= 0 && y >= live[v].y0 - h && !top; y--)
+					top = gfx_get_pixel(x, y) == a;
+				for (int y = live[v].y1 - 1; y < gfx_height() && y < live[v].y1 + h && !bottom; y++)
+					bottom = gfx_get_pixel(x, y) == a;
+				ok = top && bottom;
+				snprintf(got, sizeof got, "no frame in the markers' color");
+			} else if (!ok) {
+				snprintf(got, sizeof got, "markers not in one accent color");
+			}
+			if (ok)
+				snprintf(got, sizeof got, "%s", want);
+		}
+	}
 	else if (strcmp(key, "markafter") == 0 || strcmp(key, "nomarkafter") == 0) {
 		// A mark drawn (not a text) within a character cell right of the text that contains the value (an icon
 		// beside a word), or none
@@ -3055,11 +3590,105 @@ static bool check(const char *kv, char *err, size_t len)
 			snprintf(got, sizeof got, "%d px off center", off);
 		}
 	}
+	else if (strcmp(key, "joined") == 0) {	// the texts drawn, joined in the order drawn, contain the value: a word
+							// wrapped over two lines (Chinese: no space between them) checked whole
+		static char all[2048];
+		size_t n = 0;
+		all[0] = 0;
+		for (int i = 0; i < live_n; i++) {
+			size_t l = strlen(live[i].s);
+			if (n + l >= sizeof all)
+				break;
+			memcpy(all + n, live[i].s, l + 1);
+			n += l;
+		}
+		snprintf(got, sizeof got, "%s", strstr(all, want) != NULL ? want : "not drawn in order");
+	}
+	else if (strcmp(key, "sameleft") == 0) {	// sameleft=A|B: the texts containing A and B start at one x
+		char *bar = strchr(want, '|');
+		snprintf(got, sizeof got, "bad sameleft expect");
+		if (bar != NULL) {
+			*bar = 0;
+			int xa = -1, xb = -1;
+			for (int i = 0; i < live_n; i++) {
+				if (xa < 0 && strstr(live[i].s, want) != NULL)
+					xa = live[i].x0;
+				else if (xb < 0 && strstr(live[i].s, bar + 1) != NULL)
+					xb = live[i].x0;
+			}
+			if (xa < 0 || xb < 0)
+				snprintf(got, sizeof got, "not shown");
+			else if (xa != xb)
+				snprintf(got, sizeof got, "x %d and %d", xa, xb);
+			else
+				snprintf(got, sizeof got, "%s|%s", want, bar + 1);
+			*bar = '|';
+		}
+	}
+	else if (strcmp(key, "onepaper") == 0) {	// a text's box is on one ground: its top and bottom rows' most common
+							// colors match (no pane edge runs through it)
+		snprintf(got, sizeof got, "not shown");
+		for (int i = 0; i < live_n; i++) {
+			if (strstr(live[i].s, want) == NULL)
+				continue;
+			color_t row_paper[2];
+			for (int r = 0; r < 2; r++) {
+				int y = r ? live[i].y1 - 1 : live[i].y0, best = 0;
+				row_paper[r] = gfx_get_pixel(live[i].x0, y);
+				for (int x = live[i].x0; x < live[i].x1; x++) {
+					color_t c = gfx_get_pixel(x, y);
+					int n = 0;
+					for (int x2 = live[i].x0; x2 < live[i].x1; x2++)
+						n += gfx_get_pixel(x2, y) == c;
+					if (n > best) {
+						best = n;
+						row_paper[r] = c;
+					}
+				}
+			}
+			snprintf(got, sizeof got, "%s", row_paper[0] == row_paper[1] ? want : "two grounds");
+			break;
+		}
+	}
+	else if (strcmp(key, "contrast") == 0) {	// contrast=Text>=4.5: a text's ink against its paper (the most common color
+							// in its box) has at least that WCAG contrast ratio
+		char *ge = strstr(want, ">=");
+		snprintf(got, sizeof got, "bad contrast expect");
+		if (ge != NULL) {
+			*ge = 0;
+			int need = (int)(atof(ge + 2) * 10.0 + 0.5);
+			snprintf(got, sizeof got, "not shown");
+			for (int i = 0; i < live_n; i++) {
+				if (strstr(live[i].s, want) == NULL)
+					continue;
+				color_t paper, ink = text_ink_paper(i, &paper);
+				int r = contrast10(ink, paper);
+				if (r >= need) {
+					snprintf(got, sizeof got, "%s", want);
+					break;
+				}
+				snprintf(got, sizeof got, "%d.%d:1 in \"%s\"", r / 10, r % 10, live[i].s);
+			}
+		}
+	}
+#if CONFIG_UI_THEME_PANELS
+	// bar=Left|Right|middle: the full panels layout's soft key bar as the frame drew it, its labels and its middle
+	// (groups two spaces apart: "__"), each empty where it has none
+	else if (strcmp(key, "bar") == 0) snprintf(got, sizeof got, "%s", ui_bar_seen);
+#endif
 	else if (strcmp(key, "hides") == 0) {	// no text on the screen contains the value
 		snprintf(got, sizeof got, "%s", want);
 		for (int i = 0; i < live_n; i++)
 			if (strstr(live[i].s, want) != NULL)
 				snprintf(got, sizeof got, "shown in \"%s\"", live[i].s);
+	}
+	else if (strcmp(key, "layout") == 0) {
+		char issue[1][160];
+		int count = sim_layout_issues(issue, 1);
+		if (count > 0)
+			snprintf(got, sizeof got, "%.63s", issue[0]);
+		else
+			snprintf(got, sizeof got, "0");
 	}
 	else if (strcmp(key, "volbar_at") == 0) snprintf(got, sizeof got, "%s", s.volbar_top ? "top" : "bottom");
 	else if (strcmp(key, "volbar") == 0) snprintf(got, sizeof got, "%d", s.volbar);	// the knob's bar, -1 = none
@@ -3071,6 +3700,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "radio_tot") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_rec.tot_s);
 	else if (strcmp(key, "radio_backlight") == 0) snprintf(got, sizeof got, "%ld", (long)sim_rec.backlight_s);
 	else if (strcmp(key, "count") == 0) snprintf(got, sizeof got, "%u", s.count);
+	else if (strcmp(key, "confirmpage") == 0) snprintf(got, sizeof got, "%u", ui_app_confirm_page());
 	else if (strcmp(key, "depth") == 0) snprintf(got, sizeof got, "%u", s.depth);
 	else if (strcmp(key, "hotspot") == 0) snprintf(got, sizeof got, "%u", hotspot_on);
 	else if (strcmp(key, "usbnet") == 0) snprintf(got, sizeof got, "%u", usb_net);
@@ -3079,6 +3709,20 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "zs_one") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_one);
 	else if (strcmp(key, "zs_zone") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_zone);
 	else if (strcmp(key, "zs_pos") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_pos);
+	else if (strcmp(key, "zs_imports") == 0) snprintf(got, sizeof got, "%u", zs_sim.imports);
+	else if (strcmp(key, "zs_into") == 0) snprintf(got, sizeof got, "%u", zs_sim.into);	// the zone index imported into
+	else if (strcmp(key, "zs_pending") == 0) snprintf(got, sizeof got, "%u", zs_sim.pending ? zs_sim.serial : 0u);
+	else if (strcmp(key, "zs_reads") == 0) snprintf(got, sizeof got, "%u", zs_sim.reads);
+	else if (strcmp(key, "zs_extra") == 0)
+		snprintf(got, sizeof got, "%u", zs_sim.reads > zs_sim.frames ? zs_sim.reads - zs_sim.frames : 0u);
+	else if (strcmp(key, "txdeny") == 0) {
+		uint8_t d = view.state == RS_TX_DENIED ? view.tx_deny : TXDENY_NONE;
+		snprintf(got, sizeof got, "%s", d == TXDENY_NONE ? "none" : d == TXDENY_RX_ONLY ? "rxonly" :
+			 d == TXDENY_NO_CODEC ? "nocodec" : d == TXDENY_SFR_RPT ? "sfrrpt" : d == TXDENY_REFUSED ? "refused" :
+			 "?");
+		if (strcmp(got, "?") == 0)
+			snprintf(got, sizeof got, "%u", d);
+	}
 	else if (strcmp(key, "crash_sends") == 0) snprintf(got, sizeof got, "%u", crash_sim.sends);
 	else if (strcmp(key, "crash_seen") == 0) snprintf(got, sizeof got, "%u", crash_sim.seen);
 	else if (strcmp(key, "crash_have") == 0) snprintf(got, sizeof got, "%u", crash_sim.have);
@@ -3116,8 +3760,169 @@ static bool run_token(char *t, char *err, size_t len)
 	char *arg = strchr(t, ':');
 	if (arg != NULL)
 		*arg++ = 0;
+#if CONFIG_UI_THEME_PANELS && defined(GFX_FIT_TRACE)
+	if (strcmp(t, "gui") == 0 && arg != NULL && gui_profiles) {
+		bool use_prototype = strcmp(arg, "prototype") == 0;
+		if (!use_prototype && strcmp(arg, "original") != 0) {
+			snprintf(err, len, "gui: expected original or prototype");
+			return false;
+		}
+		if (use_prototype != prototype_gui) {
+			// Display rows differ between GUIs, so leave menus before changing the presentation.
+			ui_go_home();
+			prototype_gui = use_prototype;
+			// The theme of the presentation, stored and put in use as ui_app_init does, then its settings applied
+			// again
+			ui_svc_setting_set(UI_SET_GUI_THEME, use_prototype ? UI_THEME_ID_PANELS : UI_THEME_ID_REFERENCE);
+			ui_theme_use(ui_theme_pick((uint8_t)ui_svc_setting_get(UI_SET_GUI_THEME)));
+			ui_apply_setting(UI_SET_THEME, ui_svc_setting_get(UI_SET_THEME));
+			ui_apply_setting(UI_SET_ACCENT, ui_svc_setting_get(UI_SET_ACCENT));
+			ui_apply_setting(UI_SET_STRIP, ui_svc_setting_get(UI_SET_STRIP));
+			ui_apply_setting(UI_SET_GUI_NIGHT, ui_svc_setting_get(UI_SET_GUI_NIGHT));
+			advance(100);
+		}
+		return true;
+	}
+	if (strcmp(t, "prototype") == 0 && arg != NULL && gui_profiles) {
+		if (strcmp(arg, "record_on") == 0 || strcmp(arg, "record_off") == 0)
+			ui_st.gui_sim_recording = strcmp(arg, "record_on") == 0;
+		else if (strcmp(arg, "dstar_on") == 0 || strcmp(arg, "dstar_off") == 0)
+			ui_st.gui_sim_dstar = strcmp(arg, "dstar_on") == 0;
+		else if (strcmp(arg, "talkaround_on") == 0 || strcmp(arg, "talkaround_off") == 0)
+			ui_st.gui_sim_talkaround = strcmp(arg, "talkaround_on") == 0;
+		else if (strcmp(arg, "bt_off") == 0)
+			ui_st.gui_sim_bt = 0;
+		else if (strcmp(arg, "bt_on") == 0)
+			ui_st.gui_sim_bt = 1;
+		else if (strcmp(arg, "bt_connected") == 0)
+			ui_st.gui_sim_bt = 2;
+		else if (strcmp(arg, "crypt_basic") == 0)
+			ui_svc_privacy(true);
+		else if (strcmp(arg, "crypt_actual") == 0)
+			ui_st.gui_sim_crypt = 0;
+		else if (strcmp(arg, "crypt_arc4") == 0)
+			ui_st.gui_sim_crypt = 1;
+		else if (strcmp(arg, "crypt_aes") == 0)
+			ui_st.gui_sim_crypt = 2;
+		else {
+			snprintf(err, len, "prototype: unknown state %s", arg);
+			return false;
+		}
+		ui_dirty();
+		advance(100);
+		return true;
+	}
+#endif
+	if ((strcmp(t, "vox") == 0 || strcmp(t, "rxonly") == 0) && arg != NULL && gui_profiles) {
+		bool on = strcmp(arg, "on") == 0;
+		if (!on && strcmp(arg, "off") != 0) {
+			snprintf(err, len, "%s: expected on or off", t);
+			return false;
+		}
+		if (strcmp(t, "vox") == 0)
+			view.vox_on = on;
+		else
+			view.ch.rx_only = on;
+		changed();
+		advance(100);
+		return true;
+	}
+#if CONFIG_DMR_ROAMING
+	if (strcmp(t, "roam") == 0 && arg != NULL && gui_profiles) {
+		uint8_t state;
+		if (strcmp(arg, "off") == 0)
+			state = RROAM_STATE_OFF;
+		else if (strcmp(arg, "ready") == 0 || strcmp(arg, "weak") == 0)
+			state = RROAM_STATE_WATCH;
+		else if (strcmp(arg, "searching") == 0)
+			state = RROAM_STATE_SEARCH;
+		else if (strcmp(arg, "locked") == 0)
+			state = RROAM_STATE_LOCKED;
+		else {
+			snprintf(err, len, "roam: expected off, ready, searching, weak, or locked");
+			return false;
+		}
+		view.roam.state = state;
+		view.roam.zone_on = state != RROAM_STATE_OFF;
+		view.roam.weak = strcmp(arg, "weak") == 0;
+		changed();
+		advance(100);
+		return true;
+	}
+#endif
 	if (strcmp(t, "long") == 0)
 		return press(arg, true, err, len);
+	if (strcmp(t, "rows") == 0) {
+		// OK past a confirmation's body pages to its rows, where the display shows the body first or the rows under
+		// it cut (nothing elsewhere): a script that picks a row the same way on every display
+		for (int i = 0; i < 8 && ui_app_confirm_page(); i++)
+			if (!press("ok", false, err, len))
+				return false;
+		return true;
+	}
+	if (strcmp(t, "queuedopen") == 0 && arg != NULL) {
+		// queuedopen:ok,ok: ticks until one opens another screen, then those keys before the screen's first frame
+		if (!copy_whole(open_keys, sizeof open_keys, arg, err, len))
+			return false;
+		ui_app_status_t st0;
+		ui_app_status(&st0);
+		open_from_depth = st0.depth;
+		open_from = st0.screen;
+		for (int i = 0; i < 10000 / TICK_MS && open_keys[0]; i++)
+			step();
+		if (open_keys[0]) {
+			open_keys[0] = 0;
+			snprintf(err, len, "queuedopen: no screen opened (screen %s)", screen());
+			return false;
+		}
+		if (open_err[0]) {
+			snprintf(err, len, "%s", open_err);
+			open_err[0] = 0;
+			return false;
+		}
+		advance(PRESS_MS);
+		return true;
+	}
+	if (strcmp(t, "queued") == 0 && arg != NULL) {
+		// queued:ok,ok: short presses that reach the UI one after another with no tick, so nothing is drawn between
+		// them (keys queued while the UI task was busy), then the ticks of one press
+		char names[128], *at;
+		if (!copy_whole(names, sizeof names, arg, err, len))
+			return false;
+		for (char *k = strtok_r(names, ",", &at); k != NULL; k = strtok_r(NULL, ",", &at)) {
+			size_t i = 0;
+			while (i < sizeof keys / sizeof keys[0] && strcmp(k, keys[i].name) != 0)
+				i++;
+			if (i == sizeof keys / sizeof keys[0] || !on_map(keys[i].action, false)) {
+				snprintf(err, len, "no key for %s on this key map", k);
+				return false;
+			}
+			input_event_t ev = { keys[i].action, GESTURE_PRESS, 0 };
+			presses++;
+			ui_app_key(&ev);
+		}
+		advance(PRESS_MS);
+		return true;
+	}
+	if (strcmp(t, "row") == 0 && arg != NULL) {
+		// row:Label: Down (each a counted press, as typed) until the focused row's label is Label ('_' for a space),
+		// so a flow names the row it means and survives rows that a build adds or leaves out before it. Label is the
+		// English or the language in use, so a script reaches the same row in every language (UI_LANG)
+		char want[64];
+		if (!copy_whole(want, sizeof want, arg, err, len))
+			return false;
+		for (char *p = want; *p; p++)
+			if (*p == '_')
+				*p = ' ';
+		for (int i = 0; i <= 64; i++) {
+			if (focus_is(want))
+				return true;
+			if (i < 64 && !press("down", false, err, len))
+				return false;
+		}
+		snprintf(err, len, "row %s: not in this list (screen %s)", want, screen());
+		return false;
+	}
 	if (strcmp(t, "ptt") == 0) {
 		uint32_t ms = arg != NULL ? (uint32_t)atoi(arg) : 1000u;
 		if (!on_map(ACT_PTT, false)) {
@@ -3187,7 +3992,7 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
-	if (strcmp(t, "autolock") == 0 && arg != NULL) {	// Settings > Keys > Auto lock
+	if (strcmp(t, "autolock") == 0 && arg != NULL) {	// Settings > Security & keypad lock > Auto lock
 		int32_t sec = atoi(arg);
 		ui_svc_setting_set(UI_SET_AUTO_LOCK_S, sec);
 		ui_apply_setting(UI_SET_AUTO_LOCK_S, sec);
@@ -3205,7 +4010,7 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
-	if (strcmp(t, "pttlocked") == 0 && arg != NULL) {	// Settings > Key lock > PTT when locked
+	if (strcmp(t, "pttlocked") == 0 && arg != NULL) {	// Settings > Security & keypad lock > PTT when locked
 		bool on = strcmp(arg, "on") == 0;
 		if (!on && strcmp(arg, "off") != 0) {
 			snprintf(err, len, "pttlocked: expected on or off, got %s", arg);
@@ -3236,6 +4041,18 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+	if (strcmp(t, "nocodec") == 0) {
+		view.dmr.codec = false;
+		changed();
+		advance(100);
+		return true;
+	}
+	if (strcmp(t, "capture") == 0 && arg != NULL) {
+		// capture:<ms>: a screen capture (the debug link's or the HTTP server's) holds the frame buffer for ms; keys
+		// and ticks go on, the frames wait
+		gfx_hold(now_ms + (uint32_t)atoi(arg));
+		return true;
+	}
 	if (strcmp(t, "wait") == 0) {
 		advance(arg != NULL ? (uint32_t)atoi(arg) : 1000u);
 		return true;
@@ -3251,6 +4068,17 @@ static bool run_token(char *t, char *err, size_t len)
 			if (*p == '_')
 				*p = ' ';
 		rx_start(src, dst, kind != 'p', alias);
+		if (kind == 'o') {
+			view.dmr.state = RDMR_RX_OTHER;
+			changed();
+		}
+		if (kind == 'e' || kind == 'i') {
+			view.dmr.call.encrypted = true;
+			view.dmr.call.pi_header = kind == 'i';
+			if (!view.dmr.privacy || view.dmr.call.pi_header)
+				view.dmr.state = RDMR_RX_OTHER;
+			changed();
+		}
 		if (t[0] == 'c') {
 			advance(2000);
 			rx_end();
@@ -3260,6 +4088,12 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		return true;
 	}
+#if CONFIG_UI_THEME_PANELS
+	if (strcmp(t, "slide") == 0) {	// the focused row's long label slides (the panels theme's compact layout)
+		ui_st.gui_sim_still = false;
+		return true;
+	}
+#endif
 	if (strcmp(t, "receivers") == 0 && arg != NULL) {
 		sim_receivers = (uint8_t)atoi(arg);
 		return true;
@@ -3320,6 +4154,27 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #endif
+	if (strcmp(t, "txstate") == 0 && arg != NULL && view.state == RS_TX && view.dmr.active) {
+		// While PTT is held on DMR: wait (for the channel or a trunked grant), permit (admitted), ending
+		view.dmr.state = strcmp(arg, "wait") == 0 ? RDMR_TX_WAIT : strcmp(arg, "permit") == 0 ? RDMR_TX_PERMIT :
+			strcmp(arg, "ending") == 0 ? RDMR_TX_ENDING : RDMR_TX;
+		serial++;
+		advance(100);
+		return true;
+	}
+	if (strcmp(t, "pttrefuse") == 0) {
+		ptt_refuse = arg != NULL ? (uint8_t)atoi(arg) : TXDENY_REFUSED;
+		ptt_refuse_as = arg != NULL;
+		return true;
+	}
+	if (strcmp(t, "sfrrpt") == 0 && view.ch.mode == RADIO_MODE_DMR) {
+		// The channel's SFR repeater role runs in place of the call stack (radio.h sfr_rpt), until the channel changes
+		view.dmr.sfr_rpt = true;
+		view.dmr.active = false;
+		serial++;
+		advance(100);
+		return true;
+	}
 #if CONFIG_DMR_TRUNK
 	if (strcmp(t, "t3") == 0) {		// channels 3 and 5 become trunked (see t3_view)
 		t3_tagged = true;
@@ -3633,8 +4488,10 @@ static bool run_token(char *t, char *err, size_t len)
 		memset(&ev, 0, sizeof ev);
 		zs_sim.pending = true;
 		zs_sim.channel = strstr(arg, ",c") != NULL;
+		zs_sim.longest = strstr(arg, ",long") != NULL;
 		zs_sim.src = (uint32_t)atoi(arg);
 		zs_sim.serial++;
+		zs_sim.into = 65535;
 		ev.kind = UI_EV_ZONE_OFFER;
 		ev.id = zs_sim.src;
 		ev.index = zs_sim.channel;
@@ -3644,9 +4501,25 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+	if (strcmp(t, "zoneswap") == 0 && arg != NULL) {
+		zs_sim.pending = true;
+		zs_sim.src = (uint32_t)atoi(arg);
+		if (strstr(arg, ",same") == NULL)
+			zs_sim.serial++;
+		return true;
+	}
 	if (strcmp(t, "zoneexpire") == 0) {
 		zs_sim.pending = false;
 		advance(200);
+		return true;
+	}
+	if (strcmp(t, "zonegone") == 0 && arg != NULL) {
+		zs_sim.gone_after = (unsigned)atoi(arg);
+		return true;
+	}
+	if (strcmp(t, "zsreads") == 0 && arg != NULL) {
+		zs_sim.reads = (unsigned)atoi(arg);
+		zs_sim.frames = 0;
 		return true;
 	}
 	if (strcmp(t, "aprs") == 0 && arg != NULL) {	// aprs:off (not built), aprs:nocall, aprs:nopos, aprs:custom (a custom frequency set)
@@ -3704,7 +4577,11 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "reboot") == 0) {		// power off and on: the screens start over, the settings stay
 		to_selected();	// the saved position is the selected channel's (radio-features.md 2.1)
 		view.scan = 0;
+		sim_setting_writes = 0;
 		ui_app_init();
+#if CONFIG_UI_THEME_PANELS
+		ui_st.gui_sim_still = true;
+#endif
 		advance(200);
 		return true;
 	}
@@ -3797,6 +4674,19 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+#if CONFIG_UI_THEME_PANELS
+	if (strcmp(t, "daynight") == 0 && arg != NULL) {
+		bool night = strcmp(arg, "night") == 0;
+		if (!night && strcmp(arg, "day") != 0) {
+			snprintf(err, len, "daynight: expected day or night");
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_GUI_NIGHT, night);
+		ui_apply_setting(UI_SET_GUI_NIGHT, night);
+		advance(200);
+		return true;
+	}
+#endif
 	if (strcmp(t, "battery") == 0 && arg != NULL) {
 		battery = (uint8_t)atoi(arg);
 		advance(1100);
@@ -3806,7 +4696,8 @@ static bool run_token(char *t, char *err, size_t len)
 		if (shot_dir != NULL) {
 			char path[512];
 			advance(TICK_MS);
-			ui_app_draw();
+			if (!gfx_held(now_ms))	// a capture holds the frame: the screen as it is, not a new frame
+				ui_app_draw();
 			snprintf(path, sizeof path, "%s/%s%s.png", shot_dir, shot_prefix ? shot_prefix : "", arg);
 			if (!sim_save_png(path, 1)) {
 				snprintf(err, len, "can't write %s", path);
@@ -3815,10 +4706,26 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		return true;
 	}
+	if (strcmp(t, "posreads") == 0 && arg != NULL) {	// posreads:<n>: the count of position reads starts at n
+		sim_position_reads = (uint32_t)strtoul(arg, NULL, 10);
+		return true;
+	}
+	if (strcmp(t, "powerreads") == 0 && arg != NULL) {	// powerreads:<n>: the count of GPS power reads starts at n
+		sim_power_reads = (uint32_t)strtoul(arg, NULL, 10);
+		return true;
+	}
+	if (strcmp(t, "setchecks") == 0 && arg != NULL) {	// setchecks:<n>: the count of row visibility checks starts at n
+		sim_set_checks = (uint32_t)strtoul(arg, NULL, 10);
+		return true;
+	}
 	if (strcmp(t, "gps") == 0 && arg != NULL) {	// gps:none, gps:off, gps:search, gps:fix (above ui_svc_position)
-		// Settings > Location > GPS: flows share the store
+		// Menu > Location > Location settings > GPS: flows share the store
 		ui_svc_setting_set(UI_SET_GPS, strcmp(arg, "off") != 0);
-		if (strcmp(arg, "none") != 0) {
+		if (strcmp(arg, "none") == 0) {
+			sim_gps = SIM_GPS_NONE;
+			board.caps &= ~CAP_GPS;
+			board.gps = NULL;
+		} else {
 			sim_gps = strcmp(arg, "fix") == 0 ? SIM_GPS_FIX : SIM_GPS_SEARCH;
 			board.caps |= CAP_GPS;
 			board.gps = &sim_gps_hal;
@@ -4001,12 +4908,12 @@ int sim_color_find(const char *name)
 bool sim_run(const char *script, char *err, size_t err_len)
 {
 	char buf[1024];
-	snprintf(buf, sizeof buf, "%s", script);
+	if (!copy_whole(buf, sizeof buf, script, err, err_len))
+		return false;
 	char *save = NULL;
 	for (char *t = strtok_r(buf, " \t\n", &save); t != NULL; t = strtok_r(NULL, " \t\n", &save)) {
 		char tok[256];
-		snprintf(tok, sizeof tok, "%s", t);
-		if (!run_token(tok, err, err_len)) {
+		if (!copy_whole(tok, sizeof tok, t, err, err_len) || !run_token(tok, err, err_len)) {
 			char tmp[256];
 			snprintf(tmp, sizeof tmp, "%s (at '%s', screen %s)", err, t, screen());
 			snprintf(err, err_len, "%s", tmp);

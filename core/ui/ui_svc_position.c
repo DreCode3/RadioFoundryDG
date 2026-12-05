@@ -28,6 +28,10 @@ bool ui_svc_position(ui_position_t *out)
 	out->speed_kmh = g.speed_kmh;
 	out->course = g.course;
 	out->utc_hms = g.utc_hms;
+#if UI_THEME_GPS_CLOCK
+	out->utc_ymd = g.utc_ymd;
+	out->utc_clock_hms = g.utc_clock_hms;
+#endif
 	return true;
 }
 

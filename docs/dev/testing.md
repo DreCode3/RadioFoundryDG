@@ -63,16 +63,46 @@ The UI runs unchanged on the host. Three tools use it:
 
 | Command | Does |
 |---|---|
-| `make -C tests/host run-ui` | `gfxTest` (drawing) and `uiFlowTest`: replays every task flow of [task-flows.md](../ux/task-flows.md) against the press budgets of [usability-tests.md](../ux/usability-tests.md) on four display and key map pairs, and crawls every screen for the rules in [ui.md](../spec/ui.md) 7 |
-| `tests/host/uiSim --geom 160x120i5 --script "ok 4" --out f.png` | Renders one screen after a key script. The options are in the header comment of `tests/host/uiSim.c`, the script tokens in `tests/host/sim/ui_sim.c` |
+| `make -C tests/host run-ui` | `gfxTest` (drawing), `uiThemeTest` (the theme framework, with themes of the test's own in use; `uiThemeTestPanels` and `uiThemeTestPanelsOriginal` with the panels theme, [ui.md](../spec/ui.md) 9.15) and `uiFlowTest`: replays every task flow of [task-flows.md](../ux/task-flows.md) against the press budgets of [usability-tests.md](../ux/usability-tests.md) on four display and key map pairs, and crawls every screen for the rules in [ui.md](../spec/ui.md) 7 |
+| `tests/host/uiSim --geom 160x120i5 --script "ok 4" --out f.png` | Renders one screen after a key script. The options are in the header comment of `tests/host/uiSim.c`, the script tokens in `tests/host/sim/ui_sim.c` ([ui.md](../spec/ui.md) 7). `expect:<key>=<value>` checks the state or the frame: for example `expect:bar=Left\|Right\|middle`, the panels full layout's soft key bar as drawn (groups two spaces apart written `__`), and `expect:ink=<text>@<rrggbb>`, the color a text is drawn in. `capture:<ms>` holds the frame buffer for ms, as a screen capture does |
 | `tools/beep_reel.py` | Makes `build/beep-reel/beep_reel.mp4`: every beep in the scene that sounds it, on the simulated screen, captioned. Needs ffmpeg built with libass (its `subtitles` filter draws the captions). `make -C tests/host run-ui` runs its checks without the video ([radio-features.md](../spec/radio-features.md) 4) |
 | `make -C tests/host ui-gallery` | Renders every gallery screen at every display class into `docs/ux/screens/<class>/`, and one contact sheet per class into `docs/ux/screens/sheets/<class>.png` |
 | `make -C tests/host ui-sheets [GEOM=128x64]` | The contact sheets only, into `tests/host/out/sheets/` (not committed): every gallery screen at 2x under its name on one page, to audit a layout change at a glance. `GEOM` takes any geometry `--geom` does |
 
 The display classes are `160x120i5` (160x120 with 5 px hidden left and right), `160x128`,
 `240x320i10x5` (16 colors, anti-aliased fonts one size up, 10 px hidden left and right and 5 px top and bottom),
-`128x64` and `240x320`; [the wireframes README](../ux/wireframes/README.md) says which radio uses which.
-The user manual uses the `160x120i5` images.
+`128x64`, `240x320`, `320x240` (landscape) and `220x176`, each in the reference theme except `240x320i10x5`, whose radio
+starts in the panels theme. The panels theme's compact layout has classes of its own: `160x128-panels`,
+`160x128iL2T1-panels` (2 px hidden on the left, 1 px at the top: 158 x 127) and `220x176iR10-panels` (10 px hidden on
+the right), and its full layout `320x240iR10-panels` (10 px hidden on the right: 310 x 240, as `320x240iR10`). In a
+panels class the night pages (`__night`) show the panels theme's Night palette; the light and high-contrast pages
+show its Day palette, since it has no others. [The wireframes README](../ux/wireframes/README.md) says which radio
+uses which; [Adding a UI theme](ui-themes.md#testing-a-theme) says how a theme gets a class. The user manual uses the `160x120i5` images.
+
+Use `python3 tests/host/uiLive.py` to build the host simulator and open its controls in a local browser. The launcher
+uses `320x240iR10`, the 320 × 240 panel with a 10 px right inset, for a visible area of 310 × 240. Use the simulated
+keys to explore the native menus. From Home, open **Menu → Settings → Display** to change the Display Profile, Day/Night,
+or GPS clock. The clock needs a valid simulated GPS date and time. Stop the launcher with Ctrl-C.
+
+Use **Radio GUI** above the display to switch between **Original RadioFoundry** and **Commercial and Amateur**. Switching opens Home and keeps the selected channel and saved display settings.
+
+The launcher uses a simulated radio on loopback. D-STAR, Bluetooth, recording, the ARC4 label, and the TA arrow
+are simulator status examples. Browser controls send actions with their own hold and repeat timing.
+
+Run `make -C tests/host uiSim` and `python3 tests/host/uiPrototypeTest.py` to check the profiles, both palettes,
+status indicators, menu pagination, and Home key behavior. `python3 tests/host/uiLiveTest.py` checks the local
+browser simulator controls.
+
+The manual's [profile samples](../ux/profile-samples/) show native, 310 × 240 output. From the repository root,
+run `tests/host/uiSim --geom 320x240iR10 --scale 1 --script "<script> expect:layout=0" --out docs/ux/profile-samples/<file>`
+with one of these scripts and filenames. Each run starts in Commercial and Day.
+
+| File | Script |
+|---|---|
+| `home-commercial.png` | `rx:9991234,3100,g,Morgan_Reed expect:centered=Morgan_Reed` |
+| `home-amateur.png` | `ok 8 1 row:Display_profile ok long:back rx:9991234,3100,g,Morgan_Reed expect:centered=Morgan_Reed` |
+| `menu.png` | `ok expect:screen=hub` |
+| `settings-night.png` | `ok 8 1 row:Day/Night ok long:back ok 8 expect:screen=settings` |
 
 After a UI change, run `ui-gallery` and commit the PNGs with the change, so the review shows the difference. The
 gallery target deletes and rewrites `docs/ux/screens/*/`; commit only what you meant to change. Commit the contact

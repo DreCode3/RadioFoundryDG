@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// Settings > Location > Fixed position (docs/spec/position.md 4): the latitude and longitude the position service
+// Menu > Location > Location settings > Fixed position (docs/spec/position.md 4): the latitude and longitude the position service
 // reports when the radio has no GPS fix, or when the source is set to Fixed. For every protocol that sends our
 // position (DMR GPS Info, LRRP, APRS).
 //
@@ -164,7 +164,8 @@ static bool pos_key(const input_event_t *ev)
 static void pos_enter(void) { pos_editing = false; }
 
 const ui_scr_def_t ui_fixed_pos_screen = {
-	.name = "fixed-pos", .flags = SF_LIST | SF_NUMBERED | SF_FIELD,
+	.name = "fixed-pos", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_OK_ACTS,
+	SCR_KEYS(UI_KEY_CHANGE, UI_KEY_BACK)
 	.prefix = TRN(SET_LABEL_FIXED_POSITION, "Fixed position"),
 	.hint = TRN(HINT_OK_CHANGE_BACK, "OK change  Back"),
 	.count = pos_count, .item = pos_item, .select = pos_select, .key = pos_key, .enter = pos_enter,

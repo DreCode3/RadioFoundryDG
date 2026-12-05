@@ -23,6 +23,12 @@
 #ifndef GFX_MAX_ROWS
 #define GFX_MAX_ROWS	160u
 #endif
+// The fewest rows the build's panel can have: 0 where the board finds its panel at start-up and it may be any size up
+// to GFX_MAX_ROWS. A board with one panel size sets it, so code for shorter displays can be left out (a theme's
+// compact layout, under 200 rows)
+#ifndef GFX_MIN_ROWS
+#define GFX_MIN_ROWS	0u
+#endif
 // The 16-color frame buffer (bpp 4): only boards with such a panel build it (the palette and its code)
 #ifndef GFX_INDEXED
 #define GFX_INDEXED	0
@@ -44,6 +50,10 @@ void gfx_clip(int x, int y, int w, int h);
 void gfx_clip_off(void);
 
 void gfx_pixel(int x, int y, color_t c);
+#if GFX_COVERAGE
+// Blend foreground coverage from 0 (transparent) to 3 (solid) at one native pixel.
+void gfx_coverage_pixel(int x, int y, color_t fg, unsigned coverage);
+#endif
 color_t gfx_get_pixel(int x, int y);	// RGB565, or 0 / 1 on a 1 bpp panel
 // n bytes of the frame as RGB565 (little endian, rows of width * 2 bytes) from byte off: screen captures of a bpp 4
 // panel. At bpp 16 the frame buffer itself. Always the whole panel: a safe-area frame buffer (hal_display_t
@@ -65,6 +75,10 @@ void gfx_fb_rect(gfx_fb_rect_t *r);
 // bpp 4 the palette (0 for an entry not set), bpp 1 the paper (0) and ink (1) of the UI gallery's screenshots, bpp 16
 // 0
 color_t gfx_palette(uint8_t i);
+#if GFX_COVERAGE
+// Reserve solid colors for the current frame before anti-aliased text can consume their palette slots.
+void gfx_reserve_colors(const color_t *colors, size_t count);
+#endif
 #define GFX_PAPER	RGB565(0xC8, 0xD0, 0xB8)
 #define GFX_INK		RGB565(0x14, 0x18, 0x10)
 
@@ -93,6 +107,10 @@ int gfx_text(const font_t *f, int x, int y, const char *s, color_t fg);
 // The same with each glyph cell filled with bg first
 int gfx_text_bg(const font_t *f, int x, int y, const char *s, color_t fg, color_t bg);
 int gfx_text_width(const font_t *f, const char *s);
+#if GFX_COVERAGE
+// Center an enlarged, emboldened title on cx, with its baseline at y. False if it can't fit in max_w.
+bool gfx_text_title(const font_t *f, int cx, int y, int max_w, const char *s, color_t fg, int height_quarters);
+#endif
 // Text alternates (font.h): s with every group at its alternative number level (or its last one) into out; *more says
 // whether a higher level would give something different. Returns the length
 size_t gfx_text_alt(const char *s, int level, char *out, size_t cap, bool *more);
@@ -126,6 +144,12 @@ int gfx_pill(const font_t *f, int x, int y, int h, const char *s, color_t fg, co
 
 // Send the rows that changed since the last flush (compared by a hash per row) to the display
 void gfx_flush(void);
+// Rows sent to the display in one call: a full frame of a large panel on an 8-bit bus costs 30-140 ms of CPU, many times
+// that in wall time while busier tasks share the CPU, so a flush goes out in bands this tall with the rest hook between
+// them
+#define GFX_SEND_ROWS	16
+// Called between bands of a flush (NULL: none): the UI task lets the idle task in there (core/ui/ui.c)
+void gfx_set_rest(void (*rest)(void));
 // Freeze the frame buffer for a screen capture: the UI skips redraws until ms (hal_millis) or gfx_hold(0)
 void gfx_hold(uint32_t until_ms);
 bool gfx_held(uint32_t now_ms);

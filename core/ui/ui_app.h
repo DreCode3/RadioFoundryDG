@@ -30,9 +30,13 @@ int16_t ui_app_backlight_hold(void);
 bool ui_app_take_backlight_reapply(void);
 // A banner or the emergency screen came up since the last call (then cleared): the backlight comes on for it
 bool ui_app_take_wake(void);
-// Auto power off is due (Settings > Power saving > Auto power off): the housekeeping task switches the radio off. If
+// Auto power off is due (Settings > Display > Auto power off): the housekeeping task switches the radio off. If
 // the supply stays on, it queues UI_EV_POWER_OFF_FAILED (ui_notify) and the UI waits a whole period again. Any task
 bool ui_app_power_off_due(void);
+
+// A confirmation's body is on its page before the rows (1), or under them cut, its rows not yet taking a key (2;
+// SF_CONFIRM, ui_nav.h): for the simulator
+uint8_t ui_app_confirm_page(void);
 
 // For the debug link and the simulator: what is on screen
 typedef struct {
@@ -52,6 +56,7 @@ typedef struct {
 	bool dual;		// the UI runs dual watch: it has taken over a watch the debug link started
 	int8_t volbar;		// the knob's volume bar shows this step, -1 = not shown
 	bool volbar_top;	// ... in the status strip: the last frame drew no hint row
+	const char *focus_label;	// the focused row's label as last drawn, "" off a list (ui.focus_label)
 } ui_app_status_t;
 void ui_app_status(ui_app_status_t *st);
 // The label of the focused row on a list screen ("" otherwise), for scripted checks

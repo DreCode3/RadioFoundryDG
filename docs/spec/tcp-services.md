@@ -80,7 +80,7 @@ The client receives the engine's output (section 3) exactly as the serial port w
 - From the host only, as rigctld's PTT: a connection from beyond the host is reset at once and the client keeps the
   port. A connection whose first bytes start an HTTP request (a web page posting to this port) is reset before any of
   it is decoded.
-- Needs the APRS KISS setting (Tools > APRS > KISS on USB), as on the serial port: without it the engine neither
+- Needs the APRS KISS setting (Menu > Location > APRS > KISS on USB), as on the serial port: without it the engine neither
   takes frames nor produces output.
 - On a radio without an APRS receive path (`aprs.md` 1) only transmit works; a client sees no received packets.
 - The serial port's KISS TNC and this port share one KISS decoder: while one is in the middle of a frame, the
@@ -249,7 +249,7 @@ A fix, after `gps`:
 - **Board GPS only.** Never a position the host fed the radio (`POSITION_SRC_HOST`) or the fixed position, so a phone
   that feeds the radio NMEA never gets its own position back.
 - **Exact.** The ambiguity setting is for reports on the air; the link belongs to the operator.
-- The GPS keeps its own rules ([position.md](position.md)): Settings > Location > GPS off means no fix and nothing sent.
+- The GPS keeps its own rules ([position.md](position.md)): Menu > Location > Location settings > GPS off means no fix and nothing sent.
 - `tools/rfoundry_gps.py` prints the fixes, or sends them as NMEA to gpsd; `tools/rfoundry_ws.py` is a /ws client in
   Python's standard library.
 

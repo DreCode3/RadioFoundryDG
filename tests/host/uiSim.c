@@ -4,12 +4,15 @@
 //
 //   uiSim [--geom 160x120i5|160x128|128x64|240x320|WxH[iN|m]] [--map K|M|V|F|P] [--scale N] [--out FILE.png]
 //         [--script "ok 4 down ok expect:zone=1"]
+//   uiSim --geom 320x240iR10 --out FILE.png --interactive
+//         writes one frame and prints OK, then accepts one script per line without restarting the radio
 //   uiSim --gallery DIR      every screen at every display class: DIR/<geom>/<screen>.png, plus the contact sheets
 //                            in DIR/sheets. A color page is drawn again in each highlight color UI_GALLERY_COLORS
 //                            names (space separated, sim_color_find: "red yellow light_blue"), as
 //                            <screen>__<color>.png right after it, on color displays only (none when it is unset).
 //                            The theme pages are drawn again in the light, high-contrast and night themes too, as
-//                            <screen>__light.png, <screen>__high_contrast.png and <screen>__night.png
+//                            <screen>__light.png, <screen>__high_contrast.png and <screen>__night.png (the night
+//                            page also sets Day/Night, so a panels class shows the panels theme's Night palette there)
 //   uiSim --sheets DIR [GEOM] contact sheets only: DIR/<geom>.png, every gallery screen at 2x under its name in one
 //                            palette PNG, at one display class or all of them (a quick layout audit)
 //   uiSim --ellipsis [GEOM]  every text shortened with an ellipsis on the gallery screens and the settings pages
@@ -47,7 +50,7 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "home_vfo", "ok 4 up ok" },
 	{ "home_vfo_entry", "ok 4 up ok 4 4 6" },
 	{ "home_vfo_dmr", "ok 4 up ok quick 4 back" },
-	{ "home_large_text", "ok 7 2 down down down down down ok long:back" },
+	{ "home_large_text", "ok 8 1 row:Large_text ok long:back" },
 	{ "home_monitor", "down mondown" },
 	{ "home_plain", "strip:off" },	// Settings > Display > Filled status bar off
 	{ "home_locked", "long:quick 5" },
@@ -100,21 +103,21 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "messages_empty", "ok 2" },
 	{ "recent", "call:9991234,91,g call:9995678,3100,g call:9992222,0,p ok 3" },
 	{ "zones", "ok 4" },
-	{ "channels", "ok 5" },
-	{ "channel", "ok 5 ok" },
-	{ "channel_power", "ok 5 ok down down down down down ok enc+ enc+" },
-	{ "channel_changed", "ok 5 ok down down down down down ok enc+ enc+ ok down down down ok" },
-	{ "channel_rx_entry", "ok 5 ok down down down ok 4 4 6 0" },
-	{ "channel_name", "ok 5 ok ok 4 4 4 wait:1200 6 6" },
-	{ "channel_contact", "ok 5 ok down down down down down down down down down ok" },
-	{ "channel_discard", "ok 5 ok down down down down down ok enc+ ok back" },
+	{ "channels", "ok 9 ok" },
+	{ "channel", "ok 9 ok ok" },
+	{ "channel_power", "ok 9 ok ok down down down down down ok enc+ enc+" },
+	{ "channel_changed", "ok 9 ok ok down down down down down ok enc+ enc+ ok down down down ok" },
+	{ "channel_rx_entry", "ok 9 ok ok down down down ok 4 4 6 0" },
+	{ "channel_name", "ok 9 ok ok ok 4 4 4 wait:1200 6 6" },
+	{ "channel_contact", "ok 9 ok ok down down down down down down down down down ok" },
+	{ "channel_discard", "ok 9 ok ok down down down down down ok enc+ ok back" },
 	{ "codeplug_foreign", "foreign quick 2 long:ok" },	// a save over another firmware's codeplug asks first
-	{ "channel_new", "ok 5 up up up ok" },
-	{ "channel_tone_entry", "ok 5 up up ok down down down down down down down down ok 8 8 5" },
-	{ "channel_zones", "ok 5 ok up up up up ok" },
+	{ "channel_new", "ok 9 ok up up up ok" },
+	{ "channel_tone_entry", "ok 9 ok up up ok down down down down down down down down ok 8 8 5" },
+	{ "channel_zones", "ok 9 ok ok up up up up ok" },
 	{ "zones_new", "ok 4 down down down" },
 #if CONFIG_ZONE_SHARE
-	{ "channel_share", "ok 5 ok up up" },	// the channel editor's Share channel to...
+	{ "channel_share", "ok 9 ok ok up up" },	// the channel editor's Share channel to...
 #endif
 	{ "zone_channels", "ok 4 ctx" },
 #if CONFIG_ZONE_EDIT
@@ -127,11 +130,11 @@ static const struct { const char *name, *script; } gallery[] = {
 #endif
 	{ "banner_zone_offer", "zoneoffer:9991234" },
 	{ "zone_offer", "zoneoffer:9991234 ctx" },
-	{ "zone_offer_preview", "zoneoffer:9991234 ctx 2" },
+	{ "zone_offer_preview", "zoneoffer:9991234 ctx rows 2" },
 	{ "zone_offer_ch", "zoneoffer:9991234,c ctx" },
-	{ "tools_zone_offer", "zoneoffer:9991234 back ok 6 down down down down down down down down down" },	// Tools > Zones/Chs Received
-	{ "zone_offer_channel", "zoneoffer:9991234,c ctx 1" },
-	{ "zone_imported", "zoneoffer:9991234 ctx 1 wait:300" },
+	{ "messages_zone_offer", "zoneoffer:9991234 back ok 2 row:Zone_offers" },	// Messages > Zone offers
+	{ "zone_offer_channel", "zoneoffer:9991234,c ctx rows 1" },
+	{ "zone_imported", "zoneoffer:9991234 ctx rows 1 wait:300" },
 #if CONFIG_ZONE_EDIT
 	// The zone editor (ui.md 2.2)
 	{ "zone_actions", "ok 4 ctx ctx" },
@@ -143,43 +146,48 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "zone_delete", "ok 4 ctx up up up up ok 3" },
 #endif
 #endif
-	{ "tools", "ok 6" },
+	{ "scan_menu", "ok 5" },
+	{ "location", "ok 6" },
+	{ "connections", "ok 7" },
 #if CONFIG_SATELLITE_TLE
-	{ "satellite_passes", "ok 6 9" },
-	{ "satellite", "ok 6 9 ok" },
-	{ "satellite_passes_predicting", "satpredict ok 6 9" },
-	{ "satellite_tle_text", "ok 6 9 ok ctx" },
+	{ "satellite_passes", "ok 6 3" },
+	{ "satellite", "ok 6 3 ok" },
+	{ "satellite_passes_predicting", "satpredict ok 6 3" },
+	{ "satellite_tle_text", "ok 6 3 ok ctx" },
 #endif
 	{ "home_gps_off", "gps:off" },		// the status strip's GPS dish: off (hollow)
 	{ "home_gps_search", "gps:search" },	// on, no fix (solid)
 	{ "home_gps_fix", "gps:fix" },		// with a fix (waves)
-	{ "position", "ok 6 2" },
-	{ "gps_sky", "ok 6 2 2" },
-	{ "gps_signal", "ok 6 2 3" },
-	{ "gps_grid", "ok 6 2 4" },
-	{ "hotspot_info", "ok 6 3" },
-	{ "diagnostics", "ok 6 7" },
-	{ "roaming", "ok 6 6 1 wait:4000" },
-	{ "settings", "ok 7" },
-	{ "settings_sound", "ok 7 1" },
-	{ "settings_sound_tones", "ok 7 1 down down down down down down" },	// the tones (radio-features.md)
-	{ "settings_display", "ok 7 2" },
-	{ "settings_editor", "ok 7 2 ok up" },
-	{ "settings_freq_trim", "trim ok 7 up ok up" },	// on a radio with a reference trim (radio-features.md 6.1)
-	{ "freq_trim", "trim ok 7 up ok up ok ctx 4 5 ok" },
-	{ "freq_trim_typing", "trim ok 7 up ok up ok 1 2" },
-	{ "settings_signaling", "ok 7 up up ok" },	// Settings > Signaling tones (radio-features.md 4.3)
-	{ "signaling_steps", "ok 7 up up ok down down down down down down ok" },
-	{ "signaling_step_edit", "ok 7 up up ok down down down down down down ok ok 1 5 7 0" },
-	{ "settings_advanced", "ok 7 up ok" },
-	{ "factory_reset", "ok 7 up ok down down down ok" },
-	{ "about", "ok 7 up ok ok" },
-	{ "crash_log", "crash:on ok 7 up ok down down down down ok" },
+	{ "position", "ok 6 1" },
+	{ "gps_sky", "ok 6 1 2" },
+	{ "gps_signal", "ok 6 1 3" },
+	{ "gps_grid", "ok 6 1 4" },
+	{ "hotspot_info", "ok 7 1" },
+	{ "diagnostics", "ok 9 row:Diagnostics ok" },
+	{ "roaming", "ok 5 2 1 wait:4000" },
+	{ "settings", "ok 8" },
+	{ "settings_tones", "ok 8 2" },
+	{ "settings_alert_tones", "ok 8 2 row:Alert_tones ok" },	// the tones (radio-features.md)
+	{ "settings_display", "ok 8 1" },
+	{ "settings_editor", "ok 8 1 row:Brightness ok down" },
+	{ "settings_pick", "ok 8 4 row:TX_timeout ok" },	// a row with several values: its pick list
+	{ "settings_call", "ok 8 4" },
+	{ "settings_programming", "ok 9" },
+	{ "settings_radio_info", "ok 8 up up ok" },
+	{ "settings_freq_trim", "trim ok 9 row:Frequency_trim" },	// on a radio with a reference trim (radio-features.md 6.1)
+	{ "freq_trim", "trim ok 9 row:Frequency_trim ok ctx 4 5 ok" },
+	{ "freq_trim_typing", "trim ok 9 row:Frequency_trim ok 1 2" },
+	{ "settings_signaling", "ok 8 2 row:Signaling_tones ok" },	// Settings > Tones & alerts > Signaling tones (radio-features.md 4.3)
+	{ "signaling_steps", "ok 8 2 row:Signaling_tones ok row:Start_steps ok" },
+	{ "signaling_step_edit", "ok 8 2 row:Signaling_tones ok row:Start_steps ok ok 1 5 7 0" },
+	{ "factory_reset", "ok 9 row:Factory_reset ok" },
+	{ "about", "ok 8 up up ok row:About ok" },
+	{ "crash_log", "crash:on ok 9 row:Crash_log ok" },
 	{ "crash_prompt", "crash:ask wait:2500" },
-	{ "crash_send_to", "crash:on ok 7 up ok down down down down ok 2" },
+	{ "crash_send_to", "crash:on ok 9 row:Crash_log ok 2" },
 	{ "talk_target_picker", "call:9991234,91,g tt" },
 	{ "talk_target_picker_vfo", "ok 4 up ok quick 4 tt" },
-	{ "scan_actions", "ok 6 1 ctx" },
+	{ "scan_actions", "ok 5 1 ctx" },
 #if CONFIG_DUAL_WATCH
 	// Dual watch (docs/ux/dual-watch.md): A = channel 3, B = channel 5 of the zone unless the script picks another
 	{ "dual_pick", "quick 7 ctx 3" },
@@ -193,18 +201,18 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "home_dual_tx", "quick 7 ctx 3 5 ok wait:3000 pttdown" },
 	{ "home_dual_vfo", "quick 7 ctx 1 vfokey ctx 1 wait:3000" },
 	{ "home_dual_vfo_entry", "quick 7 ctx 1 vfokey tune:a 1 4 6 5" },
-	{ "home_dual_vfo_entry_large_text", "ok 7 2 down down down down down ok long:back quick 7 ctx 1 vfokey 1 4 6 5" },
+	{ "home_dual_vfo_entry_large_text", "ok 8 1 row:Large_text ok long:back quick 7 ctx 1 vfokey 1 4 6 5" },
 	// A name that needs row 1 whole beside the PTT pill: the pill moves to row 3 where there is one
 	{ "home_dual_pill_row3", "quick 7 ctx 1 wait:3000" },
 	{ "home_dual_other_zone", "quick 7 ctx 1 zone+ ctx 1 wait:3000 tune:b fmrx" },
 	{ "home_dual_fm", "quick 7 ctx 3 2 ok wait:3000" },
-	{ "home_dual_large_text", "ok 7 2 down down down down down ok long:back quick 7 ctx 3 5 ok wait:3000 tune:b rx:9991234,91,g" },
+	{ "home_dual_large_text", "ok 8 1 row:Large_text ok long:back quick 7 ctx 3 5 ok wait:3000 tune:b rx:9991234,91,g" },
 	// A radio with a receiver per channel: calls on both at once, the second one muted
 	{ "home_dual_two_rx", "receivers:2 quick 7 ctx 3 5 ok wait:3000 rxa:9991234,3100,g rxb:9997777,91,g wait:1000" },
 	// Talking on B while a call arrives on A
 	{ "home_dual_tx_b", "receivers:2 quick 7 ctx 3 5 ok wait:3000 ctx 1 wait:500 rxa:9991234,3100,g wait:1000 pttdown" },
-	{ "home_dual_two_rx_large_text", "ok 7 2 down down down down down ok long:back receivers:2 quick 7 ctx 3 5 ok wait:3000 rxa:9991234,3100,g rxb:9997777,91,g wait:1000" },
-	{ "home_dual_talk_back", "ok 7 3 down down down down down down ok long:back quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g wait:4000" },
+	{ "home_dual_two_rx_large_text", "ok 8 1 row:Large_text ok long:back receivers:2 quick 7 ctx 3 5 ok wait:3000 rxa:9991234,3100,g rxb:9997777,91,g wait:1000" },
+	{ "home_dual_talk_back", "ok 8 5 row:Dual_watch_talk_back ok long:back quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g wait:4000" },
 	{ "dual_actions", "quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g tune:a call:9997777,3100,g wait:4000 ctx" },
 #endif
 	{ "emergency", "emergency:9991234" },
@@ -219,8 +227,8 @@ static const struct { const char *name, *script; } gallery[] = {
 #endif
 #endif
 #if CONFIG_DMR
-	{ "dmr_id", "ok 7 0 ok" },		// Settings > My radio
-	{ "dmr_id_entry", "ok 7 0 ok 3 1 0 9" },
+	{ "dmr_id", "ok 9 row:DMR_ID_and_name ok" },		// Settings > Programming > DMR ID and name
+	{ "dmr_id_entry", "ok 9 row:DMR_ID_and_name ok 3 1 0 9" },
 #endif
 	{ "volume_muted", "softvol volkey down down down down down down down down" },
 	{ "hotspot", "hotspot:on" },
@@ -230,30 +238,41 @@ static const struct { const char *name, *script; } gallery[] = {
 #define DOWN12 " down down down down down down down down down down down down"
 static const struct { const char *name, *script; } audit_extra[] = {
 	{ "hub", "ok" DOWN12 },
-	{ "tools", "ok 6" DOWN12 },
-	{ "settings", "ok 7" DOWN12 },
-	{ "settings_sound", "ok 7 1" DOWN12 },
-	{ "settings_display", "ok 7 2" DOWN12 },
-	{ "settings_talk", "ok 7 3" DOWN12 },
-	{ "settings_privacy", "ok 7 4" DOWN12 },
-	{ "settings_privacy_16", "ok 7 4 ok ok" },	// the 16-bit key type: its long name beside the row's label
-	{ "settings_location", "ok 7 5" DOWN12 },
-	{ "settings_connections", "ok 7 6" DOWN12 },
-	{ "settings_power", "ok 7 7" DOWN12 },
-	{ "settings_keys", "ok 7 8" DOWN12 },
-	{ "settings_my_radio", "ok 7 0" DOWN12 },
-	{ "settings_signaling", "ok 7 up up ok" DOWN12 },
-	{ "settings_advanced", "ok 7 up ok" DOWN12 },
-	{ "about_scrolled", "ok 7 up ok ok" DOWN12 DOWN12 },
-	{ "codeplug", "ok 7 up ok down ok" },
-	{ "battery", "ok 6 9" },
-	{ "my_radio", "ok 7 0 ok" },
+	{ "scan_menu", "ok 5" DOWN12 },
+	{ "location", "ok 6" DOWN12 },
+	{ "connections", "ok 7" DOWN12 },
+	{ "settings", "ok 8" DOWN12 },
+	{ "settings_display", "ok 8 1" DOWN12 },
+	{ "settings_tones", "ok 8 2" DOWN12 },
+	{ "settings_alert_tones", "ok 8 2 row:Alert_tones ok" DOWN12 },
+	{ "settings_signaling", "ok 8 2 row:Signaling_tones ok" DOWN12 },
+	{ "settings_audio", "ok 8 3" DOWN12 },
+	{ "settings_call", "ok 8 4" DOWN12 },
+	{ "settings_receive", "ok 8 5" DOWN12 },
+	{ "settings_privacy", "ok 8 6" DOWN12 },
+	{ "settings_privacy_16", "ok 8 6 ok down down ok" },	// the 16-bit key type: its long name beside the row's label
+	{ "settings_lock", "ok 8 7" DOWN12 },
+	{ "settings_buttons", "ok 8 8" DOWN12 },
+	{ "settings_programming", "ok 9" DOWN12 },
+	{ "settings_radio_info", "ok 8 up up ok" DOWN12 },
+	{ "settings_location", "ok 6 4" DOWN12 },
+	{ "settings_sfr", "ok 7 3" DOWN12 },
+	{ "settings_pc_network", "ok 7 5" DOWN12 },
+	{ "settings_pick_keys", "ok 8 8 row:SK1 ok" DOWN12 },
+	{ "about_scrolled", "ok 8 up up ok row:About ok" DOWN12 DOWN12 },
+	{ "codeplug", "ok 8 up up ok row:Codeplug ok" },
+	{ "my_radio", "ok 9 row:DMR_ID_and_name ok" },
 	{ "caller_actions", "call:9991234,91,g wait:11000 ctx" DOWN12 },
 	{ "contact_actions", "ok 1 5 6 ctx" DOWN12 },
 	{ "recent", "call:9991234,91,g call:9995678,3100,g call:9992222,0,p ok 3" DOWN12 },
 	{ "quick_dmr_all", "quick" DOWN12 },
 	{ "quick_fm_all", "down quick" DOWN12 },
 	{ "picker", "call:9991234,91,g tt" DOWN12 },
+	// Home on a channel whose body is the reference theme's in the panels theme: trunked, and an SFR repeater
+	{ "home_trunked", "t3 dlpos:3 wait:3000" },
+	{ "home_sfr", "sfrrpt" },
+	{ "home_trunked_waiting", "t3 dlpos:3 wait:3000 pttdown txstate:wait" },
+	{ "home_trunked_admitted", "t3 dlpos:3 wait:3000 pttdown txstate:permit" },
 };
 
 // Worst-case screens for --layout (they run with sim_worst on, as the gallery screens do a second time)
@@ -300,31 +319,31 @@ static const struct { const char *name, *script; } worst_screens[] = {
 	{ "w_vfo", "ok 4 up ok 4 4 6 0 0 6 2 5 ok" },
 	{ "w_vfo_entry", "ok 4 up ok 4 4 6 0 0 6 2" },
 	{ "w_temporary", "quick 1 2 3 1 5 ok back" },
-	{ "w_scan", "ok 6 1" },
+	{ "w_scan", "ok 5 1" },
 	{ "w_lock_toast", "long:quick 5" },
-	{ "w_large", "ok 7 2 down down down down down ok long:back" },
-	{ "w_large_fm", "ok 7 2 down down down down down ok long:back down" },
+	{ "w_large", "ok 8 1 row:Large_text ok long:back" },
+	{ "w_large_fm", "ok 8 1 row:Large_text ok long:back down" },
 	{ "w_off_banner", "offfailed" },
 	{ "w_low_battery", "battery:5" },
-	{ "w_hub_unread", "msg:9999999,OK msg:9998765,OK wait:9000 ok 6 1 ok" },
-	{ "w_roaming", "ok 6 6 1 wait:4000" },
-	{ "w_aprs", "ok 6 8" },
-	{ "w_aprs_nocall", "aprs:nocall ok 6 8" },
-	{ "w_fixed_position", "ok 7 5 down down ok 1 3 3 7 4 9 0 ok 2 8 4 3 8 8 0 down ok wait:3000" },
-	{ "w_fixed_position_edit", "ok 7 5 down down ok 1 3 3 7" },
-	{ "w_aprs_heard", "ok 6 8 up ok" },
-	{ "w_aprs_station", "wait:600000 ok 6 8 up ok ok" },
-	{ "w_aprs_station_text", "ok 6 8 up ok ok up up" },
-	{ "w_aprs_station_evicted", "ok 6 8 up ok ok aprs:evict down" },
-	{ "w_usb", "ok 6 4" },
-	{ "w_sfr", "ok 6 5" },
-	{ "w_satellite", "ok 6 9" },
-	{ "w_my_radio", "ok 7 0 ok" },
-	{ "w_codeplug", "ok 7 up ok down ok" },
-	{ "w_settings_number", "ok 7 3 ok up" },
-	{ "w_freq_trim", "trim ok 7 up ok up ok ctx 1 0 0 ok" },
-	{ "w_settings_privacy", "ok 7 4 ok ok down ok up" },
-	{ "w_settings_range", "ok 7 7 down down ok 9 9 ok" },
+	{ "w_hub_unread", "msg:9999999,OK msg:9998765,OK wait:9000 ok 5 1 ok" },
+	{ "w_roaming", "ok 5 2 1 wait:4000" },
+	{ "w_aprs", "ok 6 2" },
+	{ "w_aprs_nocall", "aprs:nocall ok 6 2" },
+	{ "w_fixed_position", "ok 6 4 row:Fixed_position ok 1 3 3 7 4 9 0 ok 2 8 4 3 8 8 0 down ok wait:3000" },
+	{ "w_fixed_position_edit", "ok 6 4 row:Fixed_position ok 1 3 3 7" },
+	{ "w_aprs_heard", "ok 6 2 up ok" },
+	{ "w_aprs_station", "wait:600000 ok 6 2 up ok ok" },
+	{ "w_aprs_station_text", "ok 6 2 up ok ok up up" },
+	{ "w_aprs_station_evicted", "ok 6 2 up ok ok aprs:evict down" },
+	{ "w_usb", "ok 7 2" },
+	{ "w_sfr", "ok 7 3 ok" },
+	{ "w_satellite", "ok 6 3" },
+	{ "w_my_radio", "ok 9 row:DMR_ID_and_name ok" },
+	{ "w_codeplug", "ok 8 up up ok row:Codeplug ok" },
+	{ "w_settings_number", "ok 8 4 row:Reply_window ok up" },
+	{ "w_freq_trim", "trim ok 9 row:Frequency_trim ok ctx 1 0 0 ok" },
+	{ "w_settings_privacy", "ok 8 6 row:Key_type ok down down ok row:Key ok up" },
+	{ "w_settings_range", "ok 8 1 row:Brightness ok 9 9 ok" },	// a typed value between the steps: the range toast
 	{ "w_hotspot", "hotspot:on" },
 	{ "w_hotspot_tx", "hotspot:on pttdown" },
 };
@@ -343,6 +362,25 @@ static void layout_fit_hook(const char *src, const char *out)
 	}
 }
 
+// The script's start that draws a screen in one of Settings > Display's themes (sim_themes), the gallery's and the
+// layout check's: its Colors, and for night also Day/Night, so a theme with Day and Night palettes instead of the color
+// themes (the panels theme) draws its Night one there; the others ignore it
+static void theme_prefix(char *out, size_t len, const char *v)
+{
+	bool night = CONFIG_UI_THEME_PANELS && strcmp(v, "night") == 0;
+	snprintf(out, len, "theme:%s %s", v, night ? "daynight:night " : "");
+}
+
+// The frame as a number, to tell two frames apart
+static uint32_t frame_hash(void)
+{
+	uint32_t h = 2166136261u;
+	for (int y = 0; y < gfx_height(); y++)
+		for (int x = 0; x < gfx_width(); x++)
+			h = (h ^ (uint32_t)gfx_get_pixel(x, y)) * 16777619u;
+	return h;
+}
+
 static int run_layout(const char *only)
 {
 	char err[256], found[SIM_LAYOUT_MAX][160];
@@ -355,13 +393,14 @@ static int run_layout(const char *only)
 		// line on displays 100 px and higher, never squeezed to the font's bare cell to fit one more row
 		sim_reset(&sim_geoms[g], SIM_MAP_K);
 		const ui_layout_t *L = &ui_layout;
-		int pitch = L->small->h + (gfx_width() >= 220 ? 6 : gfx_height() >= UI_TALL_PX ? 3 : gfx_height() >= 100 ? 1 : 0);
+		int pitch = L->small->h + (gfx_width() >= 220 && gfx_height() >= UI_TALL_PX ? 6 : gfx_height() >= UI_TALL_PX ? 3 : gfx_height() >= 100 ? 1 : 0);
 		if (L->row_h < pitch || (gfx_height() >= 100 && L->strip_h < L->small->h + 1)) {
 			printf("%-10s rows squeezed: row pitch %d, strip %d (small font %d px high)\n", sim_geoms[g].name,
 				L->row_h, L->strip_h, L->small->h);
 			problems++;
 		}
 		// Every theme on color displays (Settings > Display): a text in its background's color shows up only in one
+		uint32_t day_hash = 0;
 		for (int th = 0; th < (sim_geoms[g].bpp == 1 ? 1 : SIM_THEME_COUNT); th++)
 		for (int pass = 0; pass < 4; pass++) {
 			size_t n = pass < 2 ? sizeof gallery / sizeof gallery[0] : pass == 2 ?
@@ -370,8 +409,9 @@ static int run_layout(const char *only)
 				char name[96], script[1024];
 				snprintf(name, sizeof name, "%s%s%s", th ? sim_themes[th] : "", th ? " " : "",
 					 pass < 2 ? gallery[i].name : pass == 2 ? audit_extra[i].name : worst_screens[i].name);
-				snprintf(script, sizeof script, "%s%s%s", th ? "theme:" : "", th ? sim_themes[th] : "",
-					 th ? " " : "");
+				script[0] = 0;
+				if (th)
+					theme_prefix(script, sizeof script, sim_themes[th]);
 				size_t sl = strlen(script);
 				snprintf(script + sl, sizeof script - sl, "%s", pass < 2 ? gallery[i].script : pass == 2 ?
 					 audit_extra[i].script : worst_screens[i].script);
@@ -393,6 +433,17 @@ static int run_layout(const char *only)
 					continue;
 				}
 				screens++;
+				// Night draws in its own palette, in a theme with color themes and in one with Day and Night palettes
+				// (panels, whose light and high contrast pages repeat Day): its first screen isn't the default's frame
+				if (pass == 0 && i == 0) {
+					if (th == 0) {
+						day_hash = frame_hash();
+					} else if (strcmp(sim_themes[th], "night") == 0 && frame_hash() == day_hash) {
+						printf("%-10s %-20s drawn in the default palette, not in %s\n", sim_geoms[g].name, name,
+						       sim_themes[th]);
+						problems++;
+					}
+				}
 				if (shots != NULL) {	// RFOUNDRY_LAYOUT_SHOTS=DIR: every screen checked, as DIR/<geom>/<name>.png
 					char path[512];
 					snprintf(path, sizeof path, "%s/%s", shots, sim_geoms[g].name);
@@ -484,6 +535,7 @@ static void audit_flush(void)
 static int run_audit(const char *only)
 {
 	char err[256];
+	int fails = 0;
 	sim_set_fit_hook(audit_hook);
 	for (int g = 0; g < sim_geom_count; g++) {
 		if (only != NULL && strcmp(only, sim_geoms[g].name) != 0)
@@ -495,15 +547,20 @@ static int run_audit(const char *only)
 				audit_screen = pass == 0 ? gallery[i].name : audit_extra[i].name;
 				sim_reset(&sim_geoms[g], SIM_MAP_K);
 				audit_run_n = 0;
-				if (!sim_run(pass == 0 ? gallery[i].script : audit_extra[i].script, err, sizeof err))
+				if (sim_run(pass == 0 ? gallery[i].script : audit_extra[i].script, err, sizeof err)) {
+					audit_flush();
+				} else {
+					// What it cut is another screen's, where the script stopped: not this one's
 					printf("FAIL %s %s: %s\n", audit_geom, audit_screen, err);
-				audit_flush();
+					audit_run_n = 0;
+					fails++;
+				}
 			}
 		}
 	}
 	sim_set_fit_hook(NULL);
-	printf("# %d texts shortened with an ellipsis\n", audit_total);
-	return 0;
+	printf("# %d texts shortened with an ellipsis%s\n", audit_total, fails ? ", scripts failed" : "");
+	return fails != 0;
 }
 
 // Gallery screens drawn differently on color displays. G_COLOR: color displays only (on a monochrome one it would
@@ -572,7 +629,13 @@ static bool gallery_shot(size_t i, int c, const sim_geom_t *g, char *name, size_
 	} else {
 		const char *v = theme ? sim_themes[c - gal_ncolors] : gal_colors[c - 1];
 		snprintf(name, nlen, "%s__%s", gallery[i].name, v);
-		snprintf(script, slen, "%s:%s %s", theme ? "theme" : "color", v, gallery[i].script);
+		size_t sl = 0;
+		if (theme) {
+			theme_prefix(script, slen, v);	// the night page also sets Day/Night
+			sl = strlen(script);
+		}
+		snprintf(script + sl, slen - sl, "%s%s%s%s", theme ? "" : "color:", theme ? "" : v, theme ? "" : " ",
+			 gallery[i].script);
 	}
 	return true;
 }
@@ -660,12 +723,53 @@ static int run_sheets(const char *dir, const char *geom)
 	return fails != 0;
 }
 
+static int run_interactive(const char *out, int scale, const char *script)
+{
+	char err[256];
+	if (!sim_run(script, err, sizeof err)) {
+		fprintf(stderr, "%s\n", err);
+		return 1;
+	}
+	if (!sim_save_png(out, scale)) {
+		fprintf(stderr, "can't write %s\n", out);
+		return 2;
+	}
+	puts("OK");
+	fflush(stdout);
+	char line[1025];
+	while (fgets(line, sizeof line, stdin) != NULL) {
+		size_t end = strcspn(line, "\r\n");
+		if (end >= sizeof line - 1) {
+			int c;
+			do {
+				c = getchar();
+			} while (c != '\n' && c != EOF);
+			puts("ERROR script too long");
+			fflush(stdout);
+			continue;
+		}
+		line[end] = '\0';
+		bool ok = sim_run(line, err, sizeof err);
+		if (!sim_save_png(out, scale)) {
+			fprintf(stderr, "can't write %s\n", out);
+			return 2;
+		}
+		if (ok)
+			puts("OK");
+		else
+			printf("ERROR %s\n", err);
+		fflush(stdout);
+	}
+	return ferror(stdin) ? 2 : 0;
+}
+
 int main(int argc, char **argv)
 {
 	const sim_geom_t *g = &sim_geoms[0];
 	sim_map_t map = SIM_MAP_K;
 	const char *script = "", *out = NULL;
 	int scale = 2;
+	bool interactive = false;
 	for (int i = 1; i < argc; i++) {
 		const char *a = argv[i];
 		const char *v = i + 1 < argc ? argv[i + 1] : NULL;
@@ -702,14 +806,22 @@ int main(int argc, char **argv)
 		} else if (strcmp(a, "--scale") == 0 && v != NULL) {
 			scale = atoi(v);
 			i++;
+		} else if (strcmp(a, "--interactive") == 0) {
+			interactive = true;
 		} else {
 			fprintf(stderr, "usage: uiSim [--geom G] [--map K|M|V|F] [--script S] [--out F.png] [--scale N] | "
-				"--gallery DIR | --sheets DIR [GEOM]\n");
+				"--interactive --out F.png | --gallery DIR | --sheets DIR [GEOM]\n");
 			return 2;
 		}
 	}
 	char err[256];
+	if (interactive && out == NULL) {
+		fprintf(stderr, "--interactive requires --out\n");
+		return 2;
+	}
 	sim_reset(g, map);
+	if (interactive)
+		return run_interactive(out, scale, script);
 	bool ok = sim_run(script, err, sizeof err);
 	if (!ok)
 		printf("FAIL %s\n", err);

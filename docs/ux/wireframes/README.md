@@ -14,11 +14,11 @@ Conventions:
 - `[TX]` `[RX]` pills: TX is red with the word, RX green with the word, idle gray. The word is always present (P5).
 - `▮▮▮▯` signal bars, `84%` battery, `✉2` unread messages (an envelope icon and the count), `⌖` GPS fix, `🔒` the key lock (a padlock icon, on mono too), `♦` privacy, `•` marks a temporary change.
 - UPPERCASE in a drawing marks the large font, not uppercase text.
-- The bottom hint row lists the keys that matter on that screen.
+- The bottom hint row lists the keys that matter on that screen. The panels look's full layout has none: its soft key bar names what OK and Back do, with the other keys between them ([panels-theme.md](../panels-theme.md) 6).
 
 Region order is identical on every class (status strip, place, talk target, activity, hint row), so a user who moves between radios finds things in the same place.
 
-The drawings are the design intent. What the firmware draws is in `../screens/<geometry>/` (`make -C tests/host ui-gallery`), one folder per display: `160x120i5` the DM-1701 (160x120, the lens hides 5 px left and right; top and bottom are used to the edge), `160x128` the MD-380 class, `240x320i10x5` the DM-32 (16 colors, anti-aliased fonts, lists and labels in 9x18; the bezel hides 10 px left and right, 5 px top and bottom), `128x64` mono, `240x320` full resolution. `../screens/sheets/<geometry>.png` shows every screen of a display on one page. Words on the screens follow the firmware, not these sketches (for example "TG 91" with a space, ages as "2m ago", hints as `Back` alone where Back just goes back).
+The drawings are the design intent. What the firmware draws is in `../screens/<geometry>/` (`make -C tests/host ui-gallery`), one folder per display: `160x120i5` the DM-1701 (160x120, the lens hides 5 px left and right; top and bottom are used to the edge), `160x128` the MD-380 class, `240x320i10x5` the DM-32 (16 colors, anti-aliased fonts, lists mostly in 9x18; the bezel hides 10 px left and right, 5 px top and bottom), `128x64` mono, `240x320` full resolution, `320x240` the GD-88 (landscape, the larger text), `220x176` the GD-88's smaller panel in the original look. These draw the reference (original) look, except `240x320i10x5`, which draws the panels look the DM-32 starts in. The panels look's compact layout has classes of its own: `160x128-panels` (the DB25-D), `160x128iL2T1-panels` (the MD-380, whose case hides two columns on the left and a row at the top) and `220x176iR10-panels` (the GD-88's smaller panel). `320x240iR10-panels` is the GD-88 at 310 x 240 in the panels look it starts in, the same frames as `../profile-samples/` ([panels-theme.md](../panels-theme.md)). `../screens/sheets/<geometry>.png` shows every screen of a display on one page. Words on the screens follow the firmware, not these sketches (for example "TG 91" with a space, ages as "2m ago", hints as `Back` alone where Back just goes back).
 
 ## The layout check
 
@@ -32,4 +32,4 @@ The drawings are the design intent. What the firmware draws is in `../screens/<g
 
 `RFOUNDRY_LAYOUT_SHOTS=DIR uiSim --layout` saves every screen it checked; `uiSim --ellipsis` lists every shortened text.
 
-Screens drawn in each file: Home idle (DMR and FM), RX, TX, dual watch Home, incoming message banner and message view, quick settings, Find (contact search), caller actions, Hub, talk target picker.
+Screens drawn in each file: Home idle (DMR and FM), RX, TX, dual watch Home, incoming message banner and message view, quick settings, Find (contact search), caller actions, Menu (then called Hub), talk target picker.

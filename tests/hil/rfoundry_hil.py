@@ -23,6 +23,9 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "bench"))
 
 from hil_run import RigError  # noqa: E402 (the tests import it from here too)
+import rfoundry_debug
+rfoundry_debug.DebugLink.hold_session = True    # noise from a transmission must not take the port during a test
+rfoundry_debug.DebugLink.hold_watch_s = 120     # and a link that dies restarts the radio, with a record of why
 from rfoundry_debug import (DebugLink, DebugLinkError, as_int, find_network_radios, find_ports,  # noqa: E402
                        parse_counters,
                        to_rgb, write_png, ACTIONS, PRESS, LONG, UP, APRS, APRS_OP_MESSAGE, APRS_OP_SEND_NOW,
@@ -640,12 +643,25 @@ class Radio:
         write_png(path, w, h, rows, scale)
         return path
 
-    def wait_for(self, pred, timeout=3.0, interval=0.1, sections=("core",), what="condition"):
-        """Poll the view until pred(view) is true; returns that view. AssertionError with the last view if not."""
+    def wait_for(self, pred, timeout=3.0, interval=0.1, sections=("core",), what="condition", quiet_s=0.0):
+        """Poll the view until pred(view) is true; returns that view. AssertionError with the last view if not.
+        quiet_s: while the radio keys up for that long (a CW ID), unanswered requests for up to that many seconds."""
         end = time.monotonic() + timeout
         v = {}
+        missed = None   # when the first unanswered request in a row was sent
         while True:
-            v = self.link.view(list(sections))
+            sent = time.monotonic()
+            try:
+                v = self.link.view(list(sections))
+            except DebugLinkError as e:
+                # One unanswered request is no fault: a key-up or burst can disturb a cable line shared with the PTT
+                # (docs/spec/gotchas.md 2.13). A second in a row (or quiet_s of them) is a radio that stopped answering
+                if e.status is not None or (missed is not None and sent - missed >= quiet_s):
+                    raise
+                if missed is None:
+                    missed = sent
+                continue
+            missed = None
             if pred(v):
                 return v
             if time.monotonic() > end:
@@ -723,18 +739,16 @@ class Radio:
         raise AssertionError(f"could not get to the Home screen (screen {self.screen()})")
 
     def auto_lock_off(self):
-        """Settings > Key lock > Auto lock back to Off (it cycles Off, 30 s, 60 s, 300 s). The session does this before
+        """Settings > Security & keypad lock > Auto lock back to Off (its pick list: Off, 30 s, 1 min, 5 min, the value
+        in use focused). The session does this before
         the first test: a run cut short inside test_auto_lock leaves it on, and a radio that locks its keys after 30 s
         fails every UI test after it. Returns True when it had to change it."""
         if as_int(self.view(["storage"]).get("settings.auto_lock_s"), 0) == 0:
             return False
         self.go_home()
-        for k in ("ok", "7", "9"):
+        for k in ("ok", "8", "7", "ok"):  # Auto lock is the group's first row
             self.press(k)
-        for _ in range(4):
-            if self.view(["storage"]).get("settings.auto_lock_s") == "0":
-                break
-            self.press("ok")
+        self.pick_first()
         self.press("back", LONG)
         self.wait_for(lambda v: v.get("settings.auto_lock_s") == "0", sections=("storage",), what="auto lock off")
         self.go_home()
@@ -756,17 +770,14 @@ class Radio:
                 self.privacy_slot_off()
 
     def privacy_slot_off(self):
-        """Privacy slot 1's key type to Off from the menu, which removes its key (each OK on the row steps the type
-        once). Returns True when it had to change it."""
+        """Privacy slot 1's key type to Off from the menu (Settings > Privacy > Key type, Off the pick list's first
+        value), which removes its key. Returns True when it had to change it."""
         if self.view(["storage"]).get("settings.privacy_type") in (None, "0"):
             return False
         self.go_home()
-        for k in ("ok", "7", "4"):
+        for k in ("ok", "8", "6", "ok"):  # Key type is the group's first row
             self.press(k)
-        for _ in range(3):
-            if self.view(["storage"]).get("settings.privacy_type") == "0":
-                break
-            self.press("ok")
+        self.pick_first()
         self.press("back", LONG)
         self.wait_for(lambda v: v.get("settings.privacy_type") == "0", sections=("storage",), what="privacy slot off")
         self.go_home()
@@ -780,9 +791,9 @@ class Radio:
         lang = self.view(["storage"]).get("settings.lang")
         if lang in (None, "en"):
             return None
-        self.go_home()
-        for k in ("ok", "7", "2", "up", "ok"):  # Language is the Display group's last row
-            self.press(k)
+        # Find knows it by its English name in every language
+        self.open_setting("Language", "SET_LABEL_LANGUAGE", "52648243")
+        self.press("ok")
         self.wait_for(lambda v: v.get("ui.screen") == "language", sections=("link",), what="the Language screen")
         for _ in range(16):  # English is the list's first row
             if as_int(self.view(["link"]).get("ui.focus"), 0) == 0:
@@ -793,8 +804,59 @@ class Radio:
         self.go_home()
         return lang
 
+    @staticmethod
+    def setting_labels(english, key):
+        """A setting row's label in English and in every catalog (core/ui/lang/*.po, its key's msgstr): what
+        ui.focus_label shows for it in the language in use"""
+        labels = {english}
+        lang_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "core", "ui", "lang")
+        for name in sorted(os.listdir(lang_dir)) if os.path.isdir(lang_dir) else []:
+            if not name.endswith(".po"):
+                continue
+            with open(os.path.join(lang_dir, name), encoding="utf-8") as f:
+                m = re.search(r'msgctxt "%s"\nmsgid "[^"]*"\nmsgstr "([^"]*)"' % re.escape(key), f.read())
+            if m and m.group(1):
+                labels.add(m.group(1))
+        return labels
+
+    def open_setting(self, english, key, digits, required=True):
+        """A setting opened through Settings > 0 (Find, which also works in the VFO): the digits typed, then Down to
+        the result whose label is the setting's (ui.focus_label, in any language: setting_labels), not the first
+        result, which may be a channel or a contact that matches the same keys; OK opens it in its group. False
+        (with required False) when Find doesn't list it."""
+        labels = self.setting_labels(english, key)
+        self.go_home()
+        for k in ("ok", "8", "0", *digits):
+            self.press(k)
+        self.wait_for(lambda v: v.get("ui.screen") == "find", sections=("link",), what="Find")
+        for _ in range(20):  # more than Find's rows
+            if self.view(["link"]).get("ui.focus_label") in labels:
+                break
+            self.press("down")
+        else:
+            if not required:
+                self.go_home()
+                return False
+            raise AssertionError(f"Find lists no {english} for {digits}")
+        self.press("ok")
+        self.wait_for(lambda v: v.get("ui.screen") == "group" and v.get("ui.focus_label") in labels,
+                      sections=("link",), what=f"{english} in its settings group")
+        return True
+
+    def pick_first(self):
+        """In a setting's pick list (ui.screen pick), its first value: Up to it, then OK."""
+        self.wait_for(lambda v: v.get("ui.screen") == "pick", sections=("link",), what="the pick list")
+        for _ in range(16):
+            if as_int(self.view(["link"]).get("ui.focus"), 0) == 0:
+                break
+            self.press("up")
+        self.press("ok")
+
     def ptt_for(self, seconds):
-        self.link.ptt_for(seconds)
+        try:
+            self.link.ptt_for(seconds)
+        except DebugLinkError:          # a key-up can disturb a cable line shared with the PTT and lose the reply: it is
+            time.sleep(seconds + 0.5)   # keyed anyway, and asking again would be lost too. The caller checks what went out
 
     # ── radio state: every test leaves the radio as it found it ──
     def snapshot(self):
@@ -1275,6 +1337,11 @@ class SdrBench:
             L = self._line()
             setattr(self, key, L.request(L.address(self.api_rx if rx else self.api), {"op": "info"}))
         return getattr(self, key)
+
+    def max_key_s(self, default):
+        """The TX board's longest single key-up (its info's tx.max_key_s); default when it states none"""
+        v = (self._api_info().get("tx") or {}).get("max_key_s")
+        return default if v is None else float(v)
 
     def has(self, feature):
         """Whether the TX board says it can do feature (its info's features, e.g. "dev_scale")"""
@@ -2004,8 +2071,9 @@ class SdrBench:
     def aprs_rx_start(self, freq, seconds, bw=APRS_RX_BW):
         """The receive board's own Bell 202 / AX.25 decode (an FM rx job with "aprs": true, the gateway's
         bench-api.md 14.6) on freq (MHz) for `seconds` from now, in the background; returns once the board receives,
-        so the radio can key next. No raw I/Q comes back. Finish with aprs_rx_result()."""
-        job = self.fm_rx_start(freq, seconds, bw=bw, aprs=True)
+        so the radio can key next. No raw I/Q comes back. Finish with aprs_rx_result(). The FM tests' squelch: the
+        board's default (10 dB over the floor) shut out a radio on its lowest power."""
+        job = self.fm_rx_start(freq, seconds, bw=bw, aprs=True, squelch_over_db=FM_SQUELCH_DB)
         job.seconds = float(seconds)
         return job
 

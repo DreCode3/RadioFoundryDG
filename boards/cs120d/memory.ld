@@ -9,8 +9,8 @@
  * ends there. What lies between the end of the stock application (0x0308D000) and 0x03200000 is not yet known: the
  * first test images stay below 0x0308C68C, which the install tool checks.
  *
- * SRAM (288 KB at 0x10000): RadioFoundry's region from 0x10000, and at the top the codec window 0x44E00..0x58000 (the
- * codec code is the GD-88's, hardware-cs120d.md 8). The modem SRAM window the codec's tables are copied to,
+ * SRAM (288 KB at 0x10000): RadioFoundry's region from 0x10000, and at the top the codec window 0x44E00..0x58000
+ * (hardware-cs120d.md 8). The modem SRAM window the codec's tables are copied to,
  * 0x180051B8..0x18007FF0, is reserved.
  *
  * The layout is the platform's (platform/hrc7000/common.ld). */

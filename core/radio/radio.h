@@ -98,7 +98,7 @@ typedef struct {
 	uint8_t beep_level;	// 0 = silent .. 100: the loudest a beep gets (it follows the volume up to this)
 	bool key_beep;		// radio_req_beep(BEEP_KEY) sounds
 	bool talk_permit;	// DMR: the talk permit tone when the voice goes on air (channels without no_beep)
-	uint8_t tones_off;	// Settings > Sound tones off, bit n for radio_tone_rows[n] (radio_keys.h); a key of the
+	uint8_t tones_off;	// Alert tones off, bit n for radio_tone_rows[n] (radio_keys.h); a key of the
 				// codeplug's settings area holds over it (docs/spec/codeplug-settings.md 5.2)
 	// Signaling tones (sigtone.h), by sig_event_t: where each sounds in DMR and FM (sig_out_t), 0 = the radio's own
 	// tone for the event (talk permit, call end, roger beep); and each event's chain of up to 10 steps, a frequency in
@@ -176,7 +176,8 @@ typedef struct {
 	bool to_us;		// private call to our ID
 	bool encrypted;		// privacy service option, PI or a PI header
 	bool emergency;		// the emergency service option
-	bool pi_header;		// a PI header was heard (an MI-based scheme: we can't decrypt it)
+	bool pi_header;		// a Privacy Indicator header was heard
+	bool privacy_blocked;	// the receiver could not use the call's encryption
 	char src_name[CODEPLUG_NAME_LEN + 1];	// codeplug contact, else the DMR ID database's text cut short, "" if unknown
 	char dst_name[CODEPLUG_NAME_LEN + 1];	// talkgroup name, "" if unknown
 	// The caller's position from an ETSI GPS Info LC (CONFIG_DMR_GPS, docs/spec/dmr-voice.md)
@@ -800,7 +801,8 @@ void radio_req_volume_override(int8_t step);
 // Hold the level in force and ignore the knob (the keys are locked), or follow the knob again: it takes the knob's
 // level at once. RAM only. Does nothing without a knob
 void radio_req_volume_hold(bool hold);
-// Whether the level follows a volume knob the MCU reads: Settings > Key lock > Knob when locked is shown only then
+// Whether the level follows a volume knob the MCU reads: Settings > Security & keypad lock > Knob when locked is shown
+// only then
 bool radio_volume_follows_knob(void);
 bool radio_volume_soft(void);
 // Whether the MCU can set the speaker level at all (the board has the hook): knob radios accept an override

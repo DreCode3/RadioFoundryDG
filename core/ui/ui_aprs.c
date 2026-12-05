@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// Tools > APRS (docs/spec/aprs.md 10): what APRS is doing (callsign, frequency, position, next beacon, or why nothing
+// Menu > Location > APRS (docs/spec/aprs.md 10): what APRS is doing (callsign, frequency, position, next beacon, or why nothing
 // can be sent) and the everyday choices, one row each: send now, automatic beacons, the frequency (region), the RF
 // power (as the channel, or a level of its own), the digipeater path (the hops), our SSID, the interval, SmartBeaconing, the
 // way out (radio / DMR / both), KISS on the host port, and the stations heard (receive builds). Where the position
-// comes from is the position service's (Settings > Location, ui_position.c). Stepping the frequency onto Custom
-// opens a frequency entry on that row. The rest (symbol, comment, digital
+// comes from is the position service's (Location settings, ui_position.c). Stepping the frequency onto Custom opens a
+// frequency entry on that row. The rest (symbol, comment, digital
 // destination, iGate, digipeater) is set with qdmr, the debug link or tools/rfoundry_debug.py (aprs.md 11).
 #include <string.h>
 #include "ui_nav.h"
@@ -220,8 +220,11 @@ static void aprs_enter(void)
 	freq_typing = false;
 }
 
-static const char *aprs_hint(void)
+static const char *aprs_hint(uint16_t *keys)
 {
+	UI_HINT_OK_ACTS(keys, freq_typing);	// OK sets the typed frequency: more than the list's usual pick
+	if (freq_typing)
+		UI_HINT_KEYS(keys, UI_KEY_SET, UI_KEY_BACK);
 	return freq_typing ? TR(APRS_HINT_TYPING, "0-9 type  OK set  Back") : TR(HINT_0_9_PICK_BACK, "0-9 pick  Back");
 }
 
@@ -397,6 +400,7 @@ static void aprs_select(uint16_t i, bool hold)
 
 const ui_scr_def_t ui_aprs_screen = {
 	.name = "aprs", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_HINT_FN, .prefix = TRX(WORD_APRS, "APRS"),
+	SCR_KEYS(UI_KEY_CHANGE, UI_KEY_BACK)
 	.hint_fn = aprs_hint,
 	.count = aprs_count, .item = aprs_item, .select = aprs_select, .key = aprs_key, .enter = aprs_enter,
 	.body = aprs_body,
@@ -448,8 +452,10 @@ static void heard_item(uint16_t i, ui_item_t *it)
 	}
 }
 
+// Not a field-use screen (P4's three levels): it is Menu > Location > APRS > Heard, as it was under Tools
 const ui_scr_def_t ui_aprs_heard_screen = {
-	.name = "aprs-heard", .flags = SF_LIST | SF_FIELD, .prefix = TRN(APRS_TITLE_HEARD, "Heard"),
+	.name = "aprs-heard", .flags = SF_LIST, .prefix = TRN(APRS_TITLE_HEARD, "Heard"),
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
 	.hint = TRN(HINT_BACK, "Back"),
 	.empty = TRN(APRS_EMPTY_NOTHING_HEARD, "Nothing heard yet"),
 	.count = heard_count, .item = heard_item, .select = heard_select,
@@ -588,7 +594,9 @@ static void station_select(uint16_t i, bool hold)
 }
 #endif
 const ui_scr_def_t ui_aprs_station_screen = {
-	.name = "aprs-station", .flags = SF_LIST | SF_FIELD, .prefix = TRN(APRS_TITLE_HEARD, "Heard"),
+	// Not a field-use screen: it is under Heard (above)
+	SCR_KEYS(UI_KEY_SELECT, UI_KEY_BACK)
+	.name = "aprs-station", .flags = SF_LIST, .prefix = TRN(APRS_TITLE_HEARD, "Heard"),
 	.hint = TRN(HINT_OK_CHOOSE_BACK, "OK choose  Back"),
 	.count = station_count, .item = station_item, .select = station_select, .title = station_title,
 };

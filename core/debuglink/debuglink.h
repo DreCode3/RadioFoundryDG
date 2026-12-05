@@ -111,8 +111,8 @@ enum {
 #define DL_SETTING_ENC_OPTIONS	31u	// the vocoder's encode options (VOCODER_OPT_*), RAM only
 #define DL_SETTING_ZS_OFFERS	32u	// zone share offers (zone_share_api.h), RAM only
 #define DL_SETTING_REF_TRIM	35u	// the reference trim, ppb two's complement (radio/ref_trim.h), RAM only
-#define DL_SETTING_TONES_OFF	36u	// Settings > Sound tones (radio_settings_t.tones_off)
-#define DL_SETTING_GPS		37u	// Settings > Location > GPS (settings_t.gps, board_t.gps)
+#define DL_SETTING_TONES_OFF	36u	// the Alert tones (Settings > Tones & alerts) (radio_settings_t.tones_off)
+#define DL_SETTING_GPS		37u	// Menu > Location > Location settings > GPS (settings_t.gps, board_t.gps)
 enum {
 	DL_OP_SCAN = 20, DL_OP_SCAN_VFO = 21, DL_OP_BEEP = 22, DL_OP_TONE_BURST = 23, DL_OP_SETTING = 24,
 	DL_OP_ROAM = 26, DL_OP_VIBRATE = 29, DL_OP_VOLUME = 30, DL_OP_DMR_FIELDS = 31, DL_OP_VFO_COPY = 32,

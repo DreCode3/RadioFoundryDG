@@ -20,6 +20,7 @@
 #define UI_ENTRY_MHZ	3
 #define UI_QUICK_TILES	9
 #define UI_TALL_PX	200	// displays at least this high keep the whole status strip above a screen's title row
+#define UI_DENY_WRAP_W	160	// a compact layout at most this wide: a refused PTT's reason wraps onto two lines
 #define UI_BANNER_TEXT	64	// two lines at the widest display class
 
 // Banners (information-architecture.md 3, "Banners and interruptions"): over any screen, no focus change
@@ -59,6 +60,9 @@ typedef struct {
 	char name[CODEPLUG_NAME_LEN + 1];
 	char zone[CODEPLUG_NAME_LEN + 1];	// the zone's name, "VFO" for the VFO
 	char target[32];	// what PTT talks to here on DMR: "TG 3100 USA" ("" on FM: Home shows the frequency)
+#if UI_THEME_DISPLAY_OPTS
+	char target_label[CODEPLUG_NAME_LEN + 1];	// the target's label for Commercial Home
+#endif
 	char detail[24];	// the rest, short: "TS1 CC1" (DMR), "T100.0 25k" (FM)
 	bool rx;		// a call or signal coming in on it now (on two receivers, both can)
 	bool heard;		// its audio is playing (with two calls at once, one of them)
@@ -119,20 +123,45 @@ typedef struct {
 	// Here, in the byte before auto_lock_s that was padding: the radio with the least RAM has none to spare in its
 	// maximal build
 	bool label_first;	// Home's talk line: the talkgroup's name before its number (Settings > Display, a side key)
-	uint16_t auto_lock_s;	// lock the keys after this long without a key press, 0 = never (Settings > Keys)
-	bool alias_show;	// show received talker aliases (Settings > Talk & listen)
+	uint16_t auto_lock_s;	// lock the keys after this long without a key press, 0 = never (Settings > Security & keypad lock)
+	bool alias_show;	// show received talker aliases (Settings > Call settings)
 	bool ptt_locked;	// PTT works while the keys are locked (Settings > Privacy)
-	bool hear_all_default;	// hear all on whenever a DMR channel is selected (Settings > Talk & listen)
-	bool message_tone;	// a tone when a message arrives (Settings > Sound)
-	bool vibrate;		// vibrate for messages, calls to us, emergencies (Settings > Sound, CONFIG_VIBRATE)
-	uint8_t updown;		// what Up / Down change on Home: 0 channel, 1 zone, 2 talk target (Settings > Keys)
-	uint8_t low_batt_pct;	// warn at this battery percent, 0 = never (Settings > Power saving)
-	uint8_t volume;		// speaker volume step 0..RADIO_VOLUME_MAX of a radio without a knob (the volume screen, Settings > Sound)
+	bool hear_all_default;	// hear all on whenever a DMR channel is selected (Settings > Call settings)
+	bool message_tone;	// a tone when a message arrives (Settings > Tones & alerts > Alert tones)
+	bool vibrate;		// vibrate for messages, calls to us, emergencies (Settings > Tones & alerts, CONFIG_VIBRATE)
+	uint8_t updown;		// what Up / Down change on Home: 0 channel, 1 zone, 2 talk target (Settings > Buttons)
+	uint8_t low_batt_pct;	// warn at this battery percent, 0 = never (Settings > Display)
+	uint8_t volume;		// speaker volume step 0..RADIO_VOLUME_MAX of a radio without a knob (the volume screen, Settings > Tones & alerts)
 	int8_t volbar;		// the knob was turned: its step in the bar over the screen (ui_draw_volume_bar), -1 = none
 	bool knob_lock;		// the volume knob does nothing while the keys are locked (Knob when locked Off)
-	uint16_t auto_off_min;	// switch off after this long without use, 0 = never (Settings > Power saving)
+	uint16_t auto_off_min;	// switch off after this long without use, 0 = never (Settings > Display)
 	uint16_t unread;	// unread messages
 	const char *home_hint;	// the hint for Home's idle state, built from the board's keys ("OK Menu *Quick #Joe")
+#if CONFIG_KEY_ASSIGN
+	const char *home_soft_key_label;	// NULL without an assignable Back key, empty for Nothing
+#endif
+#if UI_THEME_DISPLAY_OPTS
+	uint8_t gui_profile;	// 0 Commercial, 1 Amateur
+	bool gui_night;
+#endif
+#if UI_THEME_KEYS && CONFIG_KEY_ASSIGN
+	bool home_soft_key_back;	// Home's assignable soft key does Back's own job: a bar that names it says what
+#endif					// Back does there (end reply, stop scan, ...), not the key's label
+#if UI_THEME_GPS_CLOCK
+	bool gps_clock;		// show the GPS date and time while idle
+	bool gps_fix;
+	uint32_t gps_utc_ymd;	// YYYYMMDD, 0 without a valid GPS date and time
+	uint32_t gps_utc_hms;	// HHMMSS
+#endif
+// The simulator's states for a theme's own status icons
+#if UI_THEME_SELECT
+#ifdef GFX_FIT_TRACE
+	bool gui_sim_recording, gui_sim_dstar, gui_sim_talkaround;
+	uint8_t gui_sim_bt;	// 0 off, 1 on, 2 connected
+	uint8_t gui_sim_crypt;	// 0 radio state, 1 ARC4, 2 AES
+	bool gui_sim_still;	// sliding text holds its start (the simulator: a frame after a wait is the same)
+#endif
+#endif
 	ui_banner_t banner;
 #if CONFIG_DUAL_WATCH
 	ui_dual_t dual;
@@ -162,6 +191,10 @@ typedef struct {
 	int activity_y, activity_h;
 	int hint_y;
 	int row_h;		// list row height
+#if UI_THEME_FIT
+	int free_y;		// with Hint row off, where a screen's rows may end: a theme whose bar stays and whose hint row's
+				// room is then free (a compact layout); 0: hint_y
+#endif
 } ui_layout_t;
 
 extern ui_layout_t ui_layout;
@@ -171,11 +204,11 @@ extern ui_layout_t ui_layout;
 enum { UI_USB_NET_OFF, UI_USB_NET_WAIT, UI_USB_NET_UP };
 
 // ui_state_t.gps: the status strip's GPS icon, a satellite dish. None on a radio without a GPS (board_has_gps: a module
-// detected after start-up gets it then); hollow while Settings > Location > GPS is off; solid while it is on without a
+// detected after start-up gets it then); hollow while Location settings > GPS is off; solid while it is on without a
 // fix, silent included; with a fix, solid with its feed arm and two waves
 enum { UI_GPS_NONE, UI_GPS_OFF, UI_GPS_SEARCH, UI_GPS_FIX };
 
-// Colors carry meaning only (P5); every color cue also has a word. On 1 bpp panels everything is ink on paper and
+// Colors carry meaning only (P5); every color cue also has a word. On 1 bpp displays everything is ink on paper and
 // pills are inverse video
 typedef struct {
 	color_t bg, fg, dim, line, tx, rx, warn, idle, pill_fg, pill_dark_fg, focus, hint_bg, priv;
@@ -184,12 +217,19 @@ typedef struct {
 	color_t chnum;			// Home's channel number
 	color_t strip_bg;		// the filled status strip's background (its text is pill_dark_fg)
 	color_t strip_warn;		// warnings on it
+#if UI_THEME_EDIT_COLOR
+	color_t edit;			// a value being typed (the theme's accent; the reference theme's focus color)
+#endif
 } ui_colors_t;
 extern ui_colors_t ui_col;
 // Color theme on color displays (Settings > Display), the values of settings_t.theme. Night is shades of pure red
-// on black, for eyes adapted to the dark: it has no highlight color of its own choosing
+// on black, for eyes adapted to the dark: it has no highlight color of its own choosing.
+// These numbers are the reference theme's palettes only. Another theme numbers its own palettes from 0 too (one with
+// UI_PALETTE_DAY and _NIGHT, ui_theme.h), so ui_theme_get() == UI_THEME_LIGHT is also true under its Night:
+// shared code tests one of these only where the reference theme is in use, or asks the theme through an option
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_COUNT };
-// After ui_layout_init; a value out of range is the dark theme
+// The palette of the theme in use (ui_theme.h): for the reference theme UI_THEME_*. After ui_layout_init; a value
+// out of range is the first, the dark theme
 void ui_theme_set(uint8_t theme);
 uint8_t ui_theme_get(void);
 // Color displays (Settings > Display): the highlight color (UI_ACCENT_*, ui_svc.h) for list and tile focus and Home's
@@ -205,11 +245,65 @@ void ui_layout_init(void);
 extern uint32_t ui_strip_draws;
 // Hint rows drawn (keys or a toast): a frame that drew one left the row free of the screen's own content
 extern uint32_t ui_hint_draws;
+// This frame drew an overlay over the screen's own content (a banner, a toast on two lines: ui_overlay_top; the app
+// clears it before each frame): what the screen drew there wasn't seen (ui_app's covered)
+extern bool ui_overlay_drawn;
+// The focused row's label as the list last drew it, as words (the debug link's ui.focus_label; "" before a list is
+// drawn and after a frame with no focused row).
+// Written inside ui_crit_enter / ui_crit_exit, the UI task's critical section (ui.c: the RTOS's; single-task builds:
+// nothing, ui_svc_stub.c), as another task copies it inside them too
+extern char ui_focus_drawn[36];
+void ui_crit_enter(void);
+void ui_crit_exit(void);
 int ui_draw_top(const radio_view_t *v, const ui_state_t *s, const char *prefix, const char *name);
 void ui_draw_title(const font_t *f, int x, int y, int max_w, const char *prefix, const char *name, color_t c);
 void ui_draw_hint(const char *text, bool toast);
-// The bottom row: the toast if there is one, else the hint (unless hints are off)
-void ui_draw_bottom(const ui_state_t *s, const char *hint);
+
+// What OK and Back do on a screen, as ids, never text: a theme whose soft key bar names the two keys' actions (a full
+// layout without a hint row) shows its own word for each. A screen declares them with its hint (ui_scr_def_t.keys,
+// SCR_KEYS; a hint_fn; ui_draw_bottom's keys): OK's in the low byte, Back's in the high one (UI_KEYS). Only a build with
+// such a theme has them (UI_THEME_KEYS): without one the macros below drop them unread
+#if UI_THEME_KEYS
+typedef enum {
+	UI_KEY_NONE,		// no label: the key does nothing here, or nothing worth a word
+	// OK's
+	UI_KEY_OPEN, UI_KEY_SELECT, UI_KEY_CHANGE, UI_KEY_SAVE, UI_KEY_TALK, UI_KEY_GO, UI_KEY_SEND, UI_KEY_ADD,
+	UI_KEY_USE, UI_KEY_EDIT, UI_KEY_NEXT, UI_KEY_DONE, UI_KEY_SET, UI_KEY_TUNE, UI_KEY_WATCH, UI_KEY_TRACK,
+	UI_KEY_STOP, UI_KEY_ACKNOWLEDGE, UI_KEY_KEEP, UI_KEY_MENU,
+	// Back's
+	UI_KEY_BACK, UI_KEY_CANCEL, UI_KEY_DELETE, UI_KEY_KEEP_EDITING, UI_KEY_HIDE, UI_KEY_UNDO, UI_KEY_END_REPLY,
+	UI_KEY_STOP_SCAN, UI_KEY_MONITOR_OFF, UI_KEY_DEFAULT,
+	UI_KEY_COUNT
+} ui_key_t;
+#define UI_KEYS(ok, back)	((uint16_t)((unsigned)(ok) | (unsigned)(back) << 8))
+#define UI_KEYS_OK(k)		((unsigned)(k) & 0x7Fu)
+#define UI_KEYS_BACK(k)		((unsigned)(k) >> 8 & 0x7Fu)
+// With the keys, not a key: OK does more than open or pick a list's row (SF_OK_ACTS, ui_list_t.ok_acts), for the
+// compact layout's hint row, which keeps such an OK group
+#define UI_KEYS_OK_ACTS		0x80u
+// ... Home's hint is a note (why PTT is refused and its fix, a hardware option's path, no codec), not a key's group
+#define UI_KEYS_NOTE		0x8000u
+// The bottom row: the toast if there is one, else the hint (unless hints are off), OK and Back doing what keys says
+void ui_draw_bottom_keys(const ui_state_t *s, const char *hint, uint16_t keys);
+#define ui_draw_bottom(s, hint, keys)	ui_draw_bottom_keys(s, hint, keys)
+// A hint (not a toast) whose keys do what keys says
+void ui_draw_hint_keys(const char *text, uint16_t keys);
+// A function's parameter for the keys it fills in, and the argument for it
+#define UI_KEYS_PARAM(name)	, uint16_t *name
+#define UI_KEYS_VALUE(name)	, uint16_t name
+#define UI_KEYS_ARG(x)		, (x)
+#define UI_SET_KEYS(p, ok, back)	(*(p) = UI_KEYS(ok, back))
+#define UI_PUT_KEYS(p, keys)		(*(p) = (uint16_t)(keys))
+#else
+void ui_draw_bottom_keys(const ui_state_t *s, const char *hint);
+#define ui_draw_bottom(s, hint, keys)	ui_draw_bottom_keys(s, hint)
+#define ui_draw_hint_keys(text, keys)	ui_draw_hint(text, false)
+#define UI_KEYS_PARAM(name)
+#define UI_KEYS_VALUE(name)
+#define UI_KEYS_ARG(x)
+#define UI_SET_KEYS(p, ok, back)	((void)0)
+#define UI_PUT_KEYS(p, keys)		((void)0)
+#endif
 // The banner, if one is up, over the lower part of the screen
 void ui_draw_banner(const ui_state_t *s);
 
@@ -220,12 +314,32 @@ void ui_draw_banner(const ui_state_t *s);
 #define UI_ITEM_EDIT	0x08u	// the row's inline editor is open
 #define UI_ITEM_INFO	0x10u	// a text line, not something to pick (never focused)
 #define UI_ITEM_PREVIEW	0x20u	// the label is the start of a longer text (a message): shortened at its end, not the middle
+// A theme with colors of its own for these (bright red, bright green, kept on the focus) draws them in them; the
+// reference theme draws the row as the flag it also has, if any (WARN on a destructive choice, TEMP on a changed channel
+// value)
+#define UI_ITEM_NEG	0x40u	// a choice that removes, discards or resets something
+#define UI_ITEM_CHANGED	0x80u	// a value changed from the one stored (an editor's), not saved yet
+
+#if UI_THEME_MENU_GRID
+// A theme's icon for a Menu or Settings entry, named for what it shows (the pictures are the theme's)
+typedef enum {
+	UI_MENU_ICON_NONE, UI_MENU_ICON_AUDIO, UI_MENU_ICON_DISPLAY, UI_MENU_ICON_CALL, UI_MENU_ICON_PRIVACY,
+	UI_MENU_ICON_LOCATION, UI_MENU_ICON_CONNECTIONS, UI_MENU_ICON_KEYS, UI_MENU_ICON_LOCK, UI_MENU_ICON_RADIO,
+	UI_MENU_ICON_TONES, UI_MENU_ICON_ADVANCED, UI_MENU_ICON_POWER, UI_MENU_ICON_FIND, UI_MENU_ICON_CONTACTS,
+	UI_MENU_ICON_MESSAGES, UI_MENU_ICON_RECENT, UI_MENU_ICON_ZONES, UI_MENU_ICON_RECEIVE, UI_MENU_ICON_SCAN,
+	UI_MENU_ICON_SETTINGS,
+	UI_MENU_ICON_COUNT,
+} ui_menu_icon_t;
+#endif
 
 typedef struct {
 	char label[36];
 	char value[44];		// may hold text alternates (font.h); an empty last alternate leaves the value out
 	char num;		// key shown before the label ('1'..'9', '0'), 0 = none
 	uint8_t flags;
+#if UI_THEME_MENU_GRID
+	uint8_t icon;			// a top-level Menu or Settings entry
+#endif
 } ui_item_t;
 
 typedef void (*ui_item_fn)(uint16_t i, ui_item_t *it);
@@ -240,7 +354,22 @@ typedef struct {
 	ui_item_fn item;
 	const char *empty;		// shown when count is 0
 	const char *hint;
+#if UI_THEME_MENU_GRID
+	// What the list is (UI_LIST_*), for a theme that draws some kinds its own way; the reference theme draws them all
+	// alike
+	uint8_t kind;
+#endif
+#if UI_THEME_KEYS
+	bool numbered;			// numeric shortcuts select entries
+	bool ok_acts;			// OK does more than open or pick a row (SF_OK_ACTS): its hint isn't the usual one
+	bool back_acts;			// Back does more than leave (SF_BACK_ACTS)
+	uint16_t keys;			// what OK and Back do (UI_KEYS)
+#endif
 } ui_list_t;
+#if UI_THEME_MENU_GRID
+// ui_list_t.kind: a list of rows, the first level of a menu (Settings), the main menu (Menu)
+enum { UI_LIST_PLAIN, UI_LIST_MENU, UI_LIST_HUB };
+#endif
 
 void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l);
 // A page of text (About, a message) in the smallest font, word-wrapped, never shortened: lines from *first on (clamped
@@ -248,10 +377,14 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 // status strip only while the radio isn't idle. Returns the largest *first (0: all fits)
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels);
-// Rows that fit below the title (and header) on this display, for paging
-int ui_list_rows(const ui_list_t *l);
+// ... a confirmation's body (SF_CONFIRM) on its pages before its rows take a key: the confirmation's hint once its last
+// line shows; *page the lines a page shows
+int ui_draw_confirm_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, const char *hint UI_KEYS_VALUE(keys), uint8_t *page);
 // The list's body fits above its rows as ui_draw_list draws it, without being shortened
 bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l);
+// The rows the last ui_draw_list drew (from *top on): a key picks only one of those on a screen that decides (ui_app.c)
+extern uint8_t ui_list_shown;
 
 // The boot screen: the mark, the name, the owner's two boot text lines (empty: left out), board and version
 void ui_draw_splash(const char *board_name, const char *version, const char *line1, const char *line2);

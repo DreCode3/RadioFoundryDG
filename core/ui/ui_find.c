@@ -27,24 +27,34 @@
 #define FIND_KEYS	12
 #define FIND_MAX	16
 
-// Places Find opens by name or synonym; the Tools pages hold settings of their own that aren't in Settings. The
-// synonyms are English search words, not shown
+// Places Find opens by name or synonym (Menu's entries and pages with settings of their own that aren't in Settings), with
+// the frame argument they open with (Programming: its group). The synonyms are English search words, not shown
 static const struct {
 	tr_id_t name;
 	const char *syn;
-	uint8_t scr;
+	uint8_t scr, arg;
 } places[] = {
-	{ TRN(TITLE_CONTACTS, "Contacts"), NULL, SCR_CONTACTS }, { TRN(TITLE_MESSAGES, "Messages"), NULL,
-		SCR_MESSAGES },
-	{ TRN(TITLE_RECENT, "Recent"), NULL, SCR_RECENT }, { TRN(TITLE_CHANNELS, "Channels"), NULL, SCR_ZONES },
-		{ TRN(TITLE_TOOLS, "Tools"), NULL, SCR_TOOLS },
-	{ TRN(TITLE_SETTINGS, "Settings"), NULL, SCR_SETTINGS },
-	{ TRX(WORD_VFO, "VFO"), NULL, SCR_ZONES },
+	{ TRN(TITLE_CONTACTS, "Contacts"), NULL, SCR_CONTACTS, 0 }, { TRN(TITLE_MESSAGES, "Messages"), NULL,
+		SCR_MESSAGES, 0 },
+	{ TRN(TITLE_CALL_LOG, "Call log"), "recent heard missed calls", SCR_RECENT, 0 },
+	{ TRN(TITLE_ZONES, "Zones"), "channels", SCR_ZONES, 0 },	// Menu 4; its old name a synonym
 #if CONFIG_DMR_ROAMING
-	{ TRN(TITLE_ROAMING, "Roaming"), "roam site survey beacon interval length wake probe lock", SCR_ROAM },
+	// Before Scan & Roam, whose name also has the word: "roam" finds Roaming first
+	{ TRN(TITLE_ROAMING, "Roaming"), "roam site survey beacon interval length wake probe lock", SCR_ROAM, 0 },
 #endif
+	{ TRN(TITLE_SCAN_ROAM, "Scan & Roam"), NULL, SCR_SCAN_MENU, 0 },
+	{ TRN(TITLE_LOCATION, "Location"), "position GPS", SCR_LOCATION, 0 },
+	{ TRN(TITLE_CONNECTIONS, TEXT_ALT_OPEN "Connections" TEXT_ALT_NEXT "Links" TEXT_ALT_CLOSE),
+		"hotspot USB network SFR tools", SCR_CONNECTIONS, 0 },
+	{ TRN(TITLE_SETTINGS, "Settings"), NULL, SCR_SETTINGS, 0 },
+	{ TRN(SET_ROW_PROGRAMMING, "Programming"), NULL, SCR_GROUP, UI_GROUP_PROGRAMMING },
+	{ TRX(WORD_VFO, "VFO"), NULL, SCR_ZONES, 0 },
 #if CONFIG_APRS
-	{ TRX(WORD_APRS, "APRS"), "beacon smartbeaconing symbol path kiss tnc gps", SCR_APRS },
+	{ TRX(WORD_APRS, "APRS"), "beacon smartbeaconing symbol path kiss tnc gps", SCR_APRS, 0 },
+#endif
+#if UI_DATA_SERVICES
+	{ TRN(SET_ROW_DATA_SERVICES, "Data services"), "ARS registration presence server IP gateway off-net",
+		SCR_DATA_SERVICES, 0 },
 #endif
 };
 #define PLACES_N	((uint8_t)(sizeof places / sizeof places[0]))
@@ -68,6 +78,7 @@ static uint16_t priv_index;	// the private contact whose ID is the digits (its n
 // Settings and places reachable by name (ui_menus.c)
 uint8_t ui_set_group_count(void);
 tr_id_t ui_set_group_name(uint8_t g);
+uint8_t ui_set_group_info(void);	// Radio info's group: read-only values, not settings
 uint8_t ui_set_item_count(uint8_t g);
 // The name in the language in use, or in English
 const char *ui_set_item_name(uint8_t g, uint8_t i, bool english, const char **synonyms);
@@ -105,7 +116,9 @@ bool ui_t9_match(const char *text, const char *keys)
 		return true;
 	bool start = true;
 	for (const char *p = text; *p; p++) {
-		bool sep = *p == ' ' || *p == '-' || *p == '.' || *p == '/' || *p == '_';
+		// Text alternates' marks too: each alternate's words are found (font.h)
+		bool sep = *p == ' ' || *p == '-' || *p == '.' || *p == '/' || *p == '_' || *p == TEXT_ALT_OPEN[0] ||
+			   *p == TEXT_ALT_NEXT[0] || *p == TEXT_ALT_CLOSE[0];
 		if (start && !sep && word_match(p, keys))
 			return true;
 		start = sep;
@@ -231,10 +244,13 @@ void ui_find_run(void)
 		const char *name = tr(places[i].name), *en = tr_en(places[i].name);
 		if (ui_t9_match(name, query) || (en != name && ui_t9_match(en, query)) ||
 		    (places[i].syn && ui_t9_match(places[i].syn, query)))
-			add(FR_PLACE, (uint32_t)i << 8 | places[i].scr);
+			add(FR_PLACE, i);
 	}
 	found = 0;
-	for (uint8_t g = 0; g < ui_set_group_count() && len >= 2; g++) {
+	uint8_t groups = ui_set_group_count(), info = ui_set_group_info();
+	for (uint8_t k = 0; k < groups && len >= 2; k++) {
+		// Radio info's values last: a setting to change comes first in the three ("GPS" finds Answer GPS requests)
+		uint8_t g = k < info ? k : k + 1u < groups ? (uint8_t)(k + 1u) : info;
 		for (uint8_t i = 0; i < ui_set_item_count(g) && found < 3; i++) {
 			const char *syn = NULL;
 			if (ui_t9_match(ui_set_item_name(g, i, false, &syn), query) ||
@@ -372,7 +388,7 @@ static void find_item(uint16_t i, ui_item_t *it)
 		}
 		break;
 	case FR_TG:
-		sb_str(&b, TR(FIND_ROW_TALK_TO_TG, "Talk to TG "));
+		sb_str(&b, TR(FIND_ROW_USE_TG, "Use TG "));
 		sb_u32(&b, r->ref, 1);
 		sb_str(&vb, TR(CHIP_NOT_SAVED, TEXT_ALT_OPEN "Not saved" TEXT_ALT_NEXT TEXT_ALT_CLOSE));
 		break;
@@ -406,7 +422,7 @@ static void find_item(uint16_t i, ui_item_t *it)
 		break;
 	}
 	case FR_PLACE: {
-		sb_str(&b, tr(places[(r->ref >> 8) % PLACES_N].name));
+		sb_str(&b, tr(places[r->ref % PLACES_N].name));
 		sb_str(&vb, TR(FIND_CHIP_MENU, "Menu"));
 		break;
 	}
@@ -459,9 +475,11 @@ static void find_select(uint16_t i, bool hold)
 	case FR_SETTING:
 		ui_open_setting((uint8_t)(r->ref >> 8), (uint8_t)r->ref);
 		break;
-	case FR_PLACE:
-		ui_push((uint8_t)r->ref, 0);
+	case FR_PLACE: {
+		uint8_t p = (uint8_t)(r->ref % PLACES_N);
+		ui_push(places[p].scr, places[p].arg);
 		break;
+	}
 	default:
 		break;
 	}
@@ -504,7 +522,8 @@ static bool find_key(const input_event_t *ev)
 
 const ui_scr_def_t ui_find_screen = {
 	.name = "find", .flags = SF_LIST | SF_FIND | SF_FIELD,
-	.hint = TRN(FIND_HINT, "PTT talk  OK open  # more"),
+	SCR_KEYS(UI_KEY_OPEN, UI_KEY_BACK)
+	.hint = TRN(FIND_HINT, TEXT_ALT_OPEN "PTT talk  OK open  # more" TEXT_ALT_NEXT "OK open  # more" TEXT_ALT_CLOSE),
 	.empty = TRN(LIST_EMPTY_NO_MATCH, "No match: Back deletes a key"),
 	.count = find_count, .item = find_item, .select = find_select, .context = find_context, .target = find_target,
 	.key = find_key,

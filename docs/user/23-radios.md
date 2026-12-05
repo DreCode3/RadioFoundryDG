@@ -16,6 +16,7 @@ and what has been checked on it.
 | [TYT MD-380](#tyt-md-380) | TYT MD-390, Retevis RT3 | FM with CTCSS both ways, DMR voice and SMS in simplex and through a repeater or hotspot on either slot, and codeplug and ID database programming work on a UHF radio. Open: DCS, the tone deviation and the untested VHF image. |
 | [TYT MD-UV380](#tyt-md-uv380) | TYT MD-UV390, Retevis RT3S, TYT MD-UV390 Plus 10 W | Built on the UV380 family code, with the MD-UV380's keys, display, power tables and GPS. Run on radios by community testers. |
 | [TYT MD-9600](#tyt-md-9600) | Retevis RT90 | One image serves every board revision. On a V1-V3 radio, FM and DMR on both bands, DMR voice and data, text messages, roaming, scan, dual watch, APRS, the hotspot, each split duplex half and the USB network services work on air, with every power level checked on a wattmeter on both bands. V4A/V5 boards are detected; on older boards the radio asks for the revision once. Open: V4 boards have not run on a radio, one V4A/V5 report has DMR transmit dropping out (#750), and SFR loses inbound voice frames. |
+| [Radioddity GD-88](#radioddity-gd-88) | Kydera DR-880UV | Analog FM, DMR voice and data, P25 and NXDN voice, dual watch on the second receiver, transmit, saved settings and the host link work on the radio. Open: a wattmeter check of the power levels. |
 | [Retevis RT10](#retevis-rt10) |  | Boots from the boot ROM with the host link, stub entry, the watchdog and the crash log. FM receive with CTCSS/DCS decode, FM transmit, DMR transmit and receive with the radio's own codec, P25 (conventional, and trunked transmit) and NXDN at 4800 bit/s on stored channels, and APRS transmit work on the radio. |
 | [Connect Systems CS120D](#connect-systems-cs120d) | Covalue DR5810S | Bring-up: the board's pins, display and keys are written from the manufacturer's schematic and not yet run on the radio. Open: receive, transmit, the PC link and storage. |
 <!-- end generated -->
@@ -32,7 +33,7 @@ The manual names keys by the job they do. Each radio puts those jobs on its own 
 | **Back** | Back one level / Home | Red Back key | Red Back key | Red Back key | Red Back key | B/E key | Back key |
 | **Up**, **Down** | Move the focus / repeat | Arrow keys | Arrow keys | Arrow keys | Up and Down keys | None: turn the knob | Up and Down keys |
 | **\*** | Quick settings / lock or unlock the keys | **\*** | **\*** | **\*** | **\*** | P1 | **\*** |
-| **#** | Actions / Recent | **#** | **#** | **#** | **#** | P2 | **#** |
+| **#** | Actions / talk target picker | **#** | **#** | **#** | **#** | P2 | **#** |
 | **0** to **9** | Number keys | Number keys | Number keys | Number keys | Number keys | None | Number keys |
 | **Monitor** | FM: squelch open while held. DMR: digital monitor on / off | SK1 | SK1 | SK1 | SK1 | P3 | SK1 |
 | **Talk target** | Talk target picker | Hold **#** | Hold **#** | Hold **#** | Hold **#** | Hold **P2** | Hold **#** |
@@ -44,8 +45,8 @@ The manual names keys by the job they do. Each radio puts those jobs on its own 
 | **PTT** | Transmit | PTT | PTT | PTT | PTT | PTT on the microphone | PTT |
 | Channel knob | One step per click | Channel knob | Channel switch (16 positions) | Channel knob | Channel knob | Front knob | None: Up and Down |
 
-These are the defaults. **Settings > Keys** can give other jobs to every key the menus don't need
-([Settings](17-settings.md#keys-key-8)):
+These are the defaults. **Settings > Buttons** can give other jobs to every key the menus don't need
+([Settings](17-settings.md#buttons-key-8)):
 
 | Radio | Keys you can set |
 |---|---|
@@ -89,7 +90,7 @@ yet, and the core doesn't use them.
 | DB25-D PRO | Pseudo, one receiver. Not checked on air. Its second BK4819 chip is a local oscillator for the receive chain, not a second receiver | Hold the **TONE/T.SEL** key | A press of **TONE/T.SEL** |
 | DM-1801 Pro | Pseudo, one receiver. Not checked on air | Hold the **A/B** key, **\***, **7**, or hold **SK2** | The **A/B** key or **SK2** (a press), **Left** / **Right** |
 
-Holding **SK2** is dual watch on every radio that has an SK2, and on the DB25-D PRO holding the tone key is. A press of
+Holding **SK2** is dual watch on every radio in this table that has an SK2, and on the DB25-D PRO holding the tone key is. A press of
 **SK2** (the tone key on the DB25-D PRO) switches A / B, and with dual watch off says "Turn on dual watch first". The
 DM-1801 Pro's A/B key does both: a press switches A / B, a hold starts and stops dual watch. On it the zones are on **Left** / **Right**, or in the Zones menu.
 
@@ -147,6 +148,23 @@ The Codeplug Editor converts these when you open them ([Files](04-programming.md
 | DM-1701, RT84 | The web installer's backup, a dump of the radio's data flash | The manufacturer's MD-UV380 family CPS file (`.rdt`): `dmrconf decode --manufacturer --radio dm1701 FILE.rdt FILE.yaml`, then open the YAML |
 | MD-380, MD-390, RT3 | The web installer's backup, a dump of the radio's data flash, the manufacturer's CPS file (`.rdt`) | |
 | DM-32UV | The web installer's backup taken on the stock firmware, its `data-memory.bin` or `original-channels.bin` (the first 84 channels) | Past 84 channels, or offline: `tools/backup_codeplug.py BACKUP.zip -o DIR`, then open `DIR/<name>-ported.yaml` ([From a web installer backup](19-moving-from-stock-dm32.md#from-a-web-installer-backup)) |
+
+## Each radio's look
+
+The look a radio starts in (as a new radio or after a factory reset), and whether **Settings > Display > Theme** can
+switch it to the other look ([Settings](17-settings.md#display-key-1)).
+
+| Radio | Starts in | Other look |
+|---|---|---|
+| Baofeng DM-1701 | Original | None, because the visible screen is too small for the Panels look |
+| TYT MD-380 | Original | Panels, in its layout for small screens (no GPS clock) |
+| TYT MD-UV380 | Original | None in the standard firmware, because the Panels look doesn't fit in its flash |
+| Baofeng DM-32UV | Panels | Original |
+| Radioddity DB25-D PRO | Original | Panels, in its layout for small screens (no GPS clock) |
+| Baofeng DM-1801 Pro, TYT MD-9600 | Original | None, because the screen is monochrome |
+| Radioddity GD-88 | Panels (in its layout for small screens on units with the 220 × 176 screen) | Original |
+
+The Retevis RT10 has no display.
 
 ## Baofeng DM-1701
 
@@ -219,7 +237,8 @@ can't, the radio comes back after 2 s and shows "Couldn't switch off / Turn the 
 ### DM-1701 display
 
 A 160 x 128 color screen with the top 8 rows hidden: 160 x 120 visible. The screenshots in this
-manual are this size.
+manual are this size. With 5 pixels hidden at each side by the lens, the screen is too small for the Panels look, so
+the radio has the Original look only.
 
 ### DM-1701 languages
 
@@ -241,10 +260,10 @@ layout.
 - No GPS from the factory. LRRP location requests get "no fix". APRS positions come from a computer or a fixed
   position. If you fit a GPS module yourself, wire its NMEA output to PA10 (STM32 pin 69) and its power enable, if it
   has one, to PA9. The radio finds it at start-up ([hardware-dm1701.md 14.2](../spec/hardware-dm1701.md#142-gps-module))
-  and powers it only while **Settings > Location > GPS** is on.
+  and powers it only while **Menu > Location > Location settings > GPS** is on.
 - APRS receive needs the squelch open: the radio hears packets strong enough to open the squelch, not weaker ones.
 - No APRS iGate (passing heard packets to APRS-IS) in the default image: `CONFIG_APRS_IGATE` is off by default.
-- No vibration motor: **Settings > Sound > Vibrate** isn't in the image.
+- No vibration motor: **Settings > Tones & alerts > Vibrate** isn't in the image.
 
 ### Verified on the DM-1701
 
@@ -276,7 +295,7 @@ repeater or duplex hotspot, and programming. The VHF image is untested. Installi
 
 > **Check your frequency.** Two MD-380s measured 2 to 2.5 kHz high on receive and transmit, enough that an MMDVM
 > hotspot never decoded them. Confirm yours against an external reference (a frequency counter, a service monitor, or a
-> hotspot's MMDVMCal BER test), then correct it with **Settings > Advanced > Freq trim**: enter the error with the
+> hotspot's MMDVMCal BER test), then correct it with **Menu > Programming > Frequency trim**: enter the error with the
 > sign reversed (2 kHz high at 448.7 MHz: -4.5 ppm). With that the first radio decodes on the hotspot at BER under 0.1 %.
 
 ### Installing on the MD-380
@@ -334,7 +353,11 @@ turn off. When RadioFoundry switches itself off (auto power off), it drops its p
 
 ### MD-380 display
 
-A 160 x 128 color screen, every row visible. The controller type is unconfirmed.
+A 160 x 128 color screen. The case hides the top row and the two left columns, which leaves 158 x 127. The controller
+type is unconfirmed. The radio starts in the Original look, with plain text. The Panels look, with smooth
+(anti-aliased) text and the [Commercial and Amateur display
+profiles](06-home-screen.md#home-in-the-panels-look), is in [Settings > Display > Theme](17-settings.md#display-key-1);
+on this screen it shows 3 list rows, Menu tiles with their icon and number, and no GPS clock.
 
 ### What the MD-380 lacks
 
@@ -347,9 +370,9 @@ A 160 x 128 color screen, every row visible. The controller type is unconfirmed.
 - Audio linking (USRP, [USB network](15-usb-network.md#linking-audio-allstarlink-and-dvswitch)) carries DMR only: the
   FM transmit path from the processor isn't written.
 - GPS only on the "G" models. The radio listens for the GPS module for 5 s at start-up and hides the GPS features if
-  it hears nothing. Once heard, the module is powered only while **Settings > Location > GPS** is on, which takes
+  it hears nothing. Once heard, the module is powered only while **Menu > Location > Location settings > GPS** is on, which takes
   effect at once.
-- No vibration motor: **Settings > Sound > Vibrate** isn't in the image.
+- No vibration motor: **Settings > Tones & alerts > Vibrate** isn't in the image.
 - Some early VHF radios have a 1 MB memory chip instead of 16 MB. RadioFoundry keeps settings and the codeplug on it
   as on other radios; the DMR ID database is limited to what fits.
 
@@ -369,7 +392,7 @@ Follow [Installing](02-installing.md) with these values.
 |---|---|
 | Stock firmware file | Any supported TYT or Retevis file: 18.11, 18.16, 19.06, 19.26, 19.74, 219.60 or 219.74 ([the list](../spec/codec-mduv380.md#stock-files)). It gives the bootloader key and the voice codec; the codec is the same in all of them, so any of them works on any of these radios |
 | Bootloader keys | Hold **PTT** and the side key just above it (SK1) while you turn the radio on |
-| Images | Two: 5 W (the MD-UV380, MD-UV390 and RT3S) and 10 W (the MD-UV390 Plus). rfoundry takes `--option POWER=10w`. **Pick by the label on the radio or its box**: the two versions swap the transmitter's band select and the backlight pins, and the radio can't yet tell them apart reliably, so a wrong image isn't caught. Tools > Diagnostics may show "This firmware may be for another version of this radio" when a byte in the radio's flash suggests the other version. That byte is wrong on some 5 W radios, so the radio still transmits: check the label |
+| Images | Two: 5 W (the MD-UV380, MD-UV390 and RT3S) and 10 W (the MD-UV390 Plus). rfoundry takes `--option POWER=10w`. **Pick by the label on the radio or its box**: the two versions swap the transmitter's band select and the backlight pins, and the radio can't yet tell them apart reliably, so a wrong image isn't caught. Menu > Programming > Diagnostics may show "This firmware may be for another version of this radio" when a byte in the radio's flash suggests the other version. That byte is wrong on some 5 W radios, so the radio still transmits: check the label |
 | Bootloader USB device (Zadig) | "Digital Radio in USB mode" (0483:DF11), [driver steps](02-installing.md#windows-the-bootloader-driver) (assumed the same as the DM-1701's) |
 | Board name | `mduv380` |
 
@@ -404,13 +427,16 @@ As on the DM-1701: the switch is on the volume knob, and RadioFoundry sees it tu
 
 ### MD-UV380 display
 
-A 160 x 128 color screen, every row visible.
+A 160 x 128 color screen. The case hides the top row and the two left columns, which leaves 158 x 127. The standard
+image has only the Original look, because the Panels look
+doesn't fit in its flash beside the rest of the features. A custom build can turn it on in place of other features;
+the radio then still starts in the Original look.
 
 ### What the MD-UV380 lacks
 
-- No vibration motor: **Settings > Sound > Vibrate** isn't in the image.
+- No vibration motor: **Settings > Tones & alerts > Vibrate** isn't in the image.
 - GPS only on the G models. The radio powers the module for 5 s at start-up and hides the GPS features if it hears
-  nothing; then the module is switched off again. Once heard, the module is powered only while **Settings > Location >
+  nothing; then the module is switched off again. Once heard, the module is powered only while **Menu > Location > Location settings >
   GPS** is on, which takes effect at once.
 - Nothing is checked on a radio yet: treat every function as untested.
 
@@ -441,13 +467,13 @@ Follow [Installing](02-installing.md) with these values. To keep the stock codep
 | Green Menu / OK key | **OK** |
 | Red Back key | **Back** |
 | Up, Down | **Up**, **Down** |
-| P1, P2 (left and right on the 4-way key) | On Home, press or hold: **Previous zone**, **Next zone**, or what Settings > Keys sets for them. Left and right in the menus |
+| P1, P2 (left and right on the 4-way key) | On Home, press or hold: **Previous zone**, **Next zone**, or what Settings > Buttons sets for them. Left and right in the menus |
 | SK1 (the side key below **PTT**) | **Monitor**. Held with **PTT** at power-on, it starts the bootloader |
 | SK2 | **A/B** |
 | **PTT** | **PTT** |
 | Channel knob | Channel knob |
 
-No **Power level** key and no emergency key by default. Give them to P1 or P2 in Settings > Keys (emergency on a
+No **Power level** key and no emergency key by default. Give them to P1 or P2 in Settings > Buttons (emergency on a
 hold), or change the power with **\***, **1**.
 
 ### DM-32UV power levels
@@ -464,7 +490,7 @@ power in the codeplug uses 1 W. **\***, **1** steps through 500 mW, 1 W and the 
 ### DM-32UV battery
 
 The percentage is linear from 6.4 V (0 %) to 8.2 V (100 %). There are no voltage thresholds: only the percentage
-warning (**Settings > Power saving > Low battery warning**) applies, and a low battery never stops a transmission.
+warning (**Settings > Power > Low battery warning**) applies, and a low battery never stops a transmission.
 
 ### DM-32UV power switch
 
@@ -474,6 +500,9 @@ The volume control works on the audio amplifier directly. RadioFoundry doesn't r
 ### DM-32UV display
 
 A 240 x 320 color screen. RadioFoundry uses its full resolution, with smooth (anti-aliased) bold text one size larger than on other 240 x 320 radios.
+The radio starts in the Panels look, with the [Commercial and Amateur display profiles](06-home-screen.md#home-in-the-panels-look).
+To use the Original look, select it in [Settings > Display > Theme](17-settings.md#display-key-1). On this narrower
+screen the Menu shows its nine tiles in two columns, and lists show 8 rows.
 
 ### What the DM-32UV lacks
 
@@ -487,8 +516,8 @@ A 240 x 320 color screen. RadioFoundry uses its full resolution, with smooth (an
 - No USB. The serial port is on the programming cable: hotspot mode, the debug link and the network (PPP,
   [USB network](15-usb-network.md#network-over-the-programming-cable-ppp)) all run there. USB network mode isn't
   available.
-- The GPS module is checked at start-up (it must answer within 5 s) and is then powered only while **Settings >
-  Location > GPS** is on, which takes effect at once. A fix outdoors hasn't been checked yet.
+- The GPS module is checked at start-up (it must answer within 5 s) and is then powered only while **Menu >
+  Location > Location settings > GPS** is on, which takes effect at once. A fix outdoors hasn't been checked yet.
 - While APRS listens, FM on the APRS frequency plays through a different audio path, which may sound different.
 - Air band and FM broadcast receive
   ([Air band and FM broadcast](07-channels-zones-vfo.md#air-band-and-fm-broadcast)) are built in but not checked on
@@ -503,7 +532,7 @@ A 240 x 320 color screen. RadioFoundry uses its full resolution, with smooth (an
   transmission ends is heard from then on. The DMR talk permit tone is a single short beep played just before the
   radio transmits, while the screen shows ADMITTED ([DMR](09-dmr.md#the-talk-permit-tone)).
 - The signal strength in dBm is uncalibrated: strong signals read high.
-- No vibration alerts: RadioFoundry doesn't drive a vibration motor on it, and **Settings > Sound > Vibrate** isn't in the
+- No vibration alerts: RadioFoundry doesn't drive a vibration motor on it, and **Settings > Tones & alerts > Vibrate** isn't in the
   image.
 
 ## Radioddity DB25-D PRO
@@ -522,7 +551,7 @@ after `909E.` name the hardware.
 | D66 | FD6818 transceiver and LO (2021 to 2023) | Testing: the same image, untested on this hardware |
 | D6T | FD6818 transceiver, AT1141 LO (2021 to 2023) | Testing: the same image, untested on this hardware |
 
-One image runs on every batch: it reads which RF chips the radio has when it starts. Tools > Diagnostics shows them
+One image runs on every batch: it reads which RF chips the radio has when it starts. Menu > Programming > Diagnostics shows them
 (`rf` line). If you install it on a D64, D66 or D6T, a report of what works and what doesn't helps the project.
 
 The radio programming utility reads the code from the radio before it writes, and asks for it when only the factory
@@ -583,17 +612,20 @@ Five levels: L--, L-, L, M, H. L and H (nominal 20 W) are the factory calibratio
 haven't been measured. A channel without a power in the codeplug uses L. The radio refuses to transmit until
 RadioFoundry can read its power calibration.
 
-The radio runs from a 13.8 V supply and has no battery. The status line shows no battery icon or percentage, Tools has
-Settings > Power saving has no Battery saver or Low battery warning. RadioFoundry doesn't read the supply
+The radio runs from a 13.8 V supply and has no battery. The status line shows no battery icon or percentage, Settings > Radio info
+has no Battery row, and Settings > Power has only Auto power off. RadioFoundry doesn't read the supply
 voltage, so nothing warns about it.
 
 ### DB25-D PRO display
 
-A 1.77" color screen, 160 x 128.
+A 1.77" color screen, 160 x 128. The radio starts in the Original look, with plain text. The Panels look, with
+smooth (anti-aliased) text and the [Commercial and Amateur display profiles](06-home-screen.md#home-in-the-panels-look), is in
+[Settings > Display > Theme](17-settings.md#display-key-1); on this screen it shows 3 or 4 list rows, Menu tiles with
+their icon and number, and no GPS clock.
 
 There is no volume knob. Press **VOL/SQL**, turn the front knob (or press Up and Down) to set the volume from 0 (mute)
 to 16, and press OK or Back, or wait 3 seconds, to close it. The screen shows the step as a large number over a bar of
-16 segments. The level is also in Settings > Sound > Volume. RadioFoundry sets it at the receiver chip's audio output and
+16 segments. The level is also in Settings > Tones & alerts > Volume. RadioFoundry sets it at the receiver chip's audio output and
 keeps it. A value saved by an earlier build that had 10 steps is carried over (step 5 becomes 8, step 10 becomes 16).
 The steps are not calibrated yet: how loud each one is has not been measured, so expect to tune it.
 
@@ -632,7 +664,7 @@ storage holds another firmware's data (`nst foreign` on the diagnostics page, be
 
 ### What the DB25-D PRO lacks today
 
-The GPS module is checked at start-up: if it answers within 5 s the radio has GPS (the APRS position source and the Location settings), if not the GPS features are hidden. It stays powered only while **Settings > Location > GPS** is on. The module is heard on the radio (valid NMEA sentences); a fix outdoors hasn't been checked yet.
+The GPS module is checked at start-up: if it answers within 5 s the radio has GPS (the APRS position source and the Location settings), if not the GPS features are hidden. It stays powered only while **Menu > Location > Location settings > GPS** is on. The module is heard on the radio (valid NMEA sentences); a fix outdoors hasn't been checked yet.
 
 The build has the MMDVM hotspot (simplex, over the programming cable) and the IP network over PPP with its services, as the DM-32UV does, both checked on this radio. The DMR VFO works on this radio too (receive and transmit checked). There is no single frequency repeater and no split-duplex hotspot role, and no APRS receive or iGate (the radio gives the core no FM receive audio). There is no VOX yet: the board code that reads the microphone level isn't written. DMR voice needs the codec from a supported stock file (8 in the hardware notes), and DMR
 audio from the speaker hasn't been listened to yet. Programming over the cable has been run on one radio. Settings are kept across power off, in a part of the radio's memory that is otherwise unused.
@@ -650,7 +682,7 @@ the same way: switch off, hold **PTT** and **SK1**, switch on, then `tools/seria
 the programming cable. The cable's plug switches the internal speaker and the microphone off; unplug it to hear the
 radio or to talk.
 
-Settings > Talk & listen > Mic gain sets the microphone level for FM and DMR on this radio.
+Settings > Audio > Mic gain sets the microphone level for FM and DMR on this radio.
 
 `rfoundry flash IMAGE --board dm1801pro` does the same over the cable, and picks the way in by itself:
 
@@ -689,8 +721,9 @@ installation) or from a codec the browser kept. Untested on a DM-1801 Pro from t
 Five power levels: L--, L-, L, M, H. L, M and H are the factory calibration's Low, Middle and High; the two under L are
 set from L and haven't been measured. A channel without a power in the codeplug uses L. The radio refuses to transmit
 until RadioFoundry can read its factory calibration. The battery
-reading is scaled from a measurement on one radio. The screen is monochrome; the backlight is on or off.
-The radio vibrates for messages, call alerts and emergencies (**Settings > Sound > Vibrate**).
+reading is scaled from a measurement on one radio. The screen is monochrome, so the radio has the Original look only;
+the backlight is on or off.
+The radio vibrates for messages, call alerts and emergencies (**Settings > Tones & alerts > Vibrate**).
 
 ### What the DM-1801 Pro lacks today
 
@@ -759,7 +792,7 @@ boards have not. On one V4A/V5 (V26.xx) radio DMR transmit drops out ([#750](htt
 so receive or transmit may not work on these boards. SFR is not supported yet.
 
 The radio detects a V4A/V5 board by itself. It can't tell a V1-V3 board from a V4, so on those it asks once: the home
-screen says "Set: Board revision" and the radio won't transmit until you set it under Settings > Advanced > Hardware >
+screen says "Set: Board revision" and the radio won't transmit until you set it under Menu > Programming > Hardware >
 Board revision. Receiving works meanwhile. The installers do it for you when they can read the original firmware's
 version (V06.xx is V1-V3, V16.xx is V4), and otherwise ask for it right after the installation. Not sure? Pick V1-V3:
 if the radio then hears nothing on a channel it should hear, pick V4. A revision other than the one the radio runs
@@ -812,7 +845,7 @@ instead of a battery level and never warns about a low battery. The voltage's sc
 
 ### MD-9600 display
 
-A 128 x 64 monochrome screen.
+A 128 x 64 monochrome screen, with the Original look only.
 
 ### What the MD-9600 lacks today
 
@@ -828,6 +861,56 @@ A UHF handheld (400-480 MHz, the V2 board) with a 128 × 32 display, a 12-key ke
 top key and a channel switch. The port is in bring-up: nothing runs on the radio yet, and it can't be installed. The
 board's pins and the state of each part are on its [hardware page](../spec/hardware-cs120d.md).
 
+## Radioddity GD-88
+
+A dual band handheld (136-174 and 400-480 MHz) with a color display. It has two HR_C7000 chips. The first
+runs the display, keys, PTT, transmitter, GPS and FM broadcast receiver. The second chip is a second receiver that
+listens at the same time as the first, so both VFOs can receive at once. **In development:** there is no release for
+this radio yet.
+
+The bezel hides the 10 pixels at the right edge of the 320 × 240 screen, which leaves 310 × 240. The radio starts in
+the Panels look, with the [Commercial and Amateur display profiles](06-home-screen.md#home-in-the-panels-look), and
+the Original look is in [Settings > Display > Theme](17-settings.md#display-key-1). Units with the smaller 220 × 176
+screen also start in the Panels look, in its layout for small screens, with 210 × 176 visible.
+
+GD-88 units differ in their RF chips: some have BK4819 chips, others FD6818 and WX4818N chips or an AT1141 synthesizer.
+RadioFoundry reads the chips at start-up and drives whichever the radio has. So far only a unit with a BK4819 and an
+AT1141 has been tested. On units with an FD6818 receiver chip, APRS transmit is not available yet. **Settings >
+Radio info > About** lists the RF chips of the main receiver (RF chip lines); the second receiver's chips are not shown.
+
+Once there is a release, the web installer builds the firmware for both chips and installs it in one step over the
+programming cable, first chip then second. The first time, the second chip still runs its original firmware, so the
+installer installs both chips through the radio's update mode and tells you when to switch from `IAP_A` to `IAP_B`.
+Later updates reach the second chip through the first, without the switch.
+
+To start the radio's update mode, turn the radio off and connect the programming cable. Hold **SK1** (the side key
+above **PTT**) and turn the radio on with the volume knob. When the LED lights red and the top line shows `IAP_A` or
+`IAP_B`, release **SK1**. `IAP_A` updates the first chip and `IAP_B` the second. To switch between them, hold **SK1**
+until the top line changes. The radio doesn't respond to **SK1** while the installer is talking to it, so after the
+first chip the installer pauses and asks you to hold **SK1** until the top line shows `IAP_B`, then select
+**Continue**.
+
+### GD-88 keys
+
+| Key | Role |
+|---|---|
+| Left soft key (under the display) | **OK** |
+| Right soft key (under the display) | **Back** by default. Assign its Home press and hold under [Settings > Buttons](17-settings.md#buttons-key-8). In menus it acts as **Back** |
+| Green | **A/B** |
+| Red | **VFO** |
+| Up, Down | **Up**, **Down** |
+| SK1 (the side key above **PTT**) | **A/B**: press to switch A / B in dual watch, hold for dual watch on or off. Hold SK1 while turning the radio on to start update mode |
+| SK2 (the side key below **PTT**) | **Monitor** |
+| **#** | **#**. Hold it for the talk target picker |
+| SOS (the orange top key) | User key 3 |
+| **PTT** | **PTT** |
+
+### GD-88 beeps
+
+Beeps don't follow the volume knob. They play at the level set in **Settings > Tones & alerts > Tone volume** at any knob
+position except all the way down, which silences them too. Tone volume 1 is quiet, about as loud as volume 6 of 16 on
+the knob, and tone volume 10 is about 20 dB louder. Tone volume 0 turns beeps off.
+
 ## Planned radios
 
 These radios aren't built in a release yet. An in-progress port is on its own branch. [The radio survey](../spec/radios.md) lists what is known about each and the rebadged
@@ -838,7 +921,6 @@ models it covers.
 |---|---|
 | Anytone AT-D868UV / AT-D878UV / AT-D878UVII Plus, BTECH DMR-6X2, Alinco DJ-MD5, Radioddity GD-AT10G | In progress ([#291](https://github.com/radiofoundry/radiofoundry/pull/291)). A new platform (GD32F30x) and a new DMR chip (SCT3258, which runs the vocoder itself), so it starts the Anytone family ([hardware-anytone.md](../spec/hardware-anytone.md)). |
 | Radioddity GD-77, TYT MD-760, GD-77S, Baofeng DM-1801 v1 / DM-860, RD-5R | In progress ([#111](https://github.com/radiofoundry/radiofoundry/pull/111)). A new platform: a different MCU (NXP MK22FN512), the same HR_C6000 and AT1846S, a 128x64 mono LCD. A DM-1801 bought new today is not v1, and the look-alike DR-1801 is unrelated. |
-| Radioddity GD-88 | In progress ([#132](https://github.com/radiofoundry/radiofoundry/pull/132)). Dual receiver on the HR_C7000 platform (chip count not confirmed yet); should reuse much of the DM-32UV port. |
 | Baofeng DM-36 | In progress ([#607](https://github.com/radiofoundry/radiofoundry/pull/607)). Built on the DM-32UV's platform: FM, the display, keys and programming run; DMR voice on air and power levels open. |
 | Anytone AT-D578UV (mobile) | In progress ([#291](https://github.com/radiofoundry/radiofoundry/pull/291)). The 878's chips in a mobile, with a mid-run MCU change: two platforms ([hardware-anytone.md](../spec/hardware-anytone.md)). |
 | Radioddity DB40-D, Kydera CDR-700UV (mobile) | Planned. Hardware needed. Two HR_C7000-class processors (A and B), like the GD-88, so it follows the GD-88 port. |
