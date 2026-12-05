@@ -2249,7 +2249,9 @@ def self_test():
                 os.makedirs(os.path.dirname(os.path.join(tmp, p)), exist_ok=True)
                 open(os.path.join(tmp, p), "w").close()
         ok(check(tmp) == [], "the copied registry is consistent: %s" % check(tmp)[:3])
-        one = board_dirs(tmp)[0]
+        # the first board with a stub: the checks below break its [flash.stub] keys
+        one = next(b for b in board_dirs(tmp)
+                   if "stub" in _tomllib().load(open(os.path.join(tmp, "boards", b, "board.toml"), "rb")).get("flash", {}))
         path = os.path.join(tmp, "boards", one, "board.toml")
         good = open(path, encoding="utf-8").read()
 
@@ -2295,7 +2297,7 @@ def self_test():
         if load(tmp)[one].family["update_mode"]:
             broken(re.sub(r"(?ms)^steps = \[.*?^\]\n", "steps = []\n", good, count=1),
                    "an update mode without the steps into it", "flash.bootloader.steps is empty")
-        two = board_dirs(tmp)[1]
+        two = next(b for b in board_dirs(tmp) if b != one)
         other = _tomllib().load(open(os.path.join(tmp, "boards", two, "board.toml"), "rb"))["order"]
         broken(re.sub(r"(?m)^order = .*$", "order = %d" % other, good), "an order another board has", "also the")
         other = _tomllib().load(open(os.path.join(tmp, "boards", two, "board.toml"), "rb"))["aprs_tocall"]

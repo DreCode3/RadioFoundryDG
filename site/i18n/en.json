@@ -1182,6 +1182,7 @@
  "flash.c7.visual.tag_wait": "Slow yellow blink",
  "flash.c7.visual.tag_busy": "Fast yellow blink",
  "flash.key.p2": "P2",
+ "flash.key.top": "the top key",
  "flash.c7.visual.tag_done": "Three green flashes",
  "flash.c7.visual.tag_green": "Steady green",
  "flash.c7.visual.cable": "The radio can be on or off at this point.",

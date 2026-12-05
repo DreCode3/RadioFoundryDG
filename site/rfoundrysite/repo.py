@@ -356,6 +356,8 @@ def c7000_flash():
 	st, dc, fl = _tool("stub", "stubtool.py"), _tool("tools", "hrc7000_codec.py"), _tool("tools", "serial_loader.py")
 	boards = {}
 	for bid, lay in dc.BOARDS.items():
+		if bid not in st.C7_BOARDS:	# a C7000 radio installed another way (the vendor's updater) has no stub profile
+			continue
 		# the bootloader's ID string (serial_loader.MODELS): in the first 48 KB of the program flash, it tells the radios apart
 		boards[bid] = {"slot": [lay["slot"][0] - dc.PROGMEM_BASE, lay["slot"][1] - dc.PROGMEM_BASE],
 			       "run": list(lay["run"]), "tables": list(lay["tables"]),
@@ -372,14 +374,13 @@ def c7000_flash():
 			       # (with its status LED pins, which also go into the stub's parameter block before it is sent, and
 			       # for a SoC of a radio with two (pair) its UART, and the bridge that reaches a second SoC)
 			       "stub_board": {k: (list(v) if isinstance(v, tuple) else v) for k, v in st.C7_BOARDS[bid].items()
-					      if k in ("id", "latch", "key", "nand", "led", "uart", "bridge") or (k == "pair" and v)} if bid in st.C7_BOARDS
-			       else {k: st.GENERIC[k] for k in ("id", "latch", "key", "nand", "led")},
+					      if k in ("id", "latch", "key", "nand", "led", "uart", "bridge") or (k == "pair" and v)},
 			       # the board's [[flash.protect]] (progmem offsets are the stub's: from the program flash's base),
 			       # which every write and restore here checks first (protect.js)
-			       "protect": st.C7_BOARDS[bid]["protect"] if bid in st.C7_BOARDS else [],
+			       "protect": st.C7_BOARDS[bid]["protect"],
 			       # a board the boot ROM starts directly: the entry its flag sector at flash 0 must name after an
 			       # install (stubtool write_rom_flag), else None
-			       "rom_entry": st.C7_BOARDS[bid]["rom_entry"] if bid in st.C7_BOARDS else None}
+			       "rom_entry": st.C7_BOARDS[bid]["rom_entry"]}
 	profiles = []
 	for p in dc.PROFILES.values():
 		# a stock file known only by its whole-file hash (e.g. a 2024-05-09 build) has no codec hashes: it can be

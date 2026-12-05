@@ -1182,6 +1182,7 @@
  "flash.c7.visual.tag_wait": "Parpadeo amarillo lento",
  "flash.c7.visual.tag_busy": "Parpadeo amarillo rápido",
  "flash.key.p2": "P2",
+ "flash.key.top": "la tecla superior",
  "flash.c7.visual.tag_done": "Tres destellos verdes",
  "flash.c7.visual.tag_green": "Verde fijo",
  "flash.c7.visual.cable": "En este momento la radio puede estar encendida o apagada.",

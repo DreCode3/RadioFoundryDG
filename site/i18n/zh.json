@@ -1182,6 +1182,7 @@
  "flash.c7.visual.tag_wait": "黄色慢闪",
  "flash.c7.visual.tag_busy": "黄色快闪",
  "flash.key.p2": "P2",
+ "flash.key.top": "顶部按键",
  "flash.c7.visual.tag_done": "绿色闪三次",
  "flash.c7.visual.tag_green": "绿色常亮",
  "flash.c7.visual.cable": "此时电台可以开机或关机。",

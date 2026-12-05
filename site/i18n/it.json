@@ -1182,6 +1182,7 @@
  "flash.c7.visual.tag_wait": "Lampeggio giallo lento",
  "flash.c7.visual.tag_busy": "Lampeggio giallo veloce",
  "flash.key.p2": "P2",
+ "flash.key.top": "il tasto superiore",
  "flash.c7.visual.tag_done": "Tre lampi verdi",
  "flash.c7.visual.tag_green": "Verde fisso",
  "flash.c7.visual.cable": "In questo momento la radio può essere accesa o spenta.",

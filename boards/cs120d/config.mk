@@ -20,3 +20,6 @@ BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is SPI NOR (hardware-cs120d.m
 # configuration too
 BOARD_NOT_WRITTEN += HOSTLINK	# the PC link is the SoC's USB, and the platform has no USB device driver yet
 BOARD_NOT_WRITTEN += DMR	# the radio driver (AK1590 and AK2365A) isn't written yet
+BOARD_NOT_WRITTEN += DEBUG_MEM	# needs the debug link, which rides the PC link (HOSTLINK above)
+# With DMR not written, FM is the one mode every configuration needs, and AFSK APRS's one way on air
+BOARD_REQUIRED := FM APRS_AFSK
