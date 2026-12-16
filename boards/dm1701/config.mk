@@ -14,14 +14,18 @@ CONFIG_APRS_IGATE ?= n
 CONFIG_SNMP ?= n
 CONFIG_NET_RIGCTL ?= n
 CONFIG_HOTSPOT_SPLIT ?= n
-MAXIMAL_VARS := LTO=1
+# tools/ci.sh's maximal configuration also links the third-party code (HAL, CMSIS, FreeRTOS, TinyUSB) with LTO
+# (LTO_3P, docs/build-config.md): 3,720 B smaller (Nov 2026), without which it overflowed the app region. The
+# default image keeps LTO_3P off
+MAXIMAL_VARS := LTO=1 LTO_3P=1
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default, so
 # that the maximal build keeps satellite tracking and still fits the app region, and Italian, off by default too, for
 # YSF and the soft modem's options (about 20 KB; the HR_C7000 radios' maximal builds keep Italian); Chinese stays out
 # too (its glyph table does not fit beside the rest); SNMP, rig control and split duplex, off by default (above), stay
-# out as well
-MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL HOTSPOT_SPLIT
+# out as well; the anti-aliased fonts (FONT_AA, off by default): this board has no FONT_AA_THEME_ONLY (core/ui/font.h),
+# so the original look itself would draw them, and the boards that build them by default cover their code
+MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL HOTSPOT_SPLIT FONT_AA
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off

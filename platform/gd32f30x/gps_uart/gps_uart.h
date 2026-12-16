@@ -4,7 +4,7 @@
 // interrupt, the task that drains it through drivers/gps/gps_rx, run-time detection, the module's power and, where the
 // board lists them, its set-up sentences.
 //
-// The module is powered at start-up and listened to for listen_ms, whatever Settings > Location > GPS says, so the
+// The module is powered at start-up and listened to for listen_ms, whatever Menu > Location > Location settings > GPS says, so the
 // radio knows whether it has one. One checksum-valid sentence makes it present, and every sentence then goes to the
 // APRS position source (CONFIG_APRS). Nothing heard: the module is powered off, the USART stopped, and the radio
 // reports no GPS. Once present, the module is powered only while the setting is on (gd32_gps_enable): the task
@@ -45,7 +45,7 @@ void gd32_gps_init(const gd32_gps_cfg_t *cfg);
 void gd32_gps_irq(void);
 // The module has been heard (hal_gps_t.present)
 bool gd32_gps_present(void);
-// Settings > Location > GPS (hal_gps_t.enable): the module's power, once it has been heard
+// Menu > Location > Location settings > GPS (hal_gps_t.enable): the module's power, once it has been heard
 void gd32_gps_enable(bool on);
 // For diagnostics: valid sentences, bad ones, bytes received; whether the module is powered and listened to
 void gd32_gps_counts(uint32_t *good, uint32_t *bad, uint32_t *bytes);

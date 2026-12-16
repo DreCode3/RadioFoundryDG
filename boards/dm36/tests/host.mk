@@ -3,7 +3,7 @@
 HERE := $(dir $(lastword $(MAKEFILE_LIST)))
 TESTS += txBandsTest
 txBandsTest: $(HERE)txBandsTest.c $(HERE)../../dm32/bands.h $(HERE)../pins.h $(HERE)../../dm32/pins.h $(ROOT)/hal/board.h fuzz.h
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -o $@ $<
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -o $@ $< $(BOARDQ)
 run-boards:: txBandsTest
 	./txBandsTest
 

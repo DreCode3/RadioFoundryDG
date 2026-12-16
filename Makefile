@@ -71,6 +71,15 @@ $(error unknown VARIANT=$(VARIANT): the variants are $(basename $(notdir $(wildc
 endif
 include config/variants/$(VARIANT).mk
 endif
+# The board's panel: its size from the board.toml's hardware.gallery class, and the fewest rows a build of it draws
+# (GFX_MIN_ROWS in its board.mk), for the rules that depend on them (config/features.mk, a theme's theme.mk)
+PANEL_W := $(shell sed -n 's/^gallery = "\([0-9][0-9]*\)x.*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
+PANEL_H := $(shell sed -n 's/^gallery = "[0-9][0-9]*x\([0-9][0-9]*\).*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
+PANEL_MIN_ROWS := $(shell sed -n 's/.*-DGFX_MIN_ROWS=\([0-9][0-9]*\).*/\1/p' boards/$(BOARD)/board.mk)
+# The UI's themes besides the reference one (core/ui/ui_theme.h): each theme's folder may have a theme.mk, read here,
+# before the board's config.mk, so a board can turn a theme on by a rule the theme states (where it fits). A theme.mk
+# adds the theme's directory to UI_THEME_DIRS where its switch is on, with a deferred +=, as its switch is set later
+include $(wildcard core/ui/themes/*/theme.mk)
 -include boards/$(BOARD)/config.mk
 # The platform's defaults, after the board's: ?= keeps the first value, so the board's wins
 -include platform/$(PLATFORM)/config.mk
@@ -129,6 +138,10 @@ TARGET := $(BUILD)/rfoundry_$(BOARD)$(OPTION_SUFFIX)
 # its board directory, boards/gd88b) sets CORE_BASE_DIRS empty in its board.mk
 CORE_BASE_DIRS ?= core/app core/radio core/ui core/input core/codeplug core/settings core/storage
 CORE_DIRS := $(CORE_BASE_DIRS)
+# The UI's themes besides the reference one (theme.mk above), each behind its switch, where the UI is built
+ifneq ($(filter core/ui,$(CORE_BASE_DIRS)),)
+CORE_DIRS += $(UI_THEME_DIRS)
+endif
 ifeq ($(CONFIG_DMR),y)
 CORE_DIRS += core/dmr/call core/dmr/ambe core/dmr/fec
 endif
@@ -402,6 +415,14 @@ LDFLAGS := $(CPUFLAGS) -T$(LDSCRIPT) -Lplatform/$(PLATFORM) -Lplatform/cortexm -
 LTO ?= 0
 LTO_3P ?= 0
 LTO_EXCLUDE ?= platform/stm32f4/codec_call.c
+# LTO=3p: the third-party code alone (on the C-SKY platform: FreeRTOS), our code compiled as without LTO, so the stack
+# check keeps each of our objects' call graph (whole-program LTO renames and folds our static functions, and the check
+# can't follow them). The same build as LTO=1 LTO_3P=1 LTO_EXCLUDE=$(APP_SRC)
+ifeq ($(LTO),3p)
+override LTO := 1
+override LTO_3P := 1
+override LTO_EXCLUDE = $(APP_SRC)
+endif
 ifeq ($(LTO),1)
 CFLAGS_APP += -flto=auto
 LDFLAGS += $(OPT) -flto=auto $(STACK_INFO)
@@ -455,9 +476,12 @@ VERSION_TR := $(filter $(VERSION_OBJ:.o=.tr),$(TR_USED))
 BUILD_INFO_TR := $(filter $(BUILD)/core/hostlink/build_info.tr,$(TR_USED))
 ifeq ($(filter clean test print-config print-cc print-unsupported print-not-written print-required print-maximal-skip print-maximal-vars \
 	print-vars,$(MAKECMDGOALS)),)
-$(shell mkdir -p $(BUILD); echo '$(CC) $(CFLAGS_APP) $(CFLAGS_3P) $(LDFLAGS)' | cmp -s - $(BUILD)/flags || \
-	{ echo '$(CC) $(CFLAGS_APP) $(CFLAGS_3P) $(LDFLAGS)' > $(BUILD)/flags; \
-	rm -f $(OBJ) $(TR_USED); })
+# The flags take the sources LTO leaves out too (their -fno-lto below: LTO=1 and LTO=3p have the same flags otherwise),
+# and an object's call graph (.ci) goes with it: one compiled to LTO's IR writes none, and an old one would stay
+FLAGS_STAMP := $(CC) $(CFLAGS_APP) $(CFLAGS_3P) $(LDFLAGS)$(if $(filter 1,$(LTO)), no-lto: $(filter $(LTO_EXCLUDE),$(APP_SRC)))
+$(shell mkdir -p $(BUILD); echo '$(FLAGS_STAMP)' | cmp -s - $(BUILD)/flags || \
+	{ echo '$(FLAGS_STAMP)' > $(BUILD)/flags; \
+	rm -f $(OBJ) $(OBJ:.o=.ci) $(TR_USED); })
 VERSION_STAMP := $(RFOUNDRY_VERSION) $(RFOUNDRY_RELEASE) $(RFOUNDRY_GIT_TIME) $(RFOUNDRY_GIT_SOURCE) $(RFOUNDRY_GIT_REPO)
 $(shell echo '$(VERSION_STAMP)' | cmp -s - $(BUILD)/version || { echo '$(VERSION_STAMP)' > $(BUILD)/version; \
 	rm -f $(VERSION_OBJ) $(VERSION_TR); })

@@ -20,6 +20,7 @@
 // The LO's output that follows ADC 7 (hardware-db25d.md 3.3); what it drives is unknown
 #define GPIO_LO_AUX	4u		// FD6818 and AT1141 LO
 #define BK_LO_AUX	2u		// BK4819 LO (PRO)
+#define REG_PAGE	0x7F		// the FD6818 family's page select
 
 static rfbus_3w_t bus_main, bus_lo;
 static superhet_chips_t rf;

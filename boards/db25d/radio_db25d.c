@@ -278,7 +278,7 @@ static bool fm_af_on(void);
 
 static volatile bool pcm_on;	// the modem plays CPU samples (a beep, DMR voice): db25d_speaker_pcm()
 static volatile bool warm_on;	// the core's amplifier hang (hal_audio_t.speaker_warm): the amplifier on, the source muted
-static volatile uint8_t spk_outputs;	// Settings > Sound > Hand mic speaker (hal_radio_t.speaker_select): SPK_OUT_*
+static volatile uint8_t spk_outputs;	// Settings > Audio > Hand mic speaker (hal_radio_t.speaker_select): SPK_OUT_*
 
 // APRS listening in FM (aprs_listen_route): the speaker hears the modem's line out, which plays the FM audio
 static bool fm_listen(void)
@@ -340,7 +340,7 @@ void db25d_speaker_pcm(bool on)
 }
 
 #if CONFIG_SPEAKER_SELECT
-// Settings > Sound > Hand mic speaker (radio/speaker_out.h): the speaker in the hand microphone, on RJ-45 pin 8,
+// Settings > Audio > Hand mic speaker (radio/speaker_out.h): the speaker in the hand microphone, on RJ-45 pin 8,
 // plays beside the body speaker. Checked on the owner's radio 2026-12-10: with PTA24 low, PTA15 low adds the hand mic
 // speaker and PTA15 high leaves the body speaker alone; PTA15 low with PTA24 high is silent, so the body speaker's
 // enable gates both (3.3)
@@ -919,7 +919,7 @@ static bool fm_af_on(void)
 }
 
 // The stock audio-on and audio-off steps (hardware-db25d.md 3.3). The body speaker always plays; the hand mic
-// speaker follows Settings > Sound > Hand mic speaker (speaker_select)
+// speaker follows Settings > Audio > Hand mic speaker (speaker_select)
 static void audio(bool on)
 {
 	audio_open = on;

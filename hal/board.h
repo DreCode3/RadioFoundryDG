@@ -90,8 +90,8 @@ typedef struct {
 	const band_t *bands;
 	uint8_t band_count;
 	// Optional: the last rx_ext_count entries of bands are a receive-only range past the radio's rated bands, in force
-	// only while *rx_ext_on (Settings > Advanced, off by default; docs/spec/radio-features.md). Read the table through
-	// board_band_count(), and never set tx on these entries
+	// only while *rx_ext_on (Settings > Programming > RX past bands, off by default; docs/spec/radio-features.md). Read
+	// the table through board_band_count(), and never set tx on these entries
 	uint8_t rx_ext_count;
 	bool *rx_ext_on;
 	uint8_t power_count;
@@ -115,8 +115,8 @@ typedef struct {
 	const hal_input_t *input;
 	const keymap_entry_t *keymap;
 	uint8_t keymap_len;
-	// The keys the user may reassign (Settings > Keys, the codeplug's quick-key slots; core/input/keyassign.h), as key
-	// map bits in role order, up to KEYASSIGN_ROLES: every key with a function of its own (side keys, numbered SK1,
+	// The keys the user may reassign (Settings > Buttons, the codeplug's quick-key slots; core/input/keyassign.h), as
+	// key map bits in role order, up to KEYASSIGN_ROLES: every key with a function of its own (side keys, numbered SK1,
 	// SK2, ... from the top, then programmable and function keys), not the keys the menus need (select, back, QUICK,
 	// CONTEXT, digits, PTT). side_key_names: each one's name as printed on the radio, for Settings ("SK1", "P1")
 	const uint8_t *side_keys;
@@ -141,7 +141,7 @@ typedef struct {
 	// No key lock at all (a mobile: nothing presses its keys in a pocket, and its hand mic may be its only keypad). No
 	// hold locks and auto lock never fires; a held QUICK is a QUICK press and a held CONTEXT off a DMR channel a CONTEXT
 	// press (on a DMR channel it stays the talk target picker), so a mic with Down and Up on * and # reaches Quick and
-	// Context from their holds. Settings > Key lock is dimmed and says so. A side key set to key lock still locks
+	// Context from their holds. Settings > Security & keypad lock is dimmed and says so. A side key set to key lock still locks
 	bool no_key_lock;
 	// In text entry * types a space and 0 starts at + (the AnyTone keypads' printed signs), held * deletes; false:
 	// * deletes and 0 starts at the space
@@ -268,15 +268,9 @@ static inline const band_t *board_bands(void)
 }
 #endif
 
-// The entries of board_bands() in force now: the receive-only extension counts only while it is on
-static inline uint8_t board_band_count(void)
-{
-#if defined(CONFIG_RX_EXT) && !CONFIG_RX_EXT
-	return board.band_count;	// a build without the switch: the table as it is, no test on every band lookup
-#endif
-	return (board.rx_ext_count != 0u && !*board.rx_ext_on) ? (uint8_t)(board.band_count - board.rx_ext_count)
-							       : board.band_count;
-}
+// The entries of board_bands() in force now: the receive-only extension counts only while it is on. This, board_in_band
+// and board_has_gps are out of line (core/app/board_query.c): many files ask them
+uint8_t board_band_count(void);
 
 static inline void board_rx_ext_set(bool on)
 {
@@ -302,16 +296,7 @@ static inline bool board_has_battery(void)
 }
 
 // hz is in one of the radio's bands (board_bands()), and one that may transmit when need_tx
-static inline bool board_in_band(uint32_t hz, bool need_tx)
-{
-	for (uint8_t i = 0; i < board_band_count(); i++) {
-		const band_t *b = &board_bands()[i];
-		if (hz >= b->lo_hz && hz <= b->hi_hz && (b->tx || !need_tx)) {
-			return true;
-		}
-	}
-	return false;
-}
+bool board_in_band(uint32_t hz, bool need_tx);
 
 // The board's hardware options: how many (0 on a board without, a constant 0 in a build without: the code that walks
 // them folds away), and option i < board_hwopt_count()
@@ -402,7 +387,7 @@ static inline board_volts_t board_volts(void)
 	return board.power != NULL && board.power->supply_mv != NULL ? BOARD_VOLTS_SUPPLY : BOARD_VOLTS_NONE;
 }
 
-// Settings > Location > GPS took effect (a board without the hook has nothing to switch)
+// Menu > Location > Location settings > GPS took effect (a board without the hook has nothing to switch)
 static inline void board_gps_enable(bool on)
 {
 	if (board.gps != NULL && board.gps->enable != NULL) {
@@ -410,7 +395,7 @@ static inline void board_gps_enable(bool on)
 	}
 }
 
-// Settings > Connections > Bluetooth took effect: use the module or ignore it (hal_input_t.bt_enable; a board
+// Menu > Connections > PC & network > Bluetooth took effect: use the module or ignore it (hal_input_t.bt_enable; a board
 // without a module has nothing to do)
 static inline void board_bt_enable(bool on)
 {
@@ -432,11 +417,7 @@ static inline bool board_has_bt(void)
 
 // The radio has a GPS receiver now: CAP_GPS with the driver built and, where the board detects the module at run time,
 // its answer
-static inline bool board_has_gps(void)
-{
-	return (board.caps & CAP_GPS) != 0 && board.gps != NULL &&
-	       (board.gps->present == NULL || board.gps->present());
-}
+bool board_has_gps(void);
 
 // The GPS module is powered and listened to now (a board that doesn't say: whenever it has one)
 static inline bool board_gps_running(void)

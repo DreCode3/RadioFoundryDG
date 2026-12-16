@@ -32,7 +32,7 @@ The Zones list shows the VFO first, then every zone with its number of channels.
 
 ## Making a zone
 
-**OK**, **4** (Zones), then the last row, **Create New Zone**. Type the name and press **OK**. The radio saves the empty zone
+**OK**, **4** (Zones), then the last row, **Create new zone**. Type the name and press **OK**. The radio saves the empty zone
 and focuses it in the list. Press **#** to open it and add channels with **Add channel**. A channel's own page can
 also put it in zones (**Zones** row, [Editing a channel](#editing-a-channel)).
 
@@ -93,12 +93,12 @@ radio; sending a whole zone and receiving are tested only in the host tests so f
 A zone too big for one send goes in part, and the radio says how much ("Sending 40 of 60 channels"). Scan lists,
 group lists and privacy keys are never sent.
 
-**Receive:** **Settings > Connections > Accept zone shares** is **On** at first. Nothing is imported until you
+**Receive:** **Settings > Call settings > Accept zone shares** is **On** at first. Nothing is imported until you
 say so. Set it to **Off** to ignore what others send.
 
-<img src="../ux/screens/160x120i5/zone_offer.png" width="200" alt="Zone Share Received: Import, Preview, Reject">
+<img src="../ux/screens/160x120i5/zone_offer.png" width="200" alt="Zone offers: Import, Preview, Reject">
 
-1. A banner says "Zone from ...". It stays until you press **#** to open it or **Back** to hide it. The offer also waits under **Tools > Zones/Chs Received** for 10 minutes. The screen is titled **Zone Share Received**, or **Channel Share Received** for one channel.
+1. A banner says "Zone from ...". It stays until you press **#** to open it or **Back** to hide it. The offer also waits under **Messages > Zone offers** for 10 minutes. The screen is titled **Zone offers**, and its text says whether a zone or one channel is offered.
 2. The offer shows the zone's name, its channels, the sender and how many channels are outside your radio's bands.
 3. Pick **Preview** to see the channels, **Import** to add them, or **Reject**.
 
@@ -120,7 +120,7 @@ At most 6 offers an hour are shown, one at a time. The format is in [zone-share.
 
 ## Every channel
 
-**OK**, **5** (Channels) lists every channel in the codeplug by number and name, whichever zones hold it. Each
+**Menu > Programming > Channels** (**OK**, **9**, **OK**) lists every channel in the codeplug by number and name, whichever zones hold it. Each
 row ends with the RX frequency and the talkgroup (DMR) or FM. A long name stays whole and the row shortens the rest:
 "TG" goes first, then the frequency. The channel you are on is marked. Type letters to filter the list.
 
@@ -154,7 +154,7 @@ Focus a row and press **OK**:
 
 <img src="../ux/screens/160x120i5/channel_power.png" width="200" alt="Picking the power level with the knob">
 
-A changed row is marked until you save. **Hold OK** anywhere on the page to save, or pick the **Save** row. The radio
+A changed row is marked until you save, and in the Panels look its value is drawn in bright green. **Hold OK** anywhere on the page to save, or pick the **Save** row. The radio
 writes the channel in the background and says "Saved channel 3". **Back** with unsaved changes asks whether to
 discard them; the answer starts on "No, keep editing". Saving any channel drops the quick-settings changes on the
 channel you are on: the radio reloads it from the codeplug.
@@ -189,7 +189,7 @@ name.
 
 ### New channel from current settings
 
-**OK**, **5**, then the first row, **New from current**. It opens an unsaved copy of the channel you are on, with any
+**Menu > Programming > Channels**, then the first row, **New from current**. It opens an unsaved copy of the channel you are on, with any
 quick-settings changes, or of the VFO, at the lowest free channel number. The name gets " 2" added (from the VFO, the
 frequency). Change what differs, then hold **OK** to save it. A new channel is in no zone yet: add it to one with **Add channel** in the
 zone's list ([Editing a zone](#editing-a-zone)), or use **Copy here** there to make the copy and add it in one step.
@@ -205,7 +205,7 @@ A save that fails shows "Couldn't save: ..." and the change stays for now only.
 ## Talkaround and reverse
 
 On a repeater channel (its transmit frequency differs from its receive frequency) one key leaves the repeater for now.
-Set a key to **Talkaround/Rev** in [Settings > Keys](17-settings.md). Each press steps:
+Set a key to **Talkaround/Rev** in [Settings > Buttons](17-settings.md). Each press steps:
 
 | Press | Toast | Status line | Receive | Transmit |
 |---|---|---|---|---|
@@ -233,7 +233,7 @@ restart.
 1. **OK**, **4** (Zones). The VFO is the first row.
 2. Press **OK**. Home shows the frequency large, and the radio says "VFO: type a frequency".
 
-On a radio with a **VFO/MR** key, press it instead: it goes between the channel and the VFO. **Settings > Keys** can
+On a radio with a **VFO/MR** key, press it instead: it goes between the channel and the VFO. **Settings > Buttons** can
 give any side key the same job, "VFO/Channel", on a press or a hold.
 
 <img src="../ux/screens/160x120i5/home_vfo.png" width="200" alt="Home in the VFO">
@@ -241,7 +241,7 @@ give any side key the same job, "VFO/Channel", on a press or a hold.
 ### Copy a channel to the VFO
 
 To start from a channel, press **\***, **4** ("To VFO") on it. The channel's settings become the VFO's and Home shows
-the VFO ("Copied to VFO"). On a radio with a **VFO/MR** key, hold it instead. **Settings > Keys** can give any side
+the VFO ("Copied to VFO"). On a radio with a **VFO/MR** key, hold it instead. **Settings > Buttons** can give any side
 key "Copy to VFO", on a press or a hold.
 
 | Copied | Notes |
@@ -282,7 +282,7 @@ what you typed as you go.
 
 ### Stepping
 
-**Up**, **Down** and the channel knob change the VFO frequency by its step. The step is **Settings > Talk > VFO step**. Its
+**Up**, **Down** and the channel knob change the VFO frequency by its step. The step is **Settings > Receive & VFO > VFO step**. Its
 default, **Auto**, follows the width: 25 kHz at 25K (and in AM) and 12.5 kHz at 12.5K. In the broadcast band the step
 is always the FM broadcast step, whatever the VFO step. The step is in the status strip.
 
@@ -324,7 +324,7 @@ radio that runs them ([P25 in the VFO](#p25-in-the-vfo), [NXDN in the VFO](#nxdn
 |---|---|---|
 | **2** | Slot | Switches the timeslot, 1 or 2 |
 | **3** | Color | Sets the color code, 0 to 15 (1 at first). Type it or use **Up** and **Down**, then **OK** |
-| **8** | Talk to | Picks or types the talk target, a talkgroup or a person. Both **OK** and holding **OK** keep it for the VFO |
+| **8** | Talkgroup / Contact | Picks or types the talk target, a talkgroup or a person. Both **OK** and holding **OK** keep it for the VFO |
 
 <img src="../ux/screens/160x120i5/quick_vfo_dmr.png" width="200" alt="Quick settings in the DMR VFO">
 
@@ -369,7 +369,7 @@ silent.
   unit ID **Own ID**.
 - **OK** on Mode steps to NXDN (on a radio that runs it), FM, DMR, then back to P25 with its settings as they were, so
   a slip costs nothing. Saving the channel as another mode removes its P25 settings: the radio asks first ("Save as
-  FM?", "Save as DMR?", or "Unsaved Changes" for NXDN), and "No, keep editing" is the default. **Save as new channel** leaves the P25 channel as it is.
+  FM?", "Save as DMR?", or "Unsaved changes" for NXDN), and "No, keep editing" is the default. **Save as new channel** leaves the P25 channel as it is.
 - Scan stops on P25 channels and holds on a call you would hear there. Dual watch takes one as A or B.
 
 ### P25 trunked channels
@@ -442,7 +442,7 @@ squelch and the group (when a contact has that group; else group 1).
 - Home shows it as in the VFO. The channel's settings show "NXDN" as the mode.
 - **OK** on Mode steps to FM, DMR, P25 (on a radio that runs it), then back to NXDN with its settings as they were.
   Saving the channel as another mode removes its NXDN settings: the radio asks first ("Save as FM?", "Save as
-  DMR?", or "Unsaved Changes" for P25).
+  DMR?", or "Unsaved changes" for P25).
 - **RAN** (0-63) and **Rate** (9600 or 4800 bit/s) are in the channel's settings, with the group (**TX contact**) and
   your unit ID (**Own ID**, up to 65519). RAN 0 receives every RAN. The squelch can be changed only from a computer.
 - Scan stops on NXDN channels and holds on a call you would hear there, at a rate the radio can receive. Dual watch
@@ -459,7 +459,7 @@ and room nodes hear it as they hear a commercial portable.
 - **Voice**: quick settings tile **6** changes what PTT sends, DN or VW. Home's "TX DG 00" line ends in
   what goes out: "DN", "DN+GPS" (with your position) or "VW". A call heard shows what it is before its callsign: "DN: N1ABC", "VW: N1ABC", or "DATA: N0RPT" for room data. Tuning in to a VW call after its start, the voice plays but the
   callsign is known only at the call's end: VW names its sender at its start and its end.
-- PTT sends with DG-ID 0, your callsign and your radio ID. The callsign is the one set for YSF, in **Settings > My radio > YSF
+- PTT sends with DG-ID 0, your callsign and your radio ID. The callsign is the one set for YSF, in **Menu > Programming > DMR ID and name > YSF
   callsign** or the Codeplug Editor. The radio name isn't used. Without one, Home says "No callsign", and PTT shows
   "No callsign set".
 - Home shows "YSF", the DG-ID PTT sends ("TX DG 00 DN") and the DG-ID heard ("RX DG 00"). During a
@@ -468,7 +468,7 @@ and room nodes hear it as they hear a commercial portable.
   own callsign coming back from a hotspot is left out.
 - **Squelch**: YSF doesn't need it. The radio decodes a YSF signal whatever the squelch level and never plays noise;
   the DG-ID decides what plays. The squelch level only tells scan and dual watch when to stop on the channel, so it
-  isn't in the quick settings on YSF (the radio-wide level is **Settings > Talk & listen > Default squelch**). A
+  isn't in the quick settings on YSF (the radio-wide level is **Settings > Receive & VFO > Default squelch**). A
   room data transmission from a repeater shows as "DATA:" and its callsign, and goes into Recent.
 - **TX DG-ID**: quick settings tile **8** sets the DG-ID PTT sends. **RX DG-ID**: quick settings tile **2** sets the
   one heard: 00 hears every DG-ID, another value only calls with that DG-ID. Type two digits or step with Up/Down, **OK** sets it. In the VFO they stay until the radio is
@@ -503,8 +503,8 @@ channel: press **OK** on its Mode until it says YSF, set the DG-ID and RX DG-ID,
 
 On a YSF channel, the radio talks to the room node it hears (a repeater or a gateway linked to a room
 network): it asks the node where it is, connects it to a room, disconnects it, and lists the rooms. Open it from
-**Tools > Rooms** (key **0** in Tools), with **#** on Home or quick settings tile **3** on a YSF channel, or from a key set to **Rooms**
-(Settings > Keys).
+**Menu > Connections > Rooms** (key **6** there), with **#** on Home or quick settings tile **3** on a YSF channel, or from a key set to **Rooms**
+(Settings > Buttons).
 
 | Row | What it does |
 |---|---|
@@ -527,7 +527,7 @@ to tell radios apart, so no two radios may share one. RadioFoundry makes yours f
 different in every radio: it is the same every time the radio starts, after every update and every codeplug write,
 and nothing can change it. It is never in the codeplug, so copying a codeplug to another radio never copies it.
 
-See it in **Settings > My radio > YSF RID** and in **Settings > About**. If it shows a **?** after it, this radio
+See it in **Menu > Programming > DMR ID and name > YSF RID** and in **Settings > Radio info > About**. If it shows a **?** after it, this radio
 has no chip ID to make it from and the radio ID comes from your DMR ID and radio name instead: two radios with the same
 codeplug would then share it. Details: [YSF, the radio ID](../spec/ysf.md#6-the-radio-id-rid).
 
@@ -567,7 +567,7 @@ fading station isn't cut, and the screen shows it is receiving. The LED stays of
 while a scan runs, the broadcast band is quiet between stations.
 
 In the broadcast band the knob and **Up** / **Down** step 200 kHz, landing on the odd tenths (88.1, 88.3 ... 107.9)
-where stations are in the Americas. For 100 kHz steps set **Settings > Talk & listen > FM broadcast step** to 100 kHz.
+where stations are in the Americas. For 100 kHz steps set **Settings > Receive & VFO > FM broadcast step** to 100 kHz.
 Either way you can type any frequency, 90.2 for example. In the air band **Auto** steps 25 kHz; set the VFO step to
 8.33 kHz for the narrow channels.
 

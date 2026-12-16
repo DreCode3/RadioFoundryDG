@@ -14,6 +14,8 @@ CONFIG_FONT_XL ?= y
 CONFIG_FONT_AA ?= y
 # FONT_BIG needs FONT_AA: off with it
 CONFIG_FONT_BIG ?= $(CONFIG_FONT_AA)
+# The panels theme is the radio's look on a color build; the original look stays in Settings > Display > Theme
+CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)
 # The frame buffer holds only the safe area inside those insets, 4 bits a pixel with each row rounded up to whole bytes:
 # 220 x 310, 34,100 B at the defaults instead of the whole panel's 38,400. Nothing is drawn in the insets; the panel's
 # own memory keeps their background. It is worked out from the insets (board.mk) rather than written as a number,
@@ -28,8 +30,7 @@ CONFIG_NET_USRP ?= n
 # VOX reads the microphone level through hal_power_t.mic_level, which this board doesn't have yet
 CONFIG_VOX ?= n
 # The platform's three TCP connections; a fourth costs about 1.4 KB of main RAM. ci's maximal configuration has
-# every switch but USB and USB_NETWORK (platform/hrc7000/config.mk), and NAND_STORAGE (below), and keeps about
-# 520 B free
+# every switch but USB and USB_NETWORK (platform/hrc7000/config.mk), and NAND_STORAGE and BACKLIGHT_TEST (below)
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is SPI NOR, GD25Q128 class (docs/spec/hardware-dm32.md 10)
 # SNMP (about 6 KB) follows the IP gateway, so the maximal configuration turns it off here, for YSF's VW and
 # positions: with it the maximal image ran past the 880 KB of code space (the default image keeps SNMP)

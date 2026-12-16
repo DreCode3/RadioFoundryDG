@@ -2,7 +2,7 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // The UI's fonts. The bitmaps are Spleen 2.1.0 by Frederic Cambus (BSD-2-Clause, see core/ui/fonts/spleen_*.inc and
 // LICENSES/BSD-2-Clause.txt). CONFIG_FONT_AA replaces the sizes from 6x12 up with JetBrains Mono Bold, anti-aliased,
-// for color panels (font.h), and CONFIG_FONT_BIG adds its 9x18 (OFL-1.1, core/ui/fonts/jbmono_*.inc and
+// for color displays (font.h), and CONFIG_FONT_BIG adds its 9x18 (OFL-1.1, core/ui/fonts/jbmono_*.inc and
 // LICENSES/OFL-1.1.txt). Both converted by tools/fontconv.py. CONFIG_LANG_ZH adds a 16x16 CJK face from Noto Sans
 // CJK SC 2.004 (OFL-1.1, core/ui/cjk_font_data.c and LICENSES/OFL-1.1.txt), which tools/cjkfont.py builds from the
 // catalogs themselves.
@@ -25,7 +25,9 @@ FONT(font_5x8, spleen_5x8, SPLEEN_5X8, 1);
 #include "fonts/jbmono_16x32.inc"
 #endif
 #ifdef FONT_BOTH
+#ifndef FONT_AA_THEME_ONLY
 bool font_aa_on = true;
+#endif
 #if CONFIG_FONT_BIG
 bool font_big_on = true;
 #endif
@@ -85,6 +87,32 @@ const uint8_t *font_glyph(const font_t *f, uint8_t c, int *top, int *rows)
 	}
 	const uint8_t *g = f->bits + f->index[slot];
 	*top = g[0];
-	*rows = g[1];
-	return g + 2;
+	*rows = g[1] & 0x7F;
+	return g;
+}
+
+// A glyph's own rows follow its first row and count. One that shares rows with a glyph before it (bit 7 of the count,
+// tools/fontconv.py compose) has, after the count, its number of runs, three bytes a run (a word, low byte first, of the
+// run's first row here in bits 0-4, its length less one in 5-9 and its first row there in 10-14, then the glyph it is
+// in), and then the rows no run covers. That glyph's row may be borrowed in turn
+const uint8_t *font_row(const font_t *f, const uint8_t *g, int r)
+{
+	unsigned bytes = (f->w * f->bpp + 7u) / 8u, row = (unsigned)r;
+	for (;;) {
+		if (!(g[1] & 0x80u))
+			return g + 2 + row * bytes;
+		const uint8_t *run = g + 3, *own = run + 3u * g[2];
+		unsigned borrowed = 0, v = 0, at = 0, len = 0;	// borrowed: rows of the runs before this row
+		for (; run < own; run += 3, borrowed += len) {
+			v = run[0] | (unsigned)run[1] << 8;
+			at = v & 31u;
+			len = (v >> 5 & 31u) + 1u;
+			if (row < at + len)
+				break;
+		}
+		if (run == own || row < at)
+			return own + (row - borrowed) * bytes;
+		row += (v >> 10 & 31u) - at;
+		g = f->bits + f->index[run[2]];
+	}
 }

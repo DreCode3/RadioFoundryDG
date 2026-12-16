@@ -809,6 +809,20 @@ static void test_map_for(void)
 	CHECK(hal_flash_map_for(NULL, NULL, 0x1000000u, 4096) == NULL);
 }
 
+// Talkgroup name first (updown_home bit 7): off in the defaults, the panels theme built in or not
+// (settingsTestPanels): the UI turns it on for a new radio that starts in a theme showing the name first, and a factory
+// reset sets it as it saves (ui_svc_factory_reset). Up / Down on Home starts on the channel. A record keeps its bit, so
+// an older record's 0 still reads number first
+static void test_label_first_default(void)
+{
+	settings_t s;
+	settings_defaults(&s);
+	CHECK((s.updown_home & SETTINGS_HOME_LABEL_FIRST) == 0);
+	CHECK(settings_updown_home(&s) == 0);
+	s.updown_home = 0;
+	CHECK((s.updown_home & SETTINGS_HOME_LABEL_FIRST) == 0);
+}
+
 // The crash report's mode and target live in spare bits of accent, theme and updown_home (settings.h): each field
 // keeps its own bits whatever the other one does
 static void test_crash_bits(void)
@@ -840,8 +854,8 @@ static void test_crash_bits(void)
 	CHECK(settings_theme(&s) == 3);
 }
 
-// The Settings > Sound tones share sound_flags with the knob lock: each keeps its bits, and firmware from before the
-// tones (which only sets and clears SETTINGS_KNOB_LOCK) leaves them as they are
+// The Alert tones (Settings > Tones & alerts) share sound_flags with the knob lock: each keeps its bits, and firmware
+// from before the tones (which only sets and clears SETTINGS_KNOB_LOCK) leaves them as they are
 static void test_sound_flags(void)
 {
 	settings_t s;
@@ -1034,10 +1048,11 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, sig_dmr), 400 },
 		{ offsetof(settings_t, sig_fm), 403 },
 		{ offsetof(settings_t, bt_off), 406 },
-		{ offsetof(settings_t, reserved11), 407 },
+		{ offsetof(settings_t, gui_theme), 407 },
 		{ offsetof(settings_t, aes_mi_res), 408 },
+		{ offsetof(settings_t, gui_flags), 412 },
 	};
-	CHECK(sizeof(settings_t) == 412);
+	CHECK(sizeof(settings_t) == 416);
 	for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {
 		if (offs[i].got != offs[i].want) {
 			printf("FAIL settings_t field %u at %zu, layout 1 has it at %zu\n", i, offs[i].got, offs[i].want);
@@ -1369,6 +1384,7 @@ int main(void)
 	test_native_and_jobs();
 	test_settings_layout();
 	test_crash_bits();
+	test_label_first_default();
 	test_read_field();
 	test_sound_flags();
 	test_map_end();

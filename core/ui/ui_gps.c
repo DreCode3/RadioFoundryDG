@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// Tools > Position with CONFIG_GPS_SKY (docs/spec/ui.md 2.3): the board GPS on four pages, Up / Down (the knob, the
+// Menu > Location > GPS status with CONFIG_GPS_SKY (docs/spec/ui.md 2.3): the board GPS on four pages, Up / Down (the knob, the
 // digits 1-4) to turn them. Status: the fix, satellites, position, altitude, speed, dilution, time. Sky: where each
 // satellite is (a polar plot, north up), filled when the fix uses it. Signal: each satellite with a signal as a bar. Grid:
 // the Maidenhead locator large, the position in degrees, minutes and seconds. Nothing is kept: every draw reads the
@@ -11,6 +11,7 @@
 #include "ui_nav.h"
 #include "fmt.h"
 #include "i18n.h"
+#include "ui_theme.h"	// ui_fit_end (UI_THEME_FIT)
 
 enum { PG_STATUS, PG_SKY, PG_SIGNAL, PG_GRID, PG_COUNT };
 static const tr_id_t page_names[PG_COUNT] = { TRN(GPS_TITLE_STATUS, "Status"), TRN(GPS_TITLE_SKY, "Sky"),
@@ -158,15 +159,84 @@ static void count_sats(uint8_t used[UI_GNSS_COUNT], uint8_t seen[UI_GNSS_COUNT])
 	}
 }
 
-// "label  value" rows from y; false once the next would run into the hint row
+// Where a page's rows end: the hint row's top, or with Hint row off the room above the bar a theme frees then
+// (ui_layout_t.free_y: a compact layout, UI_THEME_FIT)
+static int rows_end(void)
+{
+#if UI_THEME_FIT
+	if (!ui_st.hints && ui_layout.free_y > ui_layout.hint_y)
+		return ui_layout.free_y;
+#endif
+	return ui_layout.hint_y;
+}
+
+#if UI_THEME_FIT
+// A compact layout is in use (a theme that frees the hint row's room, ui_layout_t.free_y): its 8x16 rows
+// cut a translation too wide at its end. Elsewhere text is drawn as it always was
+static bool cut_to_fit(void)
+{
+	return ui_layout.free_y > 0;
+}
+
+// From one row to the next (row)
+static int row_pitch(void)
+{
+	return ui_layout.small->h + (ui_layout.row_h > ui_layout.small->h ? 1 : 0);
+}
+#endif
+
+// "label  value" rows from y; false once the next would run into the hint row. The space between them narrows to the
+// list rows' gap (ui_row_text) where a whole space would push the value off the screen; a translation too wide even
+// then is cut at its end (a compact layout's 8x16 rows)
 static bool row(int *y, const char *label, const char *value, color_t vc)
 {
 	const font_t *f = ui_layout.small;
-	if (*y + f->h > ui_layout.hint_y)
+	if (*y + f->h > rows_end())
 		return false;
 	int x = gfx_text(f, 0, *y, label, ui_col.dim);
-	gfx_text(f, x + f->w, *y, value, vc);
+	int gap = x + f->w + gfx_text_width(f, value) <= gfx_width() ? f->w : f->w / 2 + 1;
+#if UI_THEME_FIT
+	char fit[32];
+	if (cut_to_fit()) {
+		ui_fit_end(f, value, gfx_width() - x - gap, fit, sizeof fit);
+		value = fit;
+	}
+#endif
+	gfx_text(f, x + gap, *y, value, vc);
 	*y += f->h + (ui_layout.row_h > f->h ? 1 : 0);
+	return true;
+}
+
+// The position's rows: Lat and Lon (each with its degrees, minutes and seconds under it where the Grid page's facts
+// are here), only together: false where they don't fit, or the screen's rows ran out
+static bool position_rows(int *y, const ui_position_t *p, bool grid)
+{
+	char buf[32];
+	sbuf_t b;
+#if UI_THEME_FIT
+	if (*y + (grid ? 3 : 1) * row_pitch() + ui_layout.small->h > rows_end())
+		return false;	// not one coordinate without the other
+#endif
+	sb_init(&b, buf, sizeof buf);
+	sb_coord(&b, p->lat_e7, 'N', 'S');
+	if (!row(y, TR(GPS_LABEL_LAT, "Lat"), buf, ui_col.fg))
+		return false;
+	if (grid) {
+		sb_init(&b, buf, sizeof buf);
+		sb_dms(&b, p->lat_e7, 'N', 'S');
+		if (!row(y, "   ", buf, ui_col.dim))
+			return false;
+	}
+	sb_init(&b, buf, sizeof buf);
+	sb_coord(&b, p->lon_e7, 'E', 'W');
+	if (!row(y, TR(GPS_LABEL_LON, "Lon"), buf, ui_col.fg))
+		return false;
+	if (grid) {
+		sb_init(&b, buf, sizeof buf);
+		sb_dms(&b, p->lon_e7, 'E', 'W');
+		if (!row(y, "   ", buf, ui_col.dim))
+			return false;
+	}
 	return true;
 }
 
@@ -183,6 +253,14 @@ static void draw_status(const ui_position_t *p, int y)
 		gfx_text(big, gfx_width() - gfx_text_width(big, loc) - 2, y, loc, ui_col.fg);
 	}
 	y += big->h + 1;
+#if UI_THEME_FIT
+	// Where Sats, Lat and Lon don't all fit (a compact layout's 8x16 rows), the position goes first
+	bool position_first = p->fix && (rows_end() - y) / row_pitch() < (grid ? 5 : 3);
+	if (position_first && !position_rows(&y, p, grid))
+		return;
+#else
+	const bool position_first = false;
+#endif
 	sb_init(&b, buf, sizeof buf);
 	sb_u32(&b, p->sats, 1);
 	sb_str(&b, TR(GPS_BODY_USED, " used, "));
@@ -191,26 +269,8 @@ static void draw_status(const ui_position_t *p, int y)
 	if (!row(&y, TR(GPS_LABEL_SATS, "Sats"), buf, ui_col.fg))
 		return;
 	if (p->fix) {
-		sb_init(&b, buf, sizeof buf);
-		sb_coord(&b, p->lat_e7, 'N', 'S');
-		if (!row(&y, TR(GPS_LABEL_LAT, "Lat"), buf, ui_col.fg))
+		if (!position_first && !position_rows(&y, p, grid))
 			return;
-		if (grid) {
-			sb_init(&b, buf, sizeof buf);
-			sb_dms(&b, p->lat_e7, 'N', 'S');
-			if (!row(&y, "   ", buf, ui_col.dim))
-				return;
-		}
-		sb_init(&b, buf, sizeof buf);
-		sb_coord(&b, p->lon_e7, 'E', 'W');
-		if (!row(&y, TR(GPS_LABEL_LON, "Lon"), buf, ui_col.fg))
-			return;
-		if (grid) {
-			sb_init(&b, buf, sizeof buf);
-			sb_dms(&b, p->lon_e7, 'E', 'W');
-			if (!row(&y, "   ", buf, ui_col.dim))
-				return;
-		}
 		if (p->alt_ok) {
 			sb_init(&b, buf, sizeof buf);
 			sb_i32(&b, p->alt_m);
@@ -298,6 +358,10 @@ static bool label_clear(uint8_t i, uint32_t labeled, uint32_t left, int lx, int 
 	int dot)
 {
 	const font_t *t = ui_layout.tiny;
+	// Not over the plot's "N" (draw_sky)
+	int nx = cx + 2, ny = cy - r;
+	if (lx < nx + gfx_text_width(t, "N") && nx < lx + lw && ly < ny + t->h && ny < ly + t->h)
+		return false;
 	ui_gps_sat_t o;
 	for (uint8_t j = 0; ui_svc_gps_sat(j, &o); j++) {
 		int ox, oy;
@@ -369,10 +433,34 @@ static void draw_sky(const ui_position_t *p, int y)
 		}
 		drawn++;
 	}
-	if (drawn == 0)
-		gfx_text(ui_layout.small, 0, y, p->in_view ? TR(GPS_EMPTY_NO_POSITIONS, "No positions yet") :
-			TR(GPS_EMPTY_NO_SATELLITES, "No satellites yet"),
-			 ui_col.dim);
+	if (drawn == 0) {
+		// Beside the plot, under the legend, on two lines broken at a space where one is too long, where it fits
+		// there; else over the plot's top left, as before
+		const font_t *f = ui_layout.small;
+		const char *empty = p->in_view ? TR(GPS_EMPTY_NO_POSITIONS, "No positions yet") :
+			TR(GPS_EMPTY_NO_SATELLITES, "No satellites yet");
+		int ex = cx + r + 4, ey = y + systems * (f->h + 1) + (systems ? 3 : 0);
+		char line[40];
+		size_t cut = strlen(empty);
+		if (!below && gfx_text_width(f, empty) > w - ex) {
+			for (cut = sizeof line - 1 < cut ? sizeof line - 1 : cut; cut > 0; cut--) {
+				if (empty[cut] != ' ')
+					continue;
+				memcpy(line, empty, cut);
+				line[cut] = 0;
+				if (gfx_text_width(f, line) <= w - ex && gfx_text_width(f, empty + cut + 1) <= w - ex)
+					break;
+			}
+		}
+		if (below || cut == 0) {
+			gfx_text(f, 0, y, empty, ui_col.dim);
+		} else if (empty[cut] == 0) {
+			gfx_text(f, ex, ey, empty, ui_col.dim);
+		} else {
+			gfx_text(f, ex, ey, line, ui_col.dim);
+			gfx_text(f, ex, ey + f->h, empty + cut + 1, ui_col.dim);
+		}
+	}
 	if (below)
 		legend(0, cy + r + 3, 2, w / 2, used, seen);
 	else
@@ -390,7 +478,17 @@ static void draw_signal(const ui_position_t *p, int y)
 	sb_str(&b, TR(PART_OF, " of "));
 	sb_u32(&b, p->in_view, 1);
 	sb_str(&b, TR(GPS_BODY_IN_THE_FIX, " in the fix"));
+#if UI_THEME_FIT
+	char fit[40];
+	const char *line = buf;
+	if (cut_to_fit()) {
+		ui_fit_end(ui_layout.small, buf, w, fit, sizeof fit);	// a translation too wide for the compact 8x16
+		line = fit;
+	}
+	gfx_text(ui_layout.small, 0, y, line, ui_col.fg);
+#else
 	gfx_text(ui_layout.small, 0, y, buf, ui_col.fg);
+#endif
 	y += ui_layout.small->h + 2;
 	ui_gps_sat_t s;
 	uint8_t n = 0;		// bars: the satellites with a signal (one without has no bar to show)
@@ -407,8 +505,19 @@ static void draw_signal(const ui_position_t *p, int y)
 	// then has two bars' width), else none
 	int need = t->w * 2 + 2;
 	int rows = pitch >= need ? 1 : 2 * pitch >= need ? 2 : 0;
-	int base = ui_layout.hint_y - 2 - rows * t->h;
+	int base = rows_end() - 2 - rows * t->h;
 	int hmax = base - y;
+#if UI_THEME_FIT
+	// A compact layout's numbers are 8x16: where they leave the bars too little room, a row of them goes
+	// (two rows taking turns become every other bar's number), then the other, before the bars
+	bool half = false;
+	while (hmax < 4 && rows > 0) {
+		half = rows == 2;
+		rows--;
+		base += t->h;
+		hmax += t->h;
+	}
+#endif
 	if (hmax < 4)
 		return;
 	uint8_t k = 0;
@@ -423,7 +532,11 @@ static void draw_signal(const ui_position_t *p, int y)
 			gfx_fill(x, base - bh, bw, bh, c);
 		else
 			gfx_rect(x, base - bh, bw, bh, c);
+#if UI_THEME_FIT
+		if (rows > 0 && !(half && (k & 1) == 0)) {
+#else
 		if (rows > 0) {
+#endif
 			char lb[4];
 			sbuf_t lbb;
 			sb_init(&lbb, lb, sizeof lb);
@@ -447,8 +560,19 @@ static void draw_grid(const ui_position_t *p, int y)
 	char loc[7];
 	locator(loc, p->lat_e7, p->lon_e7);
 	const font_t *big = gfx_text_width(ui_layout.large, loc) <= w ? ui_layout.large : ui_layout.medium;
+#if UI_THEME_FIT
+	// The degrees, minutes and seconds only as a pair, the locator in the medium font where the large one leaves no
+	// room for it (a compact layout)
+	int pair = row_pitch() + ui_layout.small->h;
+	if (y + big->h + 2 + pair > rows_end())
+		big = ui_layout.medium;
+#endif
 	gfx_text(big, (w - gfx_text_width(big, loc)) / 2, y, loc, ui_col.fg);
 	y += big->h + 2;
+#if UI_THEME_FIT
+	if (y + pair > rows_end())
+		return;
+#endif
 	sb_init(&b, buf, sizeof buf);
 	sb_dms(&b, p->lat_e7, 'N', 'S');
 	if (!row(&y, "", buf, ui_col.fg))
@@ -474,7 +598,7 @@ static void gps_draw(void)
 	if (!ui_svc_position(&p)) {
 		gfx_text(ui_layout.small, 0, y, TR(GPS_WHY_NO_GPS_OR_OFF, "No GPS, or it is off"), ui_col.warn);
 		gfx_text(ui_layout.small, 0, y + ui_layout.small->h + 2,
-			TR(GPS_FIX_SETTINGS_LOCATION, "Settings > Location"), ui_col.dim);
+			TR(GPS_FIX_SETTINGS_LOCATION, "Location settings"), ui_col.dim);
 	} else {
 		switch (page) {
 		case PG_SKY: draw_sky(&p, y); break;
@@ -483,7 +607,7 @@ static void gps_draw(void)
 		default: draw_status(&p, y); break;
 		}
 	}
-	ui_draw_bottom(&ui_st, TR(GPS_HINT, "Up Down page  Back"));
+	ui_draw_bottom(&ui_st, TR(GPS_HINT, "Up Down page  Back"), UI_KEYS(UI_KEY_NONE, UI_KEY_BACK));
 	ui_draw_banner(&ui_st);
 }
 

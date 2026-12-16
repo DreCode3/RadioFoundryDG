@@ -16,7 +16,12 @@ static bool same_glyph(const font_t *f, uint8_t a, uint8_t b)
 {
 	int ta, ra, tb, rb;
 	const uint8_t *ga = font_glyph(f, a, &ta, &ra), *gb = font_glyph(f, b, &tb, &rb);
-	return ga != NULL && gb != NULL && ta == tb && ra == rb && memcmp(ga, gb, (size_t)ra * ((f->w * f->bpp + 7u) / 8u)) == 0;
+	if (ga == NULL || gb == NULL || ta != tb || ra != rb)
+		return false;
+	for (int r = 0; r < ra; r++)
+		if (memcmp(font_row(f, ga, r), font_row(f, gb, r), (f->w * f->bpp + 7u) / 8u) != 0)
+			return false;
+	return true;
 }
 
 int main(void)
@@ -67,10 +72,11 @@ int main(void)
 	CHECK(strcmp(tr(settings), "Ajustes") == 0);
 	CHECK(strcmp(tr_en(settings), "Settings") == 0);	// Find matches both
 	CHECK(strcmp(TR(SET_LABEL_LANGUAGE, "Language"), "Idioma/Language") == 0);
-	CHECK(strcmp(TR(SET_ROW_POWER_SAVING, "Power saving"), "Ahorro de energ\xED" "a") == 0);
 	CHECK(strcmp(TR(LABEL_POWER, "Power"), "Potencia") == 0);
+	// One English, two keys, each with its own translation (here the same word)
+	CHECK(strcmp(TR(TITLE_MENU, "Menu"), "Men\xFA") == 0 && strcmp(TR(FIND_CHIP_MENU, "Menu"), "Men\xFA") == 0);
 	CHECK(strcmp(TR(QUICK_LABEL_POWER, TEXT_ALT_OPEN "Power" TEXT_ALT_NEXT "Pwr" TEXT_ALT_CLOSE),
-		     TEXT_ALT_OPEN "Pot" TEXT_ALT_NEXT "Pt" TEXT_ALT_CLOSE) == 0);
+		     TEXT_ALT_OPEN "Potencia" TEXT_ALT_NEXT "Pt" TEXT_ALT_CLOSE) == 0);
 	CHECK(strcmp(TR(MSG_BODY_CANNED_ON_MY_WAY, "On my way"), "En camino") == 0);	// a canned message: sent in the language in use
 	// Strings at other places in a stride of the table: the lookup steps over the ones before them
 	CHECK(strcmp(TR(GPS_TITLE_STATUS, "Status"), "Estado") == 0);

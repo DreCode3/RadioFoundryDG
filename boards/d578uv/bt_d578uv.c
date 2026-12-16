@@ -129,7 +129,7 @@ int8_t d578uv_bt_detents(void)
 	return bt_at_session_on(&ses) ? d : 0;
 }
 
-// Settings > Connections > Bluetooth (hal_input_t.bt_enable), from the UI task: the key scan takes it
+// Menu > Connections > PC & network > Bluetooth (hal_input_t.bt_enable), from the UI task: the key scan takes it
 void d578uv_bt_enable(bool on)
 {
 	want_on = on;

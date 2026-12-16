@@ -232,6 +232,108 @@
 #ifndef CONFIG_UI_SETTINGS
 #define CONFIG_UI_SETTINGS		1
 #endif
+#ifndef CONFIG_UI_THEME_PANELS
+#define CONFIG_UI_THEME_PANELS		0
+#endif
+// The panels theme (core/ui/themes/panels/): its stored number (settings_t.gui_theme), never reused, and where it is
+// built, its place in the theme registry (UI_THEMES) and the shared UI capabilities it reads
+#define UI_THEME_ID_PANELS		2
+#if CONFIG_UI_THEME_PANELS
+#define UI_THEME_REG_2(X)		X(panels, UI_THEME_ID_PANELS)
+#ifndef UI_THEME_SELECT
+#define UI_THEME_SELECT			1
+#endif
+#ifndef UI_THEME_KEYS
+#define UI_THEME_KEYS			1
+#endif
+#ifndef UI_THEME_MENU_GRID
+#define UI_THEME_MENU_GRID		1
+#endif
+#ifndef UI_THEME_CHANGED
+#define UI_THEME_CHANGED		1
+#endif
+#ifndef UI_THEME_EDIT_COLOR
+#define UI_THEME_EDIT_COLOR		1
+#endif
+#ifndef UI_THEME_DISPLAY_OPTS
+#define UI_THEME_DISPLAY_OPTS		1
+#endif
+#ifndef UI_THEME_GPS_CLOCK
+#define UI_THEME_GPS_CLOCK		1
+#endif
+#ifndef UI_THEME_FIT
+#define UI_THEME_FIT			1
+#endif
+#ifndef UI_THEME_EXPORTS
+#define UI_THEME_EXPORTS		1
+#endif
+#ifndef GFX_COVERAGE
+#define GFX_COVERAGE			1
+#endif
+#endif
+// The themes besides the reference one, by their stored numbers (UI_THEME_ID_*, from 2): a theme's switch entry above
+// takes its slot where it is built, UI_THEME_REG_<n>(X) as X(name, n), and its descriptor is ui_theme_<name>. The
+// theme list, the Theme setting's choices and the build's default come from it (core/ui/ui_screens.c, ui_menus.c)
+#ifndef UI_THEME_REG_2
+#define UI_THEME_REG_2(X)
+#endif
+#ifndef UI_THEME_REG_3
+#define UI_THEME_REG_3(X)
+#endif
+#ifndef UI_THEME_REG_4
+#define UI_THEME_REG_4(X)
+#endif
+#define UI_THEMES(X)			UI_THEME_REG_2(X) UI_THEME_REG_3(X) UI_THEME_REG_4(X)
+// 1: the build has more than one theme and the one in use is chosen at run time (core/ui/ui_theme.h, ui_theme_use). 0:
+// the reference theme only. Set by the theme switches; the host test of the framework sets it for its own themes
+// (tests/host/uiThemeTest.c)
+#ifndef UI_THEME_SELECT
+#define UI_THEME_SELECT			0
+#endif
+// What the shared UI code keeps for a theme other than the reference one, each named for what it is for and off unless
+// a built theme's switch entry above turns it on (docs/dev/ui-themes.md). Each needs UI_THEME_SELECT
+// What OK and Back do on each screen (ui_key_t, SCR_KEYS, UI_BAR_KEYS), for a theme whose bar names the keys' actions
+#ifndef UI_THEME_KEYS
+#define UI_THEME_KEYS			0
+#endif
+// Menu and Settings as icon grids (ui_list_t.kind, UI_MENU_ICON_*)
+#ifndef UI_THEME_MENU_GRID
+#define UI_THEME_MENU_GRID		0
+#endif
+// A row's mark for a changed value not saved yet (UI_ITEM_CHANGED)
+#ifndef UI_THEME_CHANGED
+#define UI_THEME_CHANGED		0
+#endif
+// A color of its own for a value being typed (ui_col.edit)
+#ifndef UI_THEME_EDIT_COLOR
+#define UI_THEME_EDIT_COLOR		0
+#endif
+// The Display profile and Day/Night settings (gui_profile, gui_night) and Commercial Home's talk target label
+#ifndef UI_THEME_DISPLAY_OPTS
+#define UI_THEME_DISPLAY_OPTS		0
+#endif
+// The GPS date and time for a theme's clock, and its setting
+#ifndef UI_THEME_GPS_CLOCK
+#define UI_THEME_GPS_CLOCK		0
+#endif
+// Shared screens giving way to a tighter layout (ui_layout.free_y, the dual watch style, cut-to-fit)
+#ifndef UI_THEME_FIT
+#define UI_THEME_FIT			0
+#endif
+// ui_screens.c's pieces a theme draws with, exported (UI_THEME_SHARED)
+#ifndef UI_THEME_EXPORTS
+#define UI_THEME_EXPORTS		0
+#endif
+// gfx's anti-aliased shapes and enlarged titles (gfx_coverage_pixel, gfx_reserve_colors, gfx_text_title)
+#ifndef GFX_COVERAGE
+#define GFX_COVERAGE			0
+#endif
+// The theme a radio starts in (a new radio, a factory reset), by its number (UI_THEME_ID_*): 1 the original (reference)
+// theme, or a registered theme's. 0: the first registered theme that fits the display, else the original. A theme that
+// isn't built or doesn't fit the display falls back to the original (ui_theme_pick)
+#ifndef CONFIG_UI_THEME_DEFAULT
+#define CONFIG_UI_THEME_DEFAULT		0
+#endif
 #ifndef CONFIG_SCAN
 #define CONFIG_SCAN			1
 #endif

@@ -21,7 +21,7 @@ Pass criteria:
   2.6 times the one at 12.5 kHz (the radio scales every deviation with the channel bandwidth; nominally 2).
 - test_fm_tx_tone_burst: TONE_BURST on for 2 s (radio-features.md 3.3): one keyed segment holding a 1750 Hz tone
   (+-10 Hz) for at least 1.5 s, deviation 500-2500 Hz peak at 12.5 kHz (the narrow band limit).
-- test_fm_tx_tone_burst_key: Tone burst assigned to the first side key in Settings > Keys (restored afterwards), the
+- test_fm_tx_tone_burst_key: Tone burst assigned to the first side key in Settings > Buttons (restored afterwards), the
   key's scan bit injected: a 100 ms tap sends one keyed segment of 1750 Hz (+-10 Hz) for 0.8-1.3 s (the timed burst,
   nominally 1 s); a 3 s hold sends 1750 Hz for 2.7-3.3 s and the carrier drops within 0.5 s of the tone's end.
 - test_fm_tx_roger_beep: roger_beep 1, a 1.5 s over: the segment ends with 1200 Hz then 900 Hz (+-15 Hz), each 60-160
@@ -203,9 +203,10 @@ KEYFN_TONE_BURST = 18   # core/input/keyassign.h, docs/spec/ui.md 3.1
 
 
 def set_first_side_key(radio, function):
-    """Settings > Keys > the first side key's press row, stepped with OK until it saves function (key.first.press)."""
+    """Settings > Buttons > the first side key's press row: its pick list, stepped one value at a time (each Down and OK,
+    then the row again) until it saves function (key.first.press)."""
     radio.go_home()
-    for key in ("ok", "7", "8", "down", "down", "down"):  # Settings, Keys, past the three rows before the key rows
+    for key in ("ok", "8", "8", "down", "down", "down"):  # Settings, Buttons, past the three rows before the key rows
         radio.press(key)
     view = radio.view(["link"])
     assert view.get("ui.screen") == "group" and view.get("ui.focus") == "3", view
@@ -214,7 +215,8 @@ def set_first_side_key(radio, function):
             before = radio.view(["link"])["key.first.press"]
             if before == str(function):
                 return
-            radio.press("ok")
+            for key in ("ok", "down", "ok"):
+                radio.press(key)
             radio.wait_for(lambda v: v.get("key.first.press") != before, sections=("link",),
                            what="the side-key function saved")
         raise AssertionError(f"the first side key never offered function {function}")

@@ -4,7 +4,7 @@
 // the room list a page at a time, a search. Every command is a short transmission the radio core keys (refused as
 // PTT would be); the node's reply comes in its own time, so the screens show what was asked until it answers.
 // The first row is Refresh, then what the node said; OK on any of those asks the node again. The DG-IDs are quick
-// settings tiles 8 and 2. Opened from Tools > Rooms (key 0), # on Home or
+// settings tiles 8 and 2. Opened from Menu > Connections > Rooms (key 6), # on Home or
 // quick settings tile 3 on a YSF channel, or a key set to Rooms
 #include "config.h"
 #if CONFIG_YSF	// the whole file
@@ -295,6 +295,7 @@ static const char *rooms_body(void)
 {
 	sbuf_t b;
 
+	wx_read();	// asked before the rows are counted
 	sb_init(&b, body, sizeof body);
 	if (waiting())
 		sb_str(&b, TR(WX_BODY_WAITING, "Waiting for the node..."));
@@ -318,7 +319,7 @@ const ui_scr_def_t ui_room_list_screen = {
 	.count = rooms_count, .item = rooms_item, .select = rooms_select, .body = rooms_body,
 };
 
-// Tools > Rooms, quick tile 3 on YSF, a key set to Rooms
+// Menu > Connections > Rooms, quick tile 3 on YSF, a key set to Rooms
 void ui_rooms_open(void)
 {
 	if (ui_view()->ch.mode != RADIO_MODE_YSF) {

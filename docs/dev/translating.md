@@ -65,6 +65,7 @@ going stale, and a translator who reads the key in a catalog knows what kind of 
 | `LABEL` | The name beside a value: a settings row, a field, a caption |
 | `VALUE` | A value shown for a setting or field |
 | `HINT` | The hint row: what the keys do |
+| `KEY` | A soft key's label: what OK or Back does on the screen, one or two words (`KEY_SELECT`, `KEY_KEEP_EDITING`) |
 | `TOAST` | A short message after a key press |
 | `BANNER` | A line of a banner (an event from outside) |
 | `BODY` | Running text on a page, or a piece of it |
@@ -152,6 +153,7 @@ msgstr "Retroiluminación"
 | Keep `{a\|b}` groups as groups, with the same number of choices | A text alternate: the radio shows the first choice that fits, longest first. Write each choice shorter than the one before |
 | Use only ASCII and Latin-1 letters (á é í ó ú ñ ü ç ß ...) and `… · → ° ⤒ ⤓` | The radio draws one byte a character; `--check` rejects anything else. A CJK catalog is the exception, and says so ([below](#chinese-and-other-cjk-languages)) |
 | Start every hint group that names the Back key with exactly your translation of `"Back"` | Hints keep the Back group at the right edge by matching that word: change it and every Back group must change with it |
+| Keep a hint's groups as the English has them, two spaces apart: as many groups, the OK key's starting with `OK`, the Back key's with your `"Back"` | A soft key bar that names OK's and Back's actions takes those two groups out of the hint and shows the rest; `--check` rejects a hint that merges or drops one |
 | Status strip words (IDLE, NO TX, SCAN, DUAL, ROAM) and chips (Lock, DMon, Priv) no longer than the English; keep the English when nothing fits | They sit in fixed slots of the status strip |
 | Don't translate the standard abbreviations the source leaves unmarked (TG, TS, CC, RX, TX, VFO, DMR, FM) | Radio operators know them; they aren't in the catalog |
 
@@ -172,7 +174,7 @@ above: one catalog, one switch, the same checks.
 |---|---|
 | The catalog | `tools/i18n.py --new zh 中文 Chinese` writes it with an `X-Glyphs: utf8` header and an `X-Language-Name-Latin` one. A catalog with that header holds UTF-8: ASCII, `font.h`'s glyphs, and characters the CJK face has. Two-byte characters (Latin-1 letters with an accent) are not allowed: the text layer decodes only three-byte sequences, so that Latin-1 names, messages and the Spanish catalog keep working in a build with the CJK face. `--check` lists every character it rejects or the face lacks |
 | The list | A build without the CJK face (`CONFIG_LANG_ZH` off) still lists the language, dimmed: it shows `X-Language-Name-Latin` ("Chinese"), because the Latin font would draw the UTF-8 name as boxes |
-| The face | `tools/cjkfont.py` rasterizes every character the catalogs use plus a reviewed list of Chinese province, prefecture-level city and common repeater words (`tools/cjk_names_zh.txt`) into a 16x16 one-bit glyph and writes the table the firmware links. The current table has 803 characters and is about 27 KB; with the text, Chinese costs about 44 KB. Channel names that use a character outside this list draw a box. Run it whenever a translation or the names list adds a character (`--check` fails until it does) and commit both |
+| The face | `tools/cjkfont.py` rasterizes every character the catalogs use plus a reviewed list of Chinese province, prefecture-level city and common repeater words (`tools/cjk_names_zh.txt`) into a 16x16 one-bit glyph and writes the table the firmware links. The current table has 805 characters and is about 27 KB; with the text, Chinese costs about 44 KB. Channel names that use a character outside this list draw a box. Run it whenever a translation or the names list adds a character (`--check` fails until it does) and commit both |
 | The font | One whose license allows embedding bitmaps: an SIL OFL font such as Noto Sans CJK SC or Source Han Sans. The generated file carries the font's copyright, its full OFL text and the font file's SHA-256, because that data is under the font's license, not MIT (see the header of `core/ui/cjk_font_data.c`). Do not use a vendor font that forbids it |
 | Size | A CJK character is 16 px wide and 16 tall, the height of the 8x16 font: 8 characters a line on a 128 px screen, 10 on a 160 px one, 15 on a 240 px one. **A line must be at least 16 px high.** A 240 px color radio draws its words in 8x16 (a CJK build moves its text pages up to that font too) and shows Chinese everywhere; the 160 px class draws them in 6x12 and moves lists, labels, the strip, the hints and the text pages up to the 8x16 font while the language in use is wide, so its lines and rows get taller (`ui_layout_init`, [ui.md 2.5](../spec/ui.md#25-languages)). A 128x64 panel has no room for 16 px lines: it lists `LANG_ZH` and `LANG_DEFAULT_ZH` in `BOARD_UNSUPPORTED`, and CI's maximal build and the flasher leave the language out there. Flash is the other limit: the face and the catalog add about 44 KB, so compare that with the board's app region (`boards/<radio>/memory.ld`) and [the feature matrix](../feature-matrix.md#whole-images). A board without room leaves `CONFIG_LANG_ZH` off in its `config.mk`; the language packs otherwise build side by side |
 | Cutting | A string too long for its space is cut at the end, whole characters only (`gfx_text_fit_end` for a line that keeps its start, `gfx_text_fit` for a middle cut), because Chinese has no spaces to cut at a middle. A line wraps after any CJK character (`wrap_line`); Latin words inside it still wrap at their spaces |
@@ -272,13 +274,16 @@ make -C tests/host -B uiSim UI_LANG=fr
 cd tests/host && UI_LANG=fr ./uiSim --gallery /tmp/gallery-fr    # contact sheets in /tmp/gallery-fr/sheets
 ```
 
-Commit only the English gallery.
+The gallery's scripts name the rows they open in English (`row:Brightness`), and the simulator matches that against
+the row's English label as well as the translated one, so every language reaches the same screens. `--sheets` and
+`--ellipsis` exit with an error when a script doesn't reach its screen. Commit only the English gallery.
 
 ### Flash cost
 
 The first language costs the most: the lookup, the English of every key the build compiles in one table (the literals
-it replaces, plus an offset per 8 keys) and the Latin-1 glyphs of every font. Each further language adds only its
-text, about the size of the catalog's translations of those keys, and an offset per 8 keys. A string under a switch
+it replaces, plus an offset every 16 keys) and the Latin-1 glyphs of every font. Each further language adds only its
+text, about the size of the catalog's translations of those keys, and an offset every 16 keys. A lookup steps over up
+to 15 strings from the nearest offset. A string under a switch
 that is off costs 1 byte per table. Measure a language like any switch
 ([building.md](building.md)) and put the bytes in the feature matrix.
 
@@ -307,7 +312,7 @@ What the site leaves in English (radio data, error details, logs) is listed in
 
 | Check | Runs |
 |---|---|
-| `python3 tools/i18n.py --check` | Every mark has a key, one English per key; catalogs in step with the source, none untranslated or fuzzy, drawable characters, text alternates, spaces, the switch in every file |
+| `python3 tools/i18n.py --check` | Every mark has a key, one English per key; catalogs in step with the source, none untranslated or fuzzy, drawable characters, text alternates, spaces, a hint's OK and Back groups, the switch in every file |
 | `python3 tools/i18n_test.py` | The tool: keys, tables, sync, migration, rewrite, rename |
 | `make -C tests/host` | `i18nTest`: a key to its translation or its English, `tr_en`, switching, a language not built; `uiFlowTest`: the Language screen |
 | `python3 site/build.py --strict` | The site catalogs: keys, placeholders, tags, `languages.json` |

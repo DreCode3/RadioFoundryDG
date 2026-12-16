@@ -687,6 +687,42 @@ def not_written_problems(bid, b):
     return out
 
 
+PANELS_FIT_VARS = ("CONFIG_UI_THEME_PANELS", "PANEL_W", "PANEL_H", "PANEL_MIN_ROWS", "DISPLAY_INSET_LEFT",
+                   "DISPLAY_INSET_RIGHT", "DISPLAY_INSET_TOP", "DISPLAY_INSET_BOTTOM")
+# The smallest drawable area the panels theme draws on (panels_fits() and panels_small() in
+# core/ui/themes/panels/panels.c and panels_int.h), stated here on their own so a change to its theme.mk's PANELS_FIT
+# can't move what it is checked against: the compact layout's 158 x 127, and on a board whose panel has at least
+# UI_TALL_PX (200) rows (GFX_MIN_ROWS in its board.mk), which builds only the full layout, PANELS_FULL_W x UI_TALL_PX
+PANELS_MIN_COMPACT = (158, 127)
+PANELS_MIN_FULL = (220, 200)
+
+
+def panels_fit_problems(root, bid):
+    """A board that builds the panels theme by default builds it only where it fits: with insets that leave exactly the
+    theme's minimum drawable area (PANELS_MIN_COMPACT, PANELS_MIN_FULL) it still does, and one pixel narrower or
+    shorter it doesn't, so an image never carries a theme Settings can't offer."""
+    v = make_vars(root, bid, PANELS_FIT_VARS)
+    if v.get("CONFIG_UI_THEME_PANELS") != "y":
+        return []
+    try:
+        w, h = int(v["PANEL_W"]), int(v["PANEL_H"])
+        right, bottom = int(v["DISPLAY_INSET_RIGHT"]), int(v["DISPLAY_INSET_BOTTOM"])
+        full_only = int(v.get("PANEL_MIN_ROWS") or 0) >= PANELS_MIN_FULL[1]
+    except (KeyError, ValueError):
+        return ["boards/%s: the panels fit's make variables: %r" % (bid, v)]
+    min_w, min_h = PANELS_MIN_FULL if full_only else PANELS_MIN_COMPACT
+    out = []
+    for name, inset in (("LEFT", w - min_w - right), ("TOP", h - min_h - bottom)):
+        for extra, want in ((0, "y"), (1, "n")):
+            arg = "DISPLAY_INSET_%s=%d" % (name, inset + extra)
+            got = make_vars(root, bid, ["CONFIG_UI_THEME_PANELS"], [arg]).get("CONFIG_UI_THEME_PANELS")
+            if got != want:
+                out.append("boards/%s: with %s (the drawable area %s the panels theme's %d x %d) CONFIG_UI_THEME_PANELS "
+                           "is %s: turn it on from PANELS_FIT, CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),...)"
+                           % (bid, arg, "at" if extra == 0 else "one pixel under", min_w, min_h, got))
+    return out
+
+
 def listed_off_problems(bid, listed, built):
     """A switch in BOARD_UNSUPPORTED or BOARD_NOT_WRITTEN (listed) that the default build still builds (built: switch ->
     "y"/"n"): the list alone doesn't turn it off, and the site then shows the feature as there."""
@@ -1351,6 +1387,10 @@ def check(root=ROOT):
                 problems.append("boards/%s/config.mk: BOARD_UNSUPPORTED %s has no reason: one switch a line, "
                                 "BOARD_UNSUPPORTED += %s  # <reason>" % (bid, s, s))
         problems += not_written_problems(bid, b)
+        try:
+            problems += panels_fit_problems(root, bid)
+        except RegistryError as e:
+            problems.append(str(e))
         # not written yet counts as left off on purpose, as unsupported does
         listed = {**b.unsupported, **b.not_written}
         names = sorted(set(listed) | set(b.default_off) | set(hw))

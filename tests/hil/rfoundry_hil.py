@@ -745,18 +745,16 @@ class Radio:
         raise AssertionError(f"could not get to the Home screen (screen {self.screen()})")
 
     def auto_lock_off(self):
-        """Settings > Key lock > Auto lock back to Off (it cycles Off, 30 s, 60 s, 300 s). The session does this before
+        """Settings > Security & keypad lock > Auto lock back to Off (its pick list: Off, 30 s, 1 min, 5 min, the value
+        in use focused). The session does this before
         the first test: a run cut short inside test_auto_lock leaves it on, and a radio that locks its keys after 30 s
         fails every UI test after it. Returns True when it had to change it."""
         if as_int(self.view(["storage"]).get("settings.auto_lock_s"), 0) == 0:
             return False
         self.go_home()
-        for k in ("ok", "7", "9"):
+        for k in ("ok", "8", "7", "ok"):  # Auto lock is the group's first row
             self.press(k)
-        for _ in range(4):
-            if self.view(["storage"]).get("settings.auto_lock_s") == "0":
-                break
-            self.press("ok")
+        self.pick_first()
         self.press("back", LONG)
         self.wait_for(lambda v: v.get("settings.auto_lock_s") == "0", sections=("storage",), what="auto lock off")
         self.go_home()
@@ -778,17 +776,14 @@ class Radio:
                 self.privacy_slot_off()
 
     def privacy_slot_off(self):
-        """Privacy slot 1's key type to Off from the menu, which removes its key (each OK on the row steps the type
-        once). Returns True when it had to change it."""
+        """Privacy slot 1's key type to Off from the menu (Settings > Privacy > Key type, Off the pick list's first
+        value), which removes its key. Returns True when it had to change it."""
         if self.view(["storage"]).get("settings.privacy_type") in (None, "0"):
             return False
         self.go_home()
-        for k in ("ok", "7", "4"):
+        for k in ("ok", "8", "6", "ok"):  # Key type is the group's first row
             self.press(k)
-        for _ in range(3):
-            if self.view(["storage"]).get("settings.privacy_type") == "0":
-                break
-            self.press("ok")
+        self.pick_first()
         self.press("back", LONG)
         self.wait_for(lambda v: v.get("settings.privacy_type") == "0", sections=("storage",), what="privacy slot off")
         self.go_home()
@@ -802,9 +797,9 @@ class Radio:
         lang = self.view(["storage"]).get("settings.lang")
         if lang in (None, "en"):
             return None
-        self.go_home()
-        for k in ("ok", "7", "2", "up", "ok"):  # Language is the Display group's last row
-            self.press(k)
+        # Find knows it by its English name in every language
+        self.open_setting("Language", "SET_LABEL_LANGUAGE", "52648243")
+        self.press("ok")
         self.wait_for(lambda v: v.get("ui.screen") == "language", sections=("link",), what="the Language screen")
         for _ in range(16):  # English is the list's first row
             if as_int(self.view(["link"]).get("ui.focus"), 0) == 0:
@@ -814,6 +809,54 @@ class Radio:
         self.wait_for(lambda v: v.get("settings.lang") == "en", sections=("storage",), what="language English")
         self.go_home()
         return lang
+
+    @staticmethod
+    def setting_labels(english, key):
+        """A setting row's label in English and in every catalog (core/ui/lang/*.po, its key's msgstr): what
+        ui.focus_label shows for it in the language in use"""
+        labels = {english}
+        lang_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "core", "ui", "lang")
+        for name in sorted(os.listdir(lang_dir)) if os.path.isdir(lang_dir) else []:
+            if not name.endswith(".po"):
+                continue
+            with open(os.path.join(lang_dir, name), encoding="utf-8") as f:
+                m = re.search(r'msgctxt "%s"\nmsgid "[^"]*"\nmsgstr "([^"]*)"' % re.escape(key), f.read())
+            if m and m.group(1):
+                labels.add(m.group(1))
+        return labels
+
+    def open_setting(self, english, key, digits, required=True):
+        """A setting opened through Settings > 0 (Find, which also works in the VFO): the digits typed, then Down to
+        the result whose label is the setting's (ui.focus_label, in any language: setting_labels), not the first
+        result, which may be a channel or a contact that matches the same keys; OK opens it in its group. False
+        (with required False) when Find doesn't list it."""
+        labels = self.setting_labels(english, key)
+        self.go_home()
+        for k in ("ok", "8", "0", *digits):
+            self.press(k)
+        self.wait_for(lambda v: v.get("ui.screen") == "find", sections=("link",), what="Find")
+        for _ in range(20):  # more than Find's rows
+            if self.view(["link"]).get("ui.focus_label") in labels:
+                break
+            self.press("down")
+        else:
+            if not required:
+                self.go_home()
+                return False
+            raise AssertionError(f"Find lists no {english} for {digits}")
+        self.press("ok")
+        self.wait_for(lambda v: v.get("ui.screen") == "group" and v.get("ui.focus_label") in labels,
+                      sections=("link",), what=f"{english} in its settings group")
+        return True
+
+    def pick_first(self):
+        """In a setting's pick list (ui.screen pick), its first value: Up to it, then OK."""
+        self.wait_for(lambda v: v.get("ui.screen") == "pick", sections=("link",), what="the pick list")
+        for _ in range(16):
+            if as_int(self.view(["link"]).get("ui.focus"), 0) == 0:
+                break
+            self.press("up")
+        self.press("ok")
 
     def ptt_for(self, seconds):
         try:

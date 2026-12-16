@@ -202,6 +202,16 @@ class Generate(unittest.TestCase):
             errs = i18n.check_translation(msgid, msgstr, msgid) if msgstr else []
             self.assertEqual(bool(errs), msgid in ("Volume ", "Bad"), msgid)
 
+    def test_hint_keeps_its_ok_and_back_groups(self):
+        # the soft key bar takes a hint's OK and Back groups out by structure: a translation keeps them as groups
+        ok = lambda key, en, tr: not i18n.check_hint_groups(key, en, tr, "Atr\xe1s", en)
+        self.assertTrue(ok("HINT_OK_PICK_BACK", "OK pick  Back", "OK elegir  Atr\xe1s"))
+        self.assertTrue(ok("X_HINT", "1-5 pick  Back", "Atr\xe1s  1-5 elegir"))	# another order is fine
+        self.assertFalse(ok("UP_DOWN_PICK_BACK", "Up Down pick  Back", "Atr\xe1s Arriba Abajo elegir"))	# merged
+        self.assertFalse(ok("HINT_OK_PICK_BACK", "OK pick  Back", "Elegir con OK  Atr\xe1s"))	# OK's group lost
+        self.assertFalse(ok("X", "{Up Down  OK track  Back|OK track  Back}", "{Arriba Abajo  OK seguir  Atr\xe1s|OK seguir}"))
+        self.assertTrue(ok("HOME_BODY_BACK_ON", "Back on ", "De vuelta en "))	# not a hint: no groups, no HINT role
+
 
 class Sync(unittest.TestCase):
     def setUp(self):

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// The speakers a radio plays through besides the one in its body (Settings > Sound > Hand mic speaker;
+// The speakers a radio plays through besides the one in its body (Settings > Audio > Hand mic speaker;
 // docs/spec/radio-features.md 4.2a): a set of SPK_OUT_* bits (hal_radio.h) the board switches through
 // hal_radio_t.speaker_select. The body speaker always plays, so an output here is one the user turns on beside it.
 //

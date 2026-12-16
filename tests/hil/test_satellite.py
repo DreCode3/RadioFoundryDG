@@ -27,7 +27,7 @@ def installed_tle_count(radio):
 @pytest.mark.feature(
     "satellite_tle",
     optional=True,
-    owner="load a current TLE, provide position and UTC, then start tracking on Tools > Satellite",
+    owner="load a current TLE, provide position and UTC, then start tracking on Menu > Location > Satellite",
 )
 def test_satellite_tracking_view(radio):
     view = radio.view(["core"])
@@ -42,7 +42,7 @@ def test_satellite_tracking_view(radio):
 @pytest.mark.feature(
     "satellite_tle",
     optional=True,
-    owner="load a current TLE, provide position and UTC, then start tracking on Tools > Satellite",
+    owner="load a current TLE, provide position and UTC, then start tracking on Menu > Location > Satellite",
 )
 def test_satellite_tracking_heap(radio):
     view = radio.view(["core"])
@@ -80,7 +80,7 @@ def test_satellite_exit_restores_channel(radio):
     if installed_tle_count(radio) == 0:
         skip("state", "no TLEs in the radio's store: load them with tools/satellite_tle.py sync")
     try:
-        for key in ("ok", "6", "9"):
+        for key in ("ok", "6", "3"):  # Menu > Location > Satellite
             radio.press(key)
         radio.wait_for(lambda v: v.get("ui.screen") == "satellite-passes", sections=("link",),
                        what="satellite pass list")

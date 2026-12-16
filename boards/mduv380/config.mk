@@ -4,6 +4,13 @@
 # the codec sectors 10 and 11 are never linked into (boards/mduv380/memory.ld, docs/spec/codec-placement.md).
 # 160x128 display, every row visible. The fault trace, the large font and LTO follow the platform
 # (platform/stm32f4/config.mk)
+# The panels theme's compact layout fits the 158 x 127 left inside the insets, but the default image has no room for it
+# with the anti-aliased fonts (about 3 KB short by the compact theme's cost on the boards that build it, Nov 2026): off
+# by default, and left out of ci's maximal configuration, which already overflows without it. A build that turns it on
+# starts in the original look, with the larger UI stack its deepest chain needs on this platform (548 words)
+CONFIG_UI_THEME_PANELS ?= n
+CONFIG_UI_THEME_DEFAULT ?= 1
+MCU_DEFS += -DUI_TASK_STACK_WORDS=$(if $(filter y,$(CONFIG_UI_THEME_PANELS)),548,516)
 # APRS receive takes the HR_C6000's FM receive audio from the I2S stream (docs/spec/aprs.md 5.3). The iGate (RF to
 # APRS-IS through tools/aprs_gate.py, 1.9 KB) is off by default
 CONFIG_APRS_IGATE ?= n
@@ -14,13 +21,17 @@ CONFIG_APRS_IGATE ?= n
 CONFIG_SNMP ?= n
 CONFIG_NET_RIGCTL ?= n
 CONFIG_HOTSPOT_SPLIT ?= n
-MAXIMAL_VARS := LTO=1
+# tools/ci.sh's maximal configuration also links the third-party code (HAL, CMSIS, FreeRTOS, TinyUSB) with LTO
+# (LTO_3P, docs/build-config.md): 3,692 B smaller (Nov 2026), without which it overflowed the app region. The
+# default image keeps LTO_3P off
+MAXIMAL_VARS := LTO=1 LTO_3P=1
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default,
 # and Italian, off by default too, for YSF and the soft modem's options (about 20 KB; the HR_C7000 radios' maximal
 # builds keep Italian); Chinese stays out too (its glyph table does not fit beside the rest); SNMP, rig control and
-# split duplex, off by default (above), stay out as well
-MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL HOTSPOT_SPLIT
+# split duplex, off by default (above), stay out as well; the panels theme and the anti-aliased fonts, off by default (above): this
+# board has no FONT_AA_THEME_ONLY (core/ui/font.h), and the boards that build them by default cover their code
+MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL HOTSPOT_SPLIT UI_THEME_PANELS FONT_AA
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off

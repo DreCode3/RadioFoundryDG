@@ -132,8 +132,8 @@ enum {
 #define DL_SETTING_ENC_OPTIONS	31u	// the vocoder's encode options (VOCODER_OPT_*), RAM only
 #define DL_SETTING_ZS_OFFERS	32u	// zone share offers (zone_share_api.h), RAM only
 #define DL_SETTING_REF_TRIM	35u	// the reference trim, ppb two's complement (radio/ref_trim.h), RAM only
-#define DL_SETTING_TONES_OFF	36u	// Settings > Sound tones (radio_settings_t.tones_off)
-#define DL_SETTING_GPS		37u	// Settings > Location > GPS (settings_t.gps, board_t.gps)
+#define DL_SETTING_TONES_OFF	36u	// the Alert tones (Settings > Tones & alerts) (radio_settings_t.tones_off)
+#define DL_SETTING_GPS		37u	// Menu > Location > Location settings > GPS (settings_t.gps, board_t.gps)
 #define DL_SETTING_BRIGHTNESS	38u	// the backlight brightness over the stored one, RAM only (ui_brightness_override)
 #define DL_SETTING_HANDSET_SPK	39u	// the hand mic speaker on (radio/speaker_out.h), RAM only: the user's setting stays
 enum {

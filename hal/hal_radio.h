@@ -36,7 +36,7 @@ typedef struct {
 } radio_status_t;
 
 // hal_radio_t.speaker_outputs / speaker_select: a speaker the radio has besides the one in its body, which the user
-// turns on in Settings > Sound. A hand microphone's speaker is wired to the microphone connector and switched by the
+// turns on in Settings > Audio. A hand microphone's speaker is wired to the microphone connector and switched by the
 // board; the body speaker keeps playing either way
 #define SPK_OUT_HANDSET		(1u << 0)	// the hand microphone's speaker (a speaker microphone)
 

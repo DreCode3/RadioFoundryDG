@@ -269,7 +269,7 @@ from its callsign ("DATA: N0RPT") and goes into Recent, with nothing to play.
 The callsign sent is the codeplug's YSF callsign ([ysf-codeplug.md](ysf-codeplug.md) 1), and only that: it is never
 taken from the radio name, which is a label, so nothing goes on air under a callsign nobody set. Without one, Home says
 "No callsign", and PTT and a room command are refused with `TXDENY_NO_CALLSIGN` ("No callsign set", "Set callsign in
-My radio"). Settings > My radio > YSF callsign writes the record on the radio (text
+My radio"). Menu > Programming > DMR ID and name > YSF callsign writes the record on the radio (text
 entry, letters, digits, `-` and `/`, folded to upper case), over the front of it: what a later version keeps past the
 callsign stays. Saved empty, it removes the record, or clears the callsign of one that holds more. A record written
 takes effect on the running channel at once; during a transmission, when that ends.
@@ -342,7 +342,7 @@ it carries none. There are no beacons without voice.
 | | Rule |
 |---|---|
 | Sent | With the setting on and a position known (`position_now`, its ambiguity applied), read once, at PTT. Else the fixed block and FT 6 |
-| Setting | One for the radio, On or Off (off by default), saved: Settings > Location > Send in YSF calls, and quick settings tile 5 on a YSF channel ([position.md](position.md) 5) |
+| Setting | One for the radio, On or Off (off by default), saved: Menu > Location > Location settings > Send in YSF calls, and quick settings tile 5 on a YSF channel ([position.md](position.md) 5) |
 | Speed and course | Not sent: "standing still" |
 | Sequence byte | Counts each message, over the calls on a channel |
 | Received | FN 6 and the FN 7 after it, whole by the end and the sum, kinds `0x62` and `0x64` in voice, after an FN 1 (whose it is) in the same cycle. Either lost: the next cycle (800 ms). Another callsign inside a call (the last call's end was lost) drops the position |
@@ -405,15 +405,15 @@ for any maker's radios whose IDs are spread evenly over the field.
 
 A board whose MCU gives no usable unique ID (none, or all zeros or all ones) falls back to a radio ID made the same
 way from its DMR ID and radio name (`ysf_rid_fallback`). That one is only as unique as those two, which a copied
-codeplug shares, so it is marked everywhere it shows: a `?` after it in Settings > My radio, `ysf.rid_weak=1` on the
+codeplug shares, so it is marked everywhere it shows: a `?` after it in Menu > Programming > DMR ID and name, `ysf.rid_weak=1` on the
 debug link, `RADIO_YSF_RID_WEAK` in the radio view. Which boards have a unique ID: their hardware pages.
 
 ### 6.5 Where it shows
 
 | Place | Shows |
 |---|---|
-| Settings > My radio > YSF RID | The radio ID; OK says it is made from the chip and can't be edited |
-| Settings > About | `YSF RID:` and the radio ID |
+| Menu > Programming > DMR ID and name > YSF RID | The radio ID; OK says it is made from the chip and can't be edited |
+| Settings > Radio info > About | `YSF RID:` and the radio ID |
 | Debug link | `ysf.rid`, `ysf.rid_weak` |
 
 Home and the last-heard list don't show it: it identifies the radio, not the call, and the owner rarely needs it. A
@@ -497,7 +497,7 @@ reply up to a few seconds later:
 
 | Item | Rule |
 |---|---|
-| Where | Tools > Rooms (key 0 there, while no zone offer waits), # on Home and quick settings tile 3 on a YSF channel (Tone's place: YSF has no tones), a key set to Rooms (`KEYFN_YSF_ROOMS`). Off a YSF channel: "Rooms: on a YSF channel" |
+| Where | Menu > Connections > Rooms (key 6 there), # on Home and quick settings tile 3 on a YSF channel (Tone's place: YSF has no tones), a key set to Rooms (`KEYFN_YSF_ROOMS`). Off a YSF channel: "Rooms: on a YSF channel" |
 | The page | Refresh (asks for the status, as OK on the next three rows does), Node, Room, Room ID (the room the node is in, as it said), Connect (the room ID to go to: digits type it anywhere on the page, kept while the radio runs; OK connects), Disconnect, Rooms (the list, 20 a page), Search (text entry; its result pages like the list) |
 | Transmitting | As PTT: in dual watch on the selected channel, and a scan ends as PTT ends it |
 | Waiting | Until the node answers what was asked: "Waiting..."; "No answer" after 8 s |

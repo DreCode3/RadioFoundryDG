@@ -138,6 +138,9 @@ static const char features[] =
 #if CONFIG_NET_WEBCTL
 	"NET_WEBCTL,"
 #endif
+#if CONFIG_NET_WEBCTL
+	"NET_WEBCTL,"
+#endif
 #if CONFIG_NET_RIGCTL
 	"NET_RIGCTL,"
 #endif

@@ -17,8 +17,8 @@ Words used below:
 The top 20 tasks (`task-flows.md`) each show their first useful result within two presses from Home, and finish within their budget (most within four, none above six).
 
 - Home has direct keys for: change channel, quick settings, actions on the last caller, find anything (type), monitor.
-- Top-level destinations are few (seven) and each is a noun the user already knows: Contacts, Messages, Recent, Zones, Channels, Tools, Settings.
-- No task requires going through Settings. Settings is for preferences, not for operating the radio.
+- Top-level destinations are few (nine, numbered in the keypad's order) and each is a noun the user already knows: Contacts, Messages, Call log, Zones, Scan & Roam, Location, Connections, Settings, Programming.
+- No task requires going through Settings. Settings is for preferences, not for operating the radio; Programming (channels, zones, the radio itself) has its own Menu entry.
 
 **Test:** scripted flows in the simulator count presses per task and fail the build if a flow exceeds its budget.
 
@@ -36,7 +36,7 @@ The top 20 tasks (`task-flows.md`) each show their first useful result within tw
 
 - Inputs go through a **logical action layer**. Screens only see logical actions, never physical keys.
 - `SELECT` = do/open the focused thing. `BACK` = go to where I was. `NAV_UP`/`NAV_DOWN` = move focus or change the value that Home is tuned to. `QUICK` = quick settings for the current context. `CONTEXT` = actions for the thing in focus (on Home: the last caller). Digits = type (numbers and T9 letters).
-- **Long press has one fixed meaning per key across all screens**: long `BACK` = Home, long `SELECT` = save/confirm the focused change (where a key for `QUICK` is missing, long `SELECT` = `QUICK`), long `QUICK` (`*`) = key lock (from Home only: in a menu it doesn't lock mid-task; it unlocks from anywhere), long `CONTEXT` (`#`) = the talk target picker on a DMR channel (TG pick or a typed ID, the `#` keycap's legend and the AnyTone 868/878/578 convention), long digit on Home = speed-dial slot. Inside a text field the keypad is a typewriter: long digit types the digit itself and long `*` deletes like a short one; those are the only exceptions. Navigation keys repeat when held. The `USER_n` keys and the side keys listed in Settings > Keys are the assignable exception: they carry one function per gesture from the assignable list, and a board's VFO/MR key has fixed ones (short: channel / VFO, long: Copy to VFO).
+- **Long press has one fixed meaning per key across all screens**: long `BACK` = Home, long `SELECT` = save/confirm the focused change (where a key for `QUICK` is missing, long `SELECT` = `QUICK`), long `QUICK` (`*`) = key lock (from Home only: in a menu it doesn't lock mid-task; it unlocks from anywhere), long `CONTEXT` (`#`) = the talk target picker on a DMR channel (TG pick or a typed ID, the `#` keycap's legend and the AnyTone 868/878/578 convention), long digit on Home = speed-dial slot. Inside a text field the keypad is a typewriter: long digit types the digit itself and long `*` deletes like a short one; those are the only exceptions. Navigation keys repeat when held. The `USER_n` keys and the side keys listed in Settings > Buttons are the assignable exception: they carry one function per gesture from the assignable list, and a board's VFO/MR key has fixed ones (short: channel / VFO, long: Copy to VFO).
 - Long press never transmits, never deletes, never resets. Long-press threshold is one value (default 600 ms, settable), and a short tick confirms the threshold was reached.
 - No double presses, no triple presses, no chords (two keys at once) are required for anything. Chords may exist as optional shortcuts only.
 
@@ -57,8 +57,8 @@ The top 20 tasks (`task-flows.md`) each show their first useful result within tw
 ## 5. Glanceable: one look, under two seconds
 
 - Home is readable at arm's length in one glance: the channel name and talk target are the two largest text items. Secondary items are smaller and in fixed places.
-- Each screen region has one job and always the same position (status strip at top, hint row at bottom, content in between).
-- Easy to read beats one more item: fonts are never made smaller and line spacing never squeezed to fit more; a fit problem is fixed with shorter text first (an alternate, a dropped name, an abbreviation). `uiSim --layout` fails a display class whose list or strip spacing drops below its normal pitch.
+- Each screen region has one job and always the same position (status strip at top, hint row or soft key bar at bottom, content in between).
+- Easy to read beats one more item: fonts are never made smaller than the original look's font for the same element on that display, and line spacing is never squeezed to fit more; a fit problem is fixed with shorter text first (an alternate, a dropped name, an abbreviation). The panels look's full layout draws larger than that where it fits and goes back to the original look's size for a whole screen at once, never for one row. `uiSim --layout` fails a display class whose list or strip spacing drops below its normal pitch.
 - No scrolling text on Home. Long names are shortened from the middle with an ellipsis, not marquee-scrolled.
 - Color carries meaning only (TX red, RX green, warning amber, privacy blue); every color cue also has a word or icon, so monochrome and color-blind users get the same information.
 - Glance budget follows vehicle HMI guidance: no screen requires a look longer than 2 s to understand, and no common task requires more than 12 s of eyes-on-screen.
@@ -69,7 +69,7 @@ The top 20 tasks (`task-flows.md`) each show their first useful result within tw
 
 - On Home, digits start **Find**: one list that matches channels (by number and name), contacts and talkgroups (by ID and name via T9), recent callers, and settings. Typing `3100` offers TG 3100, contact 3100xxx and channel 31; typing `7476` offers "PIRATE" style T9 name matches.
 - A number that isn't in the codeplug is still usable: typing a TG or ID and pressing PTT (or `SELECT`) talks to it temporarily.
-- Settings are grouped by what the user wants (Sound, Display, Talk & listen, Privacy, Location, Connections, Power, Keys, My radio), never by chip or protocol layer. Settings are also searchable from Find.
+- Settings are grouped by what the user wants (Display, Tones & alerts, Audio, Call settings, Receive & VFO, Privacy, Security & keypad lock, Buttons, Power, Radio info), never by chip or protocol layer. Settings are also searchable from Find (`0` in Settings, or its last row).
 - Quick settings hold the handful of settings people change in the field, in fixed positions that map to the keypad (1-9 as a 3x3 grid).
 
 **Test:** for each of 30 named settings, a participant finds it in under 15 s without help; Find returns the intended item in the top 3 for 95% of a test corpus of queries.

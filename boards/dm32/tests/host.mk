@@ -24,7 +24,7 @@ run-boards:: audioRouteTest
 # The receive-only extension past the rated bands, and the synthesizer's gap
 TESTS   += rxExtBandsTest
 rxExtBandsTest: $(HERE)rxExtBandsTest.c $(HERE)../bands.h $(ROOT)/hal/board.h
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ $<
+	$(CC) $(CFLAGS) -DBOARD_BANDS_ALT -I$(ROOT)/hal -Wshadow -o $@ $< $(BOARDQ)
 
 run-boards:: rxExtBandsTest
 	./rxExtBandsTest

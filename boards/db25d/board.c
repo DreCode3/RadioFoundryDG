@@ -69,7 +69,7 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_MIC_HASH, ACT_NAV_UP, ACT_CONTEXT, false, false, '#' },
 	// P4 and P5 are OK and Back so the radio can be worked one-handed from the microphone: with the digits, * and #
 	// for Down and Up and P6 and P7 for Quick and Context, every key the menus need is on the mic. Both are
-	// reassignable in Settings > Keys for anyone who wants the spare user slots back
+	// reassignable in Settings > Buttons for anyone who wants the spare user slots back
 	{ KEY_MIC_P4, ACT_SELECT, ACT_SELECT, false, false, 'A' },
 	{ KEY_MIC_P5, ACT_BACK, ACT_BACK, false, false, 'B' },
 	{ KEY_MIC_P6, ACT_QUICK, ACT_QUICK, false, false, 'C' },
@@ -92,7 +92,7 @@ static const hal_cps_t cps = {
 };
 #endif
 
-// Reassignable in Settings > Keys and the codeplug (core/input/keyassign.h): the keys with a function of their own,
+// Reassignable in Settings > Buttons and the codeplug (core/input/keyassign.h): the keys with a function of their own,
 // which is all four of the mic's programmable keys. The menus need QUICK and CONTEXT, and the body's P1 and P2 keep
 // them whatever the mic's P6 and P7 are set to, and so do the holds on the mic's * and # (the keymap)
 static const uint8_t side_keys[] = { KEY_P3, KEY_TONE, KEY_MIC_P4, KEY_MIC_P5, KEY_MIC_P6, KEY_MIC_P7 };

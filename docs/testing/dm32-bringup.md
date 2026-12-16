@@ -178,7 +178,7 @@ No fix needed: the module talks from about 1 s after power-up, indoors too.
 |---|---|---|
 | The diagnostics line `gps ...` (Settings > Diagnostics, or the debug link's diag lines) 10 s after start-up | `gps yes`, the good count rising by a few a second, bad near 0, `b` rising by about 300-600 a second | `gps no` with `b0`: no bytes on UART1: PTA9's mux (IO_DIPLEX0 bit 9 = 0), the power pin (0x2C low), the module. `gps no` with bytes but no good sentences: the baud rate (try 115200; stock may have reconfigured the module) |
 | Outdoors, a few minutes | Info > Position shows a fix and the satellite count | the NMEA talker or sentence set (`position_nmea`) |
-| Outdoors: restart, or GPS off then on in Settings > Location | a fix (`pos.gps_fix=1` in the debug link's `view`) in under 1 minute (17 to 51 s measured, one run each; 45 s after 5 minutes powered off) | a view of the sky; if the satellite count stays 0 with NMEA clean, the antenna |
+| Outdoors: restart, or GPS off then on in Menu > Location > Location settings | a fix (`pos.gps_fix=1` in the debug link's `view`) in under 1 minute (17 to 51 s measured, one run each; 45 s after 5 minutes powered off) | a view of the sky; if the satellite count stays 0 with NMEA clean, the antenna |
 | Indoors | a fix is possible but not reliable: one run had a fix within about 1 minute, another none for more than 5 minutes | move outdoors before suspecting the firmware |
 | Bad count rising steadily | near 0 | UART errors: the divisor (547 at 84 MHz APB) or noise on the line |
 
@@ -213,7 +213,7 @@ through a commercial repeater and through an MMDVM hotspot; `view ysf` showed `y
 | Our call heard by another radio, direct | its display shows our callsign and radio ID; clean speech | no lock: the deviation (`dev_outer_hz`, the provider's scaling against DMR's) |
 | Through a repeater that sends a CTCSS tone or DCS code under C4FM | heard; `ysf.rx_tone` shows the tone (`airx.dcs` the code) within about a second | `fec_bits` and `vch_fixed` high: the soft modem's receive options are off (`ysf.rx_bench_off`, or a build without `CONFIG_AIR_RX_ADAPT`). On a bench signal with a 127.3 Hz tone or DCS 023 they cut the corrected bits by about 80 %, and with DCS the FICH failures to 0; A/B with `radio ysf eq=off tone=off dcs=off` ([air-interface.md](../spec/air-interface.md) 6.3) |
 | Two DM-32UV radios side by side | different `ysf.rid` | the same: report it with both radios' `INFO_CHIP` UIDs |
-| Rooms on a node's channel: Tools > Rooms, OK on Node | `ysf.wx_asked` +1, then `ysf.wx_serial` +1 and the node's name on the page | no answer: the node heard nothing (our signal) or answered what we didn't parse (`ysf.data_frames` / the call layer's `wx_replies`) |
+| Rooms on a node's channel: Menu > Connections > Rooms, OK on Node | `ysf.wx_asked` +1, then `ysf.wx_serial` +1 and the node's name on the page | no answer: the node heard nothing (our signal) or answered what we didn't parse (`ysf.data_frames` / the call layer's `wx_replies`) |
 | Rooms, then a room | the page of rooms; the node connects | the list cut short: a lost frame drops the reply, ask again |
 
 ### Tones and DCS under C4FM, bench signal (2026-11-28)
@@ -276,7 +276,7 @@ Weak signal, -86 to -90 dBm, 3 calls each way (267 frames):
 - GPS: NMEA arrives on UART1 at 9600 (section 12): `gps yes`, 291 good sentences and 0 bad 26 s after start-up (on the
   radio, indoors, no fix). Later (2026-11-18, a local build): outdoors, a 3D fix with 6 to 13 satellites, and NMEA
   stayed clean (about 200,000 sentences, 1 bad). Time to the first fix outdoors, one run each: 17 s after a software
-  restart, 51 s after Settings > Location > GPS off for 30 s and on, 45 s after the radio first answered following
+  restart, 51 s after Menu > Location > Location settings > GPS off for 30 s and on, 45 s after the radio first answered following
   5 minutes powered off. Indoors the result varied: a fix within about 1 minute of a restart in one run, and no fix for
   more than 5 minutes after the HIL `test_gps_power_switch` cycled the module in another; the fix came back once the
   radio was outdoors. HIL `test_gps_nmea`, `test_position_view`, `test_position_fixed_settings` and

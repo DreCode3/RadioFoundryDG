@@ -15,6 +15,7 @@ CONFIG_HOTSPOT_SPLIT ?= n
 CONFIG_FONT_XL ?= y
 CONFIG_FONT_AA ?= y
 CONFIG_FONT_BIG ?= $(CONFIG_FONT_AA)
+CONFIG_UI_THEME_PANELS ?= $(if $(PANELS_FIT),$(CONFIG_UI_COLOR),n)
 # With DMR: the platform's linker script with the codec window at the top of SRAM and the modem SRAM table window
 # (memory.ld), its codec host (profile ids gd88-<version>), the core's CPU state in .ram_lo and the runtime stub's load
 # span inside the codec window (0x45000..0x58000). Without DMR: no codec window, the CPU state in .bss and the stub in
@@ -58,3 +59,7 @@ BOARD_NOT_WRITTEN += AM_RX	# the air band isn't wired yet (board.radio->rx_am)
 # DMR needs the codec merged for voice, so FM stays the one mode every configuration needs
 BOARD_REQUIRED := FM
 BOARD_UNSUPPORTED += SPEAKER_SELECT	# no speaker besides the one in the radio
+# tools/ci.sh's maximal configuration links the third-party code (FreeRTOS) with LTO and ours without (LTO=3p,
+# docs/build-config.md): 776 B smaller (Nov 2026), and the stack check keeps every call graph. The default image keeps
+# LTO off
+MAXIMAL_VARS := LTO=3p

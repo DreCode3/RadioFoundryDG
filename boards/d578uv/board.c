@@ -64,7 +64,7 @@ void d578uv_band_220_tx(bool on)
 
 // The front keys (docs/user/23-radios.md, "AT-D578UV keys"). Up and down are the knob and the microphone's Up and Down,
 // so P1 and P2 take the jobs of * and # (QUICK, held: the next zone; CONTEXT, held: the talk target). MENU confirms
-// (held: held OK, the save) and EXIT goes back (held: Home; on Home the key lock, board.lock_on_back). P3-P6 and PUSH (the knob's switch) are the side keys below: Settings > Keys and the
+// (held: held OK, the save) and EXIT goes back (held: Home; on Home the key lock, board.lock_on_back). P3-P6 and PUSH (the knob's switch) are the side keys below: Settings > Buttons and the
 // codeplug set their press and hold. Defaults: P3 Monitor, P4 A/B (held: dual watch), P5 Power level (held 1.5 s:
 // emergency), P6 VFO/Channel (held: copy to VFO), PUSH confirms as MENU does (held: scan). The serial microphone's
 // keypad: the digits (with their DTMF), '*' and '#' as QUICK and CONTEXT, A/B, and A..D by their printed labels
@@ -111,7 +111,7 @@ static const keymap_entry_t keymap[] = {
 #endif
 };
 
-// Reassignable in Settings > Keys and the codeplug (core/input/keyassign.h), named as printed
+// Reassignable in Settings > Buttons and the codeplug (core/input/keyassign.h), named as printed
 static const uint8_t side_keys[] = { KEY_P3, KEY_P4, KEY_P5, KEY_P6, KEY_PUSH };
 static const char *const side_key_names[] = { "P3", "P4", "P5", "P6", "PUSH" };
 

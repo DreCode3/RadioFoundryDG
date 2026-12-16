@@ -29,7 +29,7 @@ export const KEYS = [
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 
-// The record keys the editor knows (3.2): one per signaling tone event (Settings > Signaling tones), 32 bytes each: the
+// The record keys the editor knows (3.2): one per signaling tone event (Settings > Tones & alerts > Signaling tones), 32 bytes each: the
 // outputs for DMR and FM (0 the radio's own sound, 1 off, 2 speaker, 3 on air, 4 both), then ten frequencies (u16) and ten
 // lengths in 10 ms units; the first five of each come first, as the first version's 17 byte record had them, and the
 // other five follow. In the model a record is {dmr, fm, hz: [10], ms: [10]}, the lengths in ms (0 ends the chain);

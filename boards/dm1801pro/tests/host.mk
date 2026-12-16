@@ -18,7 +18,7 @@ dm1801proPowerTest: $(HERE)dm1801proPowerTest.c $(HERE)../power_levels.h $(ROOT)
 # The receive-only extension past the rated bands, and the synthesizer's gap
 TESTS   += dm1801proRxExtTest
 dm1801proRxExtTest: $(HERE)dm1801proRxExtTest.c $(HERE)../bands.h $(ROOT)/hal/board.h
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ $<
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ $< $(BOARDQ)
 
 run-boards:: dm1801proPinsTest dm1801proPowerTest dm1801proRxExtTest
 	./dm1801proPinsTest

@@ -3,7 +3,6 @@
 // The receive-only extension (hardware-dm32.md, Receive past the rated bands): in force only while turned on, never
 // inside the synthesizer's gap of the RF section start-up found, never a transmit band
 #include <stdio.h>
-#define BOARD_BANDS_ALT
 #include "board.h"
 
 #define CONFIG_AM_RX 1

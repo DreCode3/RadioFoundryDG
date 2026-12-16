@@ -32,14 +32,13 @@ static const band_t bands[] = {
 static const char *const power_names[] = { "100mW", "500mW", "1W", "2.5W", "5W" };
 _Static_assert(sizeof(power_names) / sizeof(power_names[0]) == GD88_POWER_LEVELS, "a name per level of gd88_tx_levels");
 
-// docs/ux/information-architecture.md 7.1. The left soft key opens the menu and accepts
-// (its screen label Menu or Ok), the right one is A/B, red goes back; green is its programmable key. The side
-// keys go by the two receivers: SK1 (above PTT) is their key, a press for A / B and a hold for dual watch, and SK2
-// (below PTT) is Monitor. SOS (the orange top key) as on the other radios
+// The left soft key opens the menu and accepts, and the right soft key goes back. Green is A/B and red toggles
+// VFO/Channel. SK1 (above PTT) switches receivers on a press and toggles dual watch on a hold. SK2 (below PTT)
+// is Monitor. SOS is the orange top key.
 static const keymap_entry_t keymap[] = {
 	{ KEY_UP, ACT_NAV_UP, ACT_NAV_UP, false, true, 0 },
 	{ KEY_DOWN, ACT_NAV_DOWN, ACT_NAV_DOWN, false, true, 0 },
-	// The soft keys are Ok and Back
+	// The soft keys are OK and Back
 	{ KEY_SOFT_LEFT, ACT_SELECT, ACT_SELECT, false, false, 0 },
 	{ KEY_SOFT_RIGHT, ACT_BACK, ACT_BACK, false, false, 0 },
 	{ KEY_GREEN, ACT_AB, ACT_DUAL_WATCH, false, false, 0 },
@@ -62,8 +61,11 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
 };
 
-// Reassignable in Settings > Keys (core/input/keyassign.h): side key 1, side key 2, top key
+// Reassignable in Settings > Buttons (core/input/keyassign.h): side key 1, side key 2, top key
 static const uint8_t side_keys[] = { KEY_SK1, KEY_SK2, KEY_SOS };
+#if CONFIG_KEY_ASSIGN
+static const uint8_t home_keys[] = { KEY_SOFT_RIGHT };
+#endif
 
 #if CONFIG_CPS_OPENFW
 // What the open-firmware CPS reads in the radio info (open-firmware-cps.md 4): type 6, as the other HR_C7000 boards
@@ -119,6 +121,10 @@ const board_t board = {
 	.keymap_len = sizeof(keymap) / sizeof(keymap[0]),
 	.side_keys = side_keys,
 	.side_key_count = sizeof(side_keys),
+#if CONFIG_KEY_ASSIGN
+	.home_keys = home_keys,
+	.home_key_count = sizeof(home_keys),
+#endif
 	.radio = &gd88_radio,
 #if CONFIG_APRS && GD88_TX
 	.afsk = &gd88_afsk,
