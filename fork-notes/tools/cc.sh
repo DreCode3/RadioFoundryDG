@@ -24,7 +24,13 @@ NCPU=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 if [ "${RF_GNU_MAKE:-1}" = 1 ] && command -v brew >/dev/null && [ -x "$(brew --prefix make 2>/dev/null)/libexec/gnubin/make" ]; then
 	PATH="$(brew --prefix make)/libexec/gnubin:$PATH"; export PATH
 fi
-if command -v csky-elf-gcc >/dev/null || [ -x "$HOME/toolchains/csky-elf/bin/csky-elf-gcc" ]; then MK=(make); else MK=(tools/docker/csky-toolchain/run.sh make); fi
+# The C-SKY GCC this branch pins, where it has a folder of its own (~/toolchains/csky-elf-<major>): platform.mk looks
+# only in ~/toolchains/csky-elf, which older branches' GCC may hold (fork-notes/local-setup.md)
+if [ -z "${CSKY_GCC_DIR:-}" ]; then
+	d=$(tools/platform_toolchain.sh hrc7000 version 2>/dev/null); d=$HOME/toolchains/csky-elf-${d%%.*}/bin/
+	[ -x "${d}csky-elf-gcc" ] && export CSKY_GCC_DIR=$d
+fi
+if [ -n "${CSKY_GCC_DIR:-}" ] || command -v csky-elf-gcc >/dev/null || [ -x "$HOME/toolchains/csky-elf/bin/csky-elf-gcc" ]; then MK=(make); else MK=(tools/docker/csky-toolchain/run.sh make); fi
 # The C-SKY image is amd64 only: name its platform, or Docker prints a WARNING line on arm64 hosts
 export DOCKER_DEFAULT_PLATFORM=${DOCKER_DEFAULT_PLATFORM:-linux/amd64}
 HOST_CC=${RF_HOST_CC:-}

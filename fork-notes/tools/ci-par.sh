@@ -40,6 +40,12 @@ done
 SRC=$(git rev-parse --show-toplevel) || exit 2
 MAIN=$(cd "$(git rev-parse --git-common-dir)/.." && pwd) || exit 2
 cd "$SRC" || exit 2
+# The C-SKY GCC this branch pins, where it has a folder of its own (~/toolchains/csky-elf-<major>): platform.mk looks
+# only in ~/toolchains/csky-elf, which older branches' GCC may hold (fork-notes/local-setup.md)
+if [ -z "${CSKY_GCC_DIR:-}" ]; then
+	d=$(tools/platform_toolchain.sh hrc7000 version 2>/dev/null); d=$HOME/toolchains/csky-elf-${d%%.*}/bin/
+	[ -x "${d}csky-elf-gcc" ] && export CSKY_GCC_DIR=$d
+fi
 SHA=$(git rev-parse --short HEAD)
 REV=$(git rev-parse HEAD)
 export RFOUNDRY_THIRD_PARTY=$MAIN/third_party

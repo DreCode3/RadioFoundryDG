@@ -23,20 +23,20 @@ git remote add upstream https://github.com/radiofoundry/radiofoundry
 | GNU make 4.4 | `brew install make` (installed as `gmake`; nothing replaces the system `make`) | The project's default (Nov 27): upstream's Linux CI runs GNU make 4.x, macOS ships 3.81. Its job server reaches `-flto=auto`, so an LTO link keeps to its `-j` slots (a `-j4` DM-1701 LTO build peaks at 12 LTO processes instead of 36), with byte-identical output. `cc.sh` and `ci-par.sh` put it first on their PATH (`RF_GNU_MAKE=0` keeps the system make); type `gmake` by hand |
 | Python 3 and Pillow | `python3 -m pip install --user --break-system-packages pillow` (or `brew install pillow`) | Pillow is for `fork-notes/tools/` only. Homebrew's Python refuses a plain `pip install` (PEP 668, "externally-managed-environment") |
 | Python venv for CI (pytest, pyserial, numpy, reuse) | See "Python venv for CI" below | Outside the repository, at `../rf-venv` |
-| Arm GNU Toolchain 13.3.rel1 (pinned in `platform/stm32f4/platform.toml`) | Download and check it as below, then `mkdir -p ~/opt && tar -xJf <archive> -C ~/opt` | The Makefile finds `~/opt/arm-gnu-toolchain-*-arm-none-eabi/bin/` by itself. If macOS blocks the binaries: `xattr -dr com.apple.quarantine ~/opt/arm-gnu-toolchain-*` (not needed when downloaded with `curl`) |
+| Arm GNU Toolchain 15.2.rel1 (pinned in `platform/stm32f4/platform.toml`) | Download and check it as below, then `mkdir -p ~/opt && tar -xJf <archive> -C ~/opt` | The Makefile finds the pinned release in `~/opt` by itself; 13.3.rel1 stays there for branches from before Dec 2026. If macOS blocks the binaries: `xattr -dr com.apple.quarantine ~/opt/arm-gnu-toolchain-*` (not needed when downloaded with `curl`) |
 | Docker (C-SKY image, Linux host tests) | Docker Desktop, or Homebrew `docker` with `colima` (`colima start --arch aarch64`) | Either works; this Mac uses colima. Apple's `container` is untested |
-| C-SKY GCC 14.2.0 (GD-88, DM-32, DB25-D...) | Native: `~/toolchains/csky-elf`, built with `tools/build-csky-toolchain.sh` plus [patches/build-csky-toolchain-macos.patch](patches/build-csky-toolchain-macos.patch) (`MAKEINFO=true` on make's command line, `--with-system-zlib --without-zstd`, GCC's prerequisites built in its tree), about 6 minutes at `-j12` | `platform/hrc7000/platform.mk` finds it first, so plain `make BOARD=gd88` builds natively: about 7 s a configuration, against about 280 s in the amd64 image under Rosetta. Its output matches the image's except the order of newlib's string functions (the image's `libc.a` lists them differently), so hashes differ while sizes match. The image (`tools/docker/csky-toolchain/run.sh`) stays the cross-check |
+| C-SKY GCC 15.2.0 (GD-88, DM-32, DB25-D...) | `brew install gmp mpfr libmpc`, then `PREFIX=~/toolchains/csky-elf-15 SRC=~/toolchains/src-15 CLEAN=1 tools/build-csky-toolchain.sh` (the script handles macOS) | In its own folder: `~/toolchains/csky-elf` holds GCC 14.2.0 for branches from before Dec 2026, and `platform/hrc7000/platform.mk` looks there first. `cc.sh` and `ci-par.sh` choose the pinned version themselves; by hand, `gmake BOARD=gd88 CSKY_GCC_DIR=~/toolchains/csky-elf-15/bin/`. The image (`tools/docker/csky-toolchain/run.sh`) stays the cross-check |
 | Linux host-test image (Linux cross-check) | `docker build -t local/rf-host-tests -f fork-notes/tools/Dockerfile.host-tests fork-notes/tools` | See "AddressSanitizer on macOS" below. Native arm64 |
 | Claude Code | Start it in the clone (CLI `claude`, or open the folder as a local session in the desktop app) | `CLAUDE.md` loads by itself |
 
-The Arm archive is `arm-gnu-toolchain-13.3.rel1-darwin-arm64-arm-none-eabi.tar.xz` (about 123 MB). Arm publishes its
+The Arm archive is `arm-gnu-toolchain-15.2.rel1-darwin-arm64-arm-none-eabi.tar.xz` (about 142 MB). Arm publishes its
 SHA-256 in a `.sha256asc` file beside it; the downloads page refuses scripted fetches (HTTP 403). The checksum in
 `platform.toml` is for the Linux x86_64 archive, not this one.
 
 ```bash
-B=https://developer.arm.com/-/media/Files/downloads/gnu/13.3.rel1/binrel/arm-gnu-toolchain-13.3.rel1-darwin-arm64-arm-none-eabi.tar.xz
-curl -fLO "$B" && curl -fLO "$B.sha256asc" && shasum -a 256 -c arm-gnu-toolchain-13.3.rel1-darwin-arm64-arm-none-eabi.tar.xz.sha256asc
-# expect fb6921db95d345dc7e5e487dd43b745e3a5b4d5c0c7ca4f707347148760317b4
+B=https://developer.arm.com/-/media/Files/downloads/gnu/15.2.rel1/binrel/arm-gnu-toolchain-15.2.rel1-darwin-arm64-arm-none-eabi.tar.xz
+curl -fLO "$B" && curl -fLO "$B.sha256asc" && shasum -a 256 -c arm-gnu-toolchain-15.2.rel1-darwin-arm64-arm-none-eabi.tar.xz.sha256asc
+# expect 1938a84b7105c192e3fb4fa5e893ba25f425f7ddab40515ae608cd40f68669a8
 ```
 
 The Nov 25 CI record notes two macOS problems: an AddressSanitizer stall in `gfxFbEdgeTest` and an internal compiler

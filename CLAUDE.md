@@ -128,7 +128,8 @@ copyright header, not a personal one.
 
 - The work runs locally on the user's Apple silicon Mac (moved from a cloud session on Nov 26, 2026). Setup,
   toolchains and the pixel baseline: [fork-notes/local-setup.md](fork-notes/local-setup.md). Arm builds use the
-  native arm64 toolchain in `~/opt/`; C-SKY builds (GD-88, DM-32, DB25-D...) use the native `~/toolchains/csky-elf`
+  native arm64 toolchain in `~/opt/`; C-SKY builds (GD-88, DM-32, DB25-D...) use the native GCC 15 in
+  `~/toolchains/csky-elf-15` (`CSKY_GCC_DIR=~/toolchains/csky-elf-15/bin/` by hand; `csky-elf` is GCC 14, for older branches)
   (no Docker). Host tests, ASan included, build natively with Homebrew LLVM (`CC=fork-notes/tools/host-cc.sh`). The
   full CI is `fork-notes/tools/ci-par.sh` (every board in parallel worktrees, about 40 minutes). Use the Mac's cores:
   `gmake -j$(sysctl -n hw.ncpu)`, and run independent builds and checks in parallel. Use `gmake` (Homebrew's GNU make
