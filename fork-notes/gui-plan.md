@@ -983,6 +983,12 @@ resources spent on diminishing returns):
    - Gallery: against `feat/gd88-gui`, only Call settings differs (the Default power row), besides upstream's new
      screens.
 
+   - Full CI with the pinned GCC 15.2 at `5575b174`: 933 configurations on 13 boards, zero warnings; one failed, the
+     AT-D578UV maximal build's UI stack (36 bytes over, fixed in `77d7b7c4` and all 58 of its configurations rebuilt).
+     The checks then passed at `63cd501a` from a clean test folder, but for three warnings clang gives only on an Arm
+     Mac, now silenced in `host-cc.sh`. Maximal free: GD-88 28,996 B, DM-32 15,184 B, DM-1701 17,760 B, MD-UV380
+     16,508 B.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.

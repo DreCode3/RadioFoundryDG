@@ -60,8 +60,8 @@ if [ -x "$VENV/bin/python3" ]; then export PATH="$(cd "$VENV" && pwd)/bin:$PATH"
 REG_PY=$(tools/rfoundry_python.sh 2>/dev/null) || { echo "ci-par: needs Python 3.11 or later (tools/rfoundry_python.sh)" >&2; exit 2; }
 # The host compiler: Homebrew LLVM's clang on macOS (Apple clang's ASan hangs at start-up there), else cc
 HOST_CC=${RF_HOST_CC:-}
-[ -z "$HOST_CC" ] && [ "$(uname -s)" = Darwin ] && "$MAIN/fork-notes/tools/host-cc.sh" --version >/dev/null 2>&1 &&
-	HOST_CC=$MAIN/fork-notes/tools/host-cc.sh
+[ -z "$HOST_CC" ] && [ "$(uname -s)" = Darwin ] && "$SRC/fork-notes/tools/host-cc.sh" --version >/dev/null 2>&1 &&
+	HOST_CC=$SRC/fork-notes/tools/host-cc.sh
 
 # The boards: each boards/<b>/board.mk whose compiler is installed. Weight: its configurations, as ci.sh counts them
 # (default, each build option value, each switch on by default and not required, the extras, fm-minimal, maximal)
