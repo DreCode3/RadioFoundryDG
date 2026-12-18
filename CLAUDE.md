@@ -17,7 +17,7 @@ can go upstream as pull requests, so write every change as if it were one.
 
 - `main` mirrors `upstream/main`. Never commit fork work to it; update it only by fast-forward from upstream.
 - The GD-88 bring-up is merged in upstream `main`. `feat/gd88-panels` is upstream `main` plus our GUI work
-  (gui-plan.md step 12; upstream last merged at `647b1350`, Dec 18, 2026); upstream PRs are cut from it.
+  (gui-plan.md step 12; upstream last merged at `7c303dfc`, Dec 18, 2026); upstream PRs are cut from it.
 - Until an upstream submission is planned again (user, Dec 18, 2026), CI runs for the GD-88 only:
   `fork-notes/tools/ci-par.sh --board gd88`. The other boards were last built at `5575b174` (Dec 15, 2026).
 - Fork branches:

@@ -993,6 +993,7 @@ resources spent on diminishing returns):
      calls only). GD-88 CI at `164c213f`: 86 configurations and 230 host suites pass; default 868,376 B, maximal
      28,376 B free. After a merge, run `tools/boards.py docs` again once it is committed: the feature table's "needs
      re-run" marks read the git history.
+   - Upstream's Tier III fixes merged the same day (`7c303dfc`: the access slot, a talking radio keeps its call).
 
 ## Planned, not now
 
