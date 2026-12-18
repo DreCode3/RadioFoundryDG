@@ -989,6 +989,11 @@ resources spent on diminishing returns):
      Mac, now silenced in `host-cc.sh`. Maximal free: GD-88 28,996 B, DM-32 15,184 B, DM-1701 17,760 B, MD-UV380
      16,508 B.
 
+   - Upstream `main` merged again at `647b1350` (Dec 18, 2026, 20 commits: DMR talk target fixes, dual watch Busy for
+     calls only). GD-88 CI at `164c213f`: 86 configurations and 230 host suites pass; default 868,376 B, maximal
+     28,376 B free. After a merge, run `tools/boards.py docs` again once it is committed: the feature table's "needs
+     re-run" marks read the git history.
+
 ## Planned, not now
 
 - A user-chosen favorite in main Menu slot 9.
