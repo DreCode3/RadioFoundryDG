@@ -414,7 +414,7 @@ LDFLAGS := $(CPUFLAGS) -T$(LDSCRIPT) -Lplatform/$(PLATFORM) -Lplatform/cortexm -
 # assembly are never in it (LTO_EXCLUDE). The optimization flags go to the link too, where the code is generated
 LTO ?= 0
 LTO_3P ?= 0
-LTO_EXCLUDE ?= platform/stm32f4/codec_call.c
+LTO_EXCLUDE ?= platform/cortexm/hrc/codec_call.c
 # LTO=3p: the third-party code alone (on the C-SKY platform: FreeRTOS), our code compiled as without LTO, so the stack
 # check keeps each of our objects' call graph (whole-program LTO renames and folds our static functions, and the check
 # can't follow them). The same build as LTO=1 LTO_3P=1 LTO_EXCLUDE=$(APP_SRC)
